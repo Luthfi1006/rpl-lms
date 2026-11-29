@@ -512,17 +512,17 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 ---
 
-### Fase 0: Skema, Konfigurasi & Eligibility (⬜)
+### Fase 0: Skema, Konfigurasi & Eligibility (✅)
 
-**Mulai:** — **Selesai:** —
+**Mulai:** 2026-11-29 **Selesai:** 2026-11-29
 
-- [ ] Tambahkan `AssessmentType`, `Quiz.assessment_type`, indeks, dan `NotificationType.EXAM_PUBLISHED`.
-- [ ] Buat migrasi `add_elearning_mvp5_exam_assessment_type`; verifikasi tanpa drift.
-- [ ] Tambahkan `GRADE_WEIGHTS` + helper komponen nilai di `constants/academic.js`.
-- [ ] Implementasikan `computeEligibility` murni + `getExamEligibility`.
-- [ ] Ganti hardcode ambang 70 di `user-classes.service.js` dengan `ConfigService.getAttendanceThreshold()`.
-- [ ] Tambahkan `mvp5-phase0.test.js`: batas 69.99/70.00/70.01, 0 sesi, ambang 0/100, respons kelas mengikuti config.
-- [ ] Jalankan `npm test` → tidak ada regresi MVP 1–4.
+- [x] Tambahkan `AssessmentType`, `Quiz.assessment_type`, indeks, dan `NotificationType.EXAM_PUBLISHED`.
+- [x] Buat migrasi `add_elearning_mvp5_exam_assessment_type`; verifikasi tanpa drift.
+- [x] Tambahkan `GRADE_WEIGHTS` + helper komponen nilai di `constants/academic.js`.
+- [x] Implementasikan `computeEligibility` murni + `getExamEligibility`.
+- [x] Ganti hardcode ambang 70 di `user-classes.service.js` dengan `ConfigService.getAttendanceThreshold()`.
+- [x] Tambahkan `mvp5-phase0.test.js`: batas 69.99/70.00/70.01, 0 sesi, ambang 0/100, respons kelas mengikuti config.
+- [x] Jalankan `npm test` → tidak ada regresi MVP 1–4.
 
 **Definition of Done fase:** skema termigrasi tanpa drift; eligibility dapat diuji sebagai fungsi murni; tidak ada lagi jalur yang memakai ambang hardcoded.
 
@@ -662,7 +662,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 | Fase | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan / commit |
 |---|---|---|---|---|---|
-| 0 — Skema & Eligibility | ⬜ | — | — | — | — |
+| 0 — Skema & Eligibility | ✅ | 2026-11-29 | 2026-11-29 | `npm test` 337/337 lulus (10/10 phase0) | Skema aditif, migrasi tanpa drift, ambang dinamis di seluruh jalur; `00c3da5` |
 | 1 — Manajemen Ujian | ⬜ | — | — | — | — |
 | 2 — Gatekeeping & Pelaksanaan | ⬜ | — | — | — | — |
 | 3 — Rekap Nilai, Progres & Ekspor | ⬜ | — | — | — | — |
@@ -674,6 +674,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | Tanggal | Fase | Ringkasan | File utama tersentuh | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana MVP 5 backend dibuat (belum ada implementasi); baseline MVP 4 terverifikasi 327/327, 59 suite, migrasi tanpa drift, OpenAPI 1.4.1 | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | — | — |
+| 2026-11-29 | 0 | Skema AssessmentType dan EXAM_PUBLISHED, migrasi aditif tanpa drift, helper GRADE_WEIGHTS dan pembulatan akademik, computeEligibility murni + ExamEligibilityService, konsumsi ambang ConfigService pada respons kelas/pertemuan, suite mvp5-phase0.test.js | `schema.prisma`, `academic.js`, `examEligibility.service.js`, `user-classes.service.js`, `meeting.service.js`, `mvp5-phase0.test.js` | `npm test` 337/337 lulus, 0 gagal (baseline 327 + 10 baru), 60 suite | `00c3da5` |
 
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
