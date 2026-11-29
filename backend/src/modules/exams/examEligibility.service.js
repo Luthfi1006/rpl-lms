@@ -1,12 +1,11 @@
 import prisma from '../../config/prisma.js';
 import { AppError } from '../../utils/errors.js';
 import { ROLES } from '../../constants/roles.js';
-import { roundAcademicValue } from '../../constants/academic.js';
+import { ACADEMIC, roundAcademicValue } from '../../constants/academic.js';
 import { ConfigService } from '../config/config.service.js';
 import {
   ensureCanReadClass,
   ensureEnrolledInClass,
-  getStudentRecordOrThrow,
 } from '../../utils/ownership.js';
 
 /**
@@ -30,7 +29,15 @@ import {
 export function computeEligibility({ attended, totalSessions, thresholdPercentage }) {
   const normalizedAttended = Math.max(0, Number(attended) || 0);
   const normalizedTotal = Math.max(0, Number(totalSessions) || 0);
-  const threshold = Math.min(100, Math.max(0, Number(thresholdPercentage) || 0));
+  // Hanya angka atau string numerik yang diterima; boolean, null, objek,
+  // dan string kosong dianggap tidak valid sehingga jatuh ke default (fail-closed).
+  const isNumericThreshold =
+    typeof thresholdPercentage === 'number' ||
+    (typeof thresholdPercentage === 'string' && thresholdPercentage.trim() !== '');
+  const parsedThreshold = isNumericThreshold ? Number(thresholdPercentage) : NaN;
+  const threshold = Number.isFinite(parsedThreshold)
+    ? Math.min(100, Math.max(0, parsedThreshold))
+    : ACADEMIC.DEFAULT_ATTENDANCE_THRESHOLD;
 
   const attendancePercentage =
     normalizedTotal > 0
@@ -115,6 +122,7 @@ export class ExamEligibilityService {
 
   /**
    * Evaluasi kelayakan mengikuti ujian UTS/UAS untuk endpoint atau gatekeeping server-side.
+   * Untuk mahasiswa, target adalah diri sendiri. Untuk dosen pengampu/admin, `studentId` wajib diisi.
    */
   static async getExamEligibility({ user, classId, examId, studentId, dbClient = prisma }) {
     const exam = await dbClient.quiz.findFirst({
@@ -151,22 +159,24 @@ export class ExamEligibilityService {
       throw new AppError('Ujian tidak ditemukan', 404);
     }
 
-    await ensureCanReadClass({
-      user,
-      classRecord: exam.meeting.class,
-      classId,
-      dbClient,
-    });
-
     let targetStudentId = null;
     if (user.role === ROLES.MAHASISWA) {
+      const enrollment = await ensureEnrolledInClass({
+        userId: user.id,
+        classId,
+        dbClient,
+      });
       if (!exam.is_published || !exam.meeting.is_published) {
         throw new AppError('Ujian tidak ditemukan', 404);
       }
-      const student = await getStudentRecordOrThrow(user.id, dbClient);
-      await ensureEnrolledInClass({ userId: user.id, classId, dbClient });
-      targetStudentId = student.id;
+      targetStudentId = enrollment.student_id;
     } else {
+      await ensureCanReadClass({
+        user,
+        classRecord: exam.meeting.class,
+        classId,
+        dbClient,
+      });
       if (!studentId) {
         throw new AppError('Parameter student_id wajib disertakan untuk dosen/admin', 400);
       }

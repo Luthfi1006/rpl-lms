@@ -40,6 +40,7 @@ describe('Fase 0 MVP 5: skema, konfigurasi, dan eligibility ujian', () => {
   let meetings = [];
   let utsExam;
   let uasDraft;
+  let initialThresholdValue = null;
 
   const suffix = `${Date.now()}`.slice(-6);
   const className = `TEST-MVP5-P0-${suffix}`;
@@ -87,6 +88,8 @@ describe('Fase 0 MVP 5: skema, konfigurasi, dan eligibility ujian', () => {
   }
 
   before(async () => {
+    const initialRecord = await prisma.systemConfig.findUnique({ where: { key: CONFIG_KEYS.ATTENDANCE_THRESHOLD } });
+    initialThresholdValue = initialRecord ? initialRecord.value : null;
     await new Promise((resolve) => {
       server = app.listen(0, '127.0.0.1', () => {
         baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -204,7 +207,7 @@ describe('Fase 0 MVP 5: skema, konfigurasi, dan eligibility ujian', () => {
     assert.equal(above.reason, null);
   });
 
-  test('computeEligibility: tanpa sesi presensi selalu tidak eligible', () => {
+  test('computeEligibility: tanpa sesi presensi selalu tidak eligible (termasuk ambang 0)', () => {
     const result = computeEligibility({
       attended: 0,
       totalSessions: 0,
@@ -216,6 +219,18 @@ describe('Fase 0 MVP 5: skema, konfigurasi, dan eligibility ujian', () => {
     assert.equal(result.reason, 'Belum ada sesi presensi');
     assert.equal(result.sessions_needed, 0);
     assert.equal(result.shortfall_percentage, 70);
+
+    const resultZero = computeEligibility({
+      attended: 0,
+      totalSessions: 0,
+      thresholdPercentage: 0,
+    });
+    assert.equal(resultZero.attendance_percentage, 0);
+    assert.equal(resultZero.eligible, false);
+    assert.equal(resultZero.reason, 'Belum ada sesi presensi');
+    assert.equal(resultZero.threshold_percentage, 0);
+    assert.equal(resultZero.sessions_needed, 0);
+    assert.equal(resultZero.shortfall_percentage, 0);
   });
 
   test('computeEligibility: ambang 0 dan 100 ditangani tepat', () => {
@@ -245,6 +260,25 @@ describe('Fase 0 MVP 5: skema, konfigurasi, dan eligibility ujian', () => {
     assert.equal(fullThresholdMissed.eligible, false);
     assert.equal(fullThresholdMissed.sessions_needed, 1);
     assert.equal(fullThresholdMissed.shortfall_percentage, 20);
+  });
+
+  test('computeEligibility: ambang tidak valid jatuh ke default 70 (fail-closed)', () => {
+    for (const bad of [undefined, null, NaN, '', false, true, {}]) {
+      const result = computeEligibility({ attended: 1, totalSessions: 5, thresholdPercentage: bad });
+      assert.equal(result.threshold_percentage, ACADEMIC.DEFAULT_ATTENDANCE_THRESHOLD);
+      assert.equal(result.eligible, false);
+      assert.equal(result.reason, 'Persentase kehadiran di bawah ambang batas');
+    }
+    // 0 sesi + ambang tidak valid: tetap tidak eligible (0 sesi always ineligible)
+    const resultZero = computeEligibility({ attended: 0, totalSessions: 0, thresholdPercentage: null });
+    assert.equal(resultZero.threshold_percentage, ACADEMIC.DEFAULT_ATTENDANCE_THRESHOLD);
+    assert.equal(resultZero.eligible, false);
+    assert.equal(resultZero.reason, 'Belum ada sesi presensi');
+  });
+
+  test('GRADE_WEIGHTS berjumlah 100', () => {
+    const total = Object.values(ACADEMIC.GRADE_WEIGHTS).reduce((a, b) => a + b, 0);
+    assert.equal(total, 100);
   });
 
   test('helper komponen nilai menghormati bobot dan nilai null eksplisit', () => {

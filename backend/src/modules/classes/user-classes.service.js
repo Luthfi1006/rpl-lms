@@ -32,7 +32,7 @@ function toLegacyMeetingShape(meeting, attendanceThreshold) {
     is_exam: meeting.is_exam,
     exam_type: meeting.exam_type,
     is_published: meeting.is_published,
-    // Prasyarat kehadiran (BR-012, FR-050) — ambang tunggal dari ACADEMIC
+    // Prasyarat kehadiran (BR-012, FR-050) — dibaca dinamis dari ConfigService
     attendance_required_percentage: meeting.is_exam ? attendanceThreshold : null,
     material_count: meeting._count?.materials ?? 0,
     has_attendance_session: Boolean(meeting.attendance_session),
