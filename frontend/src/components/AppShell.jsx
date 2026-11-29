@@ -14,10 +14,15 @@ const getIsMobile = () =>
   window.matchMedia(MOBILE_QUERY).matches;
 
 /**
- * AppShell — Central Single-Source-of-Truth Layout Shell
+ * AppShell - Central Single-Source-of-Truth Layout Shell
  *
  * Menggabungkan Header, Sidebar (RBAC filtered), ChangePasswordModal,
  * Sistem Notifikasi Toast (dengan cleanup ref), dan penanganan sesi logout.
+ *
+ * @param {object} props
+ * @param {React.ReactNode} props.children
+ * @param {string} [props.activeNavPath]
+ * @param {(path: string) => void} [props.onNavChange]
  */
 export default function AppShell({
   children,
