@@ -296,6 +296,8 @@ Password default seluruh akun: **`password123`**
 | Dosen | `197805102003122001` | `hadi.wijaya@kampus.ac.id` | NIDN sebagai username |
 | Mahasiswa | `2024001001` – `2024001010` | `<nim>@mhs.kampus.ac.id` | NIM sebagai username |
 
+> **Catatan login:** identifier dicocokkan **eksak** terhadap `username`, `email`, `nim`, `nidn`, atau `nip` — tanpa normalisasi spasi maupun angka nol di depan. Gunakan NIM persis seperti tercantum (mis. `2024001001`, bukan `0202400101`).
+
 Seeder juga membuat:
 
 - 5 master mata kuliah: `TIF101` Pemrograman Web, `TIF102` Basis Data Relasional, `TIF103` Rekayasa Perangkat Lunak, `TIF104` Jaringan Komputer, `TIF105` Pemrograman Berorientasi Objek.
