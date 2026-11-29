@@ -663,7 +663,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | Fase | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan / commit |
 |---|---|---|---|---|---|
 | 0 — Skema & Eligibility | ✅ | 2026-11-29 | 2026-11-29 | `npm test` 339/339 lulus (12/12 phase0) | Skema aditif, migrasi tanpa drift, ambang dinamis di seluruh jalur, revisi review PR #87 |
-| 1 — Manajemen Ujian | ✅ | 2026-11-29 | 2026-11-29 | `mvp5-phase1.test.js` 1/1; `npm test` 340/340 lulus | CRUD UTS/UAS, soal, publish, notifikasi, audit, OpenAPI 1.5.0; commit menyusul |
+| 1 — Manajemen Ujian | ✅ | 2026-11-29 | 2026-11-29 | `mvp5-phase1.test.js` 1/1; `npm test` 340/340 lulus | CRUD UTS/UAS, soal, publish, notifikasi, audit, OpenAPI 1.5.0; commit 8128403 |
 | 2 — Gatekeeping & Pelaksanaan | ⬜ | — | — | — | — |
 | 3 — Rekap Nilai, Progres & Ekspor | ⬜ | — | — | — | — |
 | 4 — Monitoring Admin & Audit | ⬜ | — | — | — | — |
@@ -676,7 +676,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | 2026-11-28 | — | Dokumen rencana MVP 5 backend dibuat (belum ada implementasi); baseline MVP 4 terverifikasi 327/327, 59 suite, migrasi tanpa drift, OpenAPI 1.4.1 | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | — | — |
 | 2026-11-29 | 0 | Skema AssessmentType dan EXAM_PUBLISHED, migrasi aditif tanpa drift, helper GRADE_WEIGHTS dan pembulatan akademik, computeEligibility murni + ExamEligibilityService, konsumsi ambang ConfigService pada respons kelas/pertemuan, suite mvp5-phase0.test.js | `schema.prisma`, `academic.js`, `examEligibility.service.js`, `user-classes.service.js`, `meeting.service.js`, `mvp5-phase0.test.js` | `npm test` 337/337 lulus, 0 gagal (baseline 327 + 10 baru), 60 suite | `00c3da5` |
 | 2026-11-29 | 0 | Menutup review PR #87: dokumentasi rumus eligibility Bab 9.1, kontrak Meeting OpenAPI 1.4.2, normalisasi ambang fail-closed, invariant bobot 100%, tes 0 sesi ambang 0, eliminasi query ganda mahasiswa, dan pemulihan konfigurasi tes | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md`, `openapi.yaml`, `examEligibility.service.js`, `mvp5-phase0.test.js`, `user-classes.service.js` | `npm test` 339/339 lulus (12/12 phase0), 60 suite, 0 gagal | 1685023 |
-| 2026-11-29 | 1 | Implementasi Manajemen UTS/UAS: CRUD ujian di atas Quiz, validasi P-8/P-16 dan duplikasi, soal pilihan ganda/esai, publish/tarik publish, notifikasi EXAM_PUBLISHED, audit aksi exam, serta integrasi OpenAPI 1.5.0. Perbaikan tes timeline MVP 4 memakai filter class_id agar isolasi dosen benar. | `exam.service.js`, `exam.dto.js`, `exam.controller.js`, `exam.routes.js`, `mvp5-phase1.test.js`, `mvp4-phase2.test.js`, `openapi.yaml`, `REQUIRED_OPERATIONS` | Fase 1 1/1 lulus; `prisma validate` valid; `npm test` 340/340 lulus, 61 suite, 0 gagal | belum commit |
+| 2026-11-29 | 1 | Implementasi Manajemen UTS/UAS: CRUD ujian di atas Quiz, validasi P-8/P-16 dan duplikasi, soal pilihan ganda/esai, publish/tarik publish, notifikasi EXAM_PUBLISHED, audit aksi exam, serta integrasi OpenAPI 1.5.0. Perbaikan tes timeline MVP 4 memakai filter class_id agar isolasi dosen benar. | `exam.service.js`, `exam.dto.js`, `exam.controller.js`, `exam.routes.js`, `mvp5-phase1.test.js`, `mvp4-phase2.test.js`, `openapi.yaml`, `REQUIRED_OPERATIONS` | Fase 1 1/1 lulus; `prisma validate` valid; `npm test` 340/340 lulus, 61 suite, 0 gagal | 8128403 |
 
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
