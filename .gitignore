@@ -12,6 +12,13 @@ coverage/
 *.log
 .DS_Store
 backend/data/
+backend/logs/
+
+# Playwright MCP artifacts
+.playwright-mcp/
+
+# Private group documents (contract, RAB, timeline)
+dokumen-kelompok/
 
 # Private file storage (BR-009)
 backend/storage/private/*

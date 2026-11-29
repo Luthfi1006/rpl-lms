@@ -12,27 +12,27 @@
  */
 import { http } from '../http';
 import type { ApiEnvelope } from '../../types/api';
-import type { ClassListItem, ClassListParams, ClassListResult } from '../../types/kelas';
+import type { ClassDetail, ClassListItem, ClassListParams, ClassListResult } from '../../types/kelas';
 import { useAuthStore } from '../../stores/authStore';
 import { formatLecturerName } from '../../lib/user';
 
 const TOTAL_MEETINGS = 16;
 
-/** Respons mentah `GET /admin/classes` (baris Prisma, classes.service.js). */
+/** Respons mentah `GET /admin/classes` & `GET /admin/classes/:id` (baris Prisma, classes.service.js). */
 interface AdminClassRow {
   id: string;
   name: string;
   academic_year: string;
   semester: string;
   capacity: number;
-  course: { id: string; code: string; name: string; credits: number };
+  course: { id: string; code: string; name: string; credits: number; description?: string | null };
   lecturer: {
     id: string;
     nidn?: string | null;
     nip?: string | null;
     gelar_depan?: string | null;
     gelar_belakang?: string | null;
-    user?: { profile?: { full_name?: string | null } | null } | null;
+    user?: { profile?: { full_name?: string | null } | null; email?: string } | null;
   };
   _count?: { enrollments?: number };
 }
@@ -85,4 +85,41 @@ export async function getClasses(params: ClassListParams = {}): Promise<ClassLis
     items: res.data.data ?? [],
     meta: res.data.meta ?? { page: 1, limit: 0, total: 0, totalPages: 0 },
   };
+}
+
+/**
+ * Detail ruang kelas (Fase 2):
+ * - Mahasiswa/Dosen: `GET /classes/:id` (memuat course, lecturer, meetings[]).
+ * - Admin: `GET /admin/classes/:id` (router `/classes/:id` fail-closed 403
+ *   untuk admin di backend); baris Prisma dinormalisasi ke `ClassDetail`.
+ * Daftar pertemuan untuk timeline diambil terpisah via `getMeetings()`.
+ */
+export async function getClassDetail(classId: string): Promise<ClassDetail> {
+  const role = useAuthStore.getState().getCurrentRole();
+
+  if (role === 'admin') {
+    const res = await http.get<ApiEnvelope<AdminClassRow>>(`/admin/classes/${classId}`);
+    const row = res.data.data;
+    return {
+      id: row.id,
+      name: row.name,
+      academic_year: row.academic_year,
+      semester: row.semester,
+      capacity: row.capacity,
+      enrolled_count: row._count?.enrollments ?? 0,
+      total_meetings: TOTAL_MEETINGS,
+      course: row.course,
+      lecturer: {
+        id: row.lecturer.id,
+        nidn: row.lecturer.nidn,
+        nip: row.lecturer.nip,
+        full_name: row.lecturer.user?.profile?.full_name ?? null,
+        formatted_name: formatLecturerName(row.lecturer),
+        email: row.lecturer.user?.email ?? null,
+      },
+    };
+  }
+
+  const res = await http.get<ApiEnvelope<ClassDetail>>(`/classes/${classId}`);
+  return res.data.data;
 }

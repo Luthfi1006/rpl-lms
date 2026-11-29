@@ -375,7 +375,7 @@ frontend/src/
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
 | 1 — Rute & Daftar Kelas | P0 | ✅ | 2026-11-29 | 2026-11-29 | typecheck ✅ / test 62✅ / build ✅ | Admin memakai `/admin/classes` (dinormalisasi); `?page=` legacy redirect dibatasi slug dikenal; rute detail sementara halaman pending |
-| 2 — Ruang Kelas & 16 Pertemuan | P0 | ⬜ | — | — | — | — |
+| 2 — Ruang Kelas & 16 Pertemuan | P0 | 🔄 | 2026-11-29 | — | — | — |
 | 3 — Materi Pembelajaran | P1 | ⬜ | — | — | — | Paralel dengan Fase 4 |
 | 4 — Presensi Digital | P1 | ⬜ | — | — | — | Paralel dengan Fase 3 |
 | 5 — Rekapitulasi Kehadiran | P2 | ⬜ | — | — | — | Dapat ditunda |
