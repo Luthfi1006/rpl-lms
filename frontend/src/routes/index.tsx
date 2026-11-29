@@ -15,6 +15,7 @@ import { RequireRole } from './RequireRole';
 import {
   LEGACY_PAGES,
   LegacyPageAdapter,
+  isKnownLegacySlug,
   useLegacyNavigate,
 } from './legacy';
 
@@ -31,6 +32,8 @@ import KonfigurasiSistemPage from '../pages/KonfigurasiSistem';
 import MahasiswaDashboard from '../features/dashboard/MahasiswaDashboard';
 import DosenDashboard from '../features/dashboard/DosenDashboard';
 import AdminDashboard from '../features/dashboard/AdminDashboard';
+import ClassListPage from '../features/kelas/ClassListPage';
+import ClassRoutePending from '../features/kelas/ClassRoutePending';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -42,7 +45,9 @@ function LegacyQueryParamRedirect() {
   const params = new URLSearchParams(location.search);
   const page = params.get('page');
 
-  if (!page) {
+  // Hanya nilai slug legacy yang dikenal diarahkan; nilai lain (mis. `?page=2`
+  // pada pagination /classes MVP 2) dibiarkan agar tidak salah redirect.
+  if (!page || !isKnownLegacySlug(page)) {
     return <Outlet />;
   }
 
@@ -186,6 +191,18 @@ export function AppRoutes() {
               element={<LegacyPageAdapter routeKey="konfigurasi-sistem" component={KonfigurasiSistemPage} />}
             />
           </Route>
+
+          {/* Rute MVP 2 — Kelas (Fase 1). Semua rute privat; pembatasan data
+              per peran ditegakkan backend (Bab 3.1). Rute detail sementara
+              merender halaman pending sampai Fase 2/4/5 selesai. */}
+          <Route path="/classes" element={<ClassListPage />} />
+          <Route path="/classes/:classId" element={<ClassRoutePending section="detail" />} />
+          <Route
+            path="/classes/:classId/meetings/:meetingId"
+            element={<ClassRoutePending section="pertemuan" />}
+          />
+          <Route path="/classes/:classId/attendance" element={<ClassRoutePending section="rekap" />} />
+          <Route path="/classes/:classId/my-attendance" element={<ClassRoutePending section="presensi" />} />
 
           {/* Rute legacy MVP 2–5 (sementara, dihapus saat migrasi) */}
           {LEGACY_PAGES.map(({ key, component }) => (

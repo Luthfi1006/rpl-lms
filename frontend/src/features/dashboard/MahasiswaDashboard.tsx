@@ -153,7 +153,7 @@ export default function MahasiswaDashboard() {
               <Button
                 variant="outlined"
                 size="sm"
-                onClick={() => navigate('kelas-saya-mahasiswa')}
+                onClick={() => navigate('/classes')}
                 icon={<span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>}
               >
                 Lihat Semua Kelas
