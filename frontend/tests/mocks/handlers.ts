@@ -135,11 +135,32 @@ export const handlers = [
     })
   ),
 
+  // Default GET /api/dashboard (role mahasiswa) — bentuk lengkap sesuai
+  // backend DashboardService.getStudentDashboard. HANYA untuk test (MSW);
+  // kode produksi tidak memakai mock/fixture. Varian per peran ditambah
+  // per-test via server.use(...).
   http.get(`${API}/dashboard`, async () =>
     HttpResponse.json({
       success: true,
       message: 'Dasbor dimuat',
-      data: { role: 'mahasiswa' },
+      data: {
+        role: 'mahasiswa',
+        profile: {
+          id: 'mhs-1',
+          user_id: 'u-1',
+          username: mockBackendUser.username,
+          email: mockBackendUser.email,
+          full_name: mockBackendUser.profile.full_name,
+          nim: mockBackendUser.mahasiswa.nim,
+          prodi: mockBackendUser.mahasiswa.prodi,
+          angkatan: mockBackendUser.mahasiswa.angkatan,
+          status: mockBackendUser.status,
+          avatar: null,
+        },
+        summary: { total_enrolled_classes: 0, total_credits: 0 },
+        enrolled_classes: [],
+        timeline_preview: [],
+      },
     })
   ),
 ];
