@@ -1,8 +1,8 @@
 ﻿openapi: 3.0.3
 info:
   title: E-Learning Kampus Backend API
-  version: 1.4.2
-  description: Dokumentasi resmi API MVP 1, MVP 2, dan MVP 3 untuk sistem pembelajaran daring E-Learning Kampus.
+  version: 1.5.0
+  description: Dokumentasi resmi API MVP 1–5 untuk sistem pembelajaran daring E-Learning Kampus.
 servers:
   - url: http://localhost:5000/api
     description: Server Lokal Pengembangan
@@ -1458,6 +1458,108 @@ components:
                     type: integer
                   attempt_count:
                     type: integer
+
+    ExamDetail:
+      allOf:
+        - $ref: '#/components/schemas/Quiz'
+        - type: object
+          properties:
+            assessment_type:
+              type: string
+              enum: [UTS, UAS]
+            meeting_number:
+              type: integer
+            class_id:
+              type: string
+              format: uuid
+            class_name:
+              type: string
+            course_code:
+              type: string
+            course_name:
+              type: string
+            total_points:
+              type: number
+            question_count:
+              type: integer
+            attempt_count:
+              type: integer
+            questions:
+              type: array
+              items:
+                $ref: '#/components/schemas/QuizQuestion'
+
+    ExamResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ExamDetail'
+
+    ExamListResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExamDetail'
+
+    CreateExamRequest:
+      type: object
+      additionalProperties: false
+      required: [title, duration_minutes, open_at, close_at]
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        instructions:
+          type: string
+          nullable: true
+          maxLength: 2000
+        duration_minutes:
+          type: integer
+          minimum: 1
+          maximum: 300
+        open_at:
+          type: string
+          format: date-time
+        close_at:
+          type: string
+          format: date-time
+
+    UpdateExamRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        instructions:
+          type: string
+          nullable: true
+          maxLength: 2000
+        duration_minutes:
+          type: integer
+          minimum: 1
+          maximum: 300
+        open_at:
+          type: string
+          format: date-time
+        close_at:
+          type: string
+          format: date-time
+
+    PublishExamRequest:
+      type: object
+      additionalProperties: false
+      required: [is_published]
+      properties:
+        is_published:
+          type: boolean
 
     CreateQuizRequest:
       type: object
@@ -3289,6 +3391,236 @@ paths:
           description: Parameter filter tidak valid
         '403':
           description: Admin, atau filter class_id di luar cakupan pengguna
+
+  /meetings/{meetingId}/exams:
+    post:
+      tags: [Exams]
+      summary: Buat ujian UTS/UAS pada pertemuan ujian
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: meetingId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExamRequest'
+      responses:
+        '201':
+          description: Ujian berhasil dibuat sebagai draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamResponse'
+        '400':
+          description: Pertemuan bukan UTS/UAS atau jendela waktu tidak valid
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '409':
+          description: UTS/UAS untuk kelas sudah ada
+
+  /classes/{classId}/exams:
+    get:
+      tags: [Exams]
+      summary: Daftar UTS/UAS pada kelas
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: classId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Daftar ujian
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamListResponse'
+        '403':
+          description: Tidak terdaftar/tidak mengampu kelas
+
+  /exams/{id}:
+    get:
+      tags: [Exams]
+      summary: Detail UTS/UAS
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '200':
+          description: Detail ujian; kunci jawaban disaring untuk mahasiswa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamResponse'
+        '403':
+          description: Tidak berhak membaca ujian
+        '404':
+          description: Ujian tidak ditemukan
+    put:
+      tags: [Exams]
+      summary: Perbarui metadata UTS/UAS
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExamRequest'
+      responses:
+        '200':
+          description: Ujian diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamResponse'
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '404':
+          description: Ujian tidak ditemukan
+        '409':
+          description: Ujian sudah memiliki percobaan
+    delete:
+      tags: [Exams]
+      summary: Hapus ujian yang belum memiliki percobaan
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '200':
+          description: Ujian berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '404':
+          description: Ujian tidak ditemukan
+        '409':
+          description: Ujian sudah memiliki percobaan
+
+  /exams/{id}/publish:
+    patch:
+      tags: [Exams]
+      summary: Terbitkan atau tarik publikasi UTS/UAS
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishExamRequest'
+      responses:
+        '200':
+          description: Status publikasi diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamResponse'
+        '400':
+          description: Ujian belum memiliki soal atau soal tidak lengkap
+        '403':
+          description: Bukan dosen pengampu/Admin
+
+  /exams/{id}/questions:
+    post:
+      tags: [Exams]
+      summary: Tambah butir soal ujian
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQuizQuestionRequest'
+      responses:
+        '201':
+          description: Butir soal berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResponse'
+        '400':
+          description: Struktur soal tidak valid
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '409':
+          description: Sudah ada percobaan atau urutan soal duplikat
+
+  /exams/{id}/questions/{questionId}:
+    put:
+      tags: [Exams]
+      summary: Perbarui butir soal ujian
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+        - in: path
+          name: questionId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQuizQuestionRequest'
+      responses:
+        '200':
+          description: Butir soal diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResponse'
+        '400':
+          description: Struktur soal tidak valid
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '404':
+          description: Ujian atau soal tidak ditemukan
+        '409':
+          description: Sudah ada percobaan atau urutan soal duplikat
+    delete:
+      tags: [Exams]
+      summary: Hapus butir soal ujian
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+        - in: path
+          name: questionId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Butir soal dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '404':
+          description: Ujian atau soal tidak ditemukan
+        '409':
+          description: Sudah ada percobaan
 
   /meetings/{meetingId}/quizzes:
     post:

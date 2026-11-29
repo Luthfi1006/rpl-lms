@@ -44,6 +44,9 @@ export const AUDIT_ENTITIES = {
   // MVP 4: kuis interaktif (FR-025, FR-040–FR-041)
   QUIZZES: 'quizzes',
   QUIZ_ATTEMPTS: 'quiz_attempts',
+
+  // MVP 5: UTS/UAS
+  EXAMS: 'exams',
 };
 
 /**
