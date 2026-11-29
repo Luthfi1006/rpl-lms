@@ -3,6 +3,7 @@ import { AppError } from '../../utils/errors.js';
 import { ROLES } from '../../constants/roles.js';
 import { ACADEMIC } from '../../constants/academic.js';
 import { formatLecturerName } from '../../utils/format.js';
+import { ConfigService } from '../config/config.service.js';
 import {
   authorizeClassAccess,
   canManageClass,
@@ -21,7 +22,7 @@ import {
  * @param {object} meeting baris tabel `meetings` (termasuk `_count` dan `attendance_session`)
  * @returns {object} pertemuan dalam bentuk kontrak lama
  */
-function toLegacyMeetingShape(meeting) {
+function toLegacyMeetingShape(meeting, attendanceThreshold) {
   return {
     id: meeting.id,
     meeting_number: meeting.meeting_number,
@@ -32,9 +33,7 @@ function toLegacyMeetingShape(meeting) {
     exam_type: meeting.exam_type,
     is_published: meeting.is_published,
     // Prasyarat kehadiran (BR-012, FR-050) — ambang tunggal dari ACADEMIC
-    attendance_required_percentage: meeting.is_exam
-      ? ACADEMIC.DEFAULT_ATTENDANCE_THRESHOLD
-      : null,
+    attendance_required_percentage: meeting.is_exam ? attendanceThreshold : null,
     material_count: meeting._count?.materials ?? 0,
     has_attendance_session: Boolean(meeting.attendance_session),
   };
@@ -260,7 +259,10 @@ export class UserClassesService {
       },
     });
 
-    const meetings = meetingRows.map((meeting) => toLegacyMeetingShape(meeting));
+    const attendanceThreshold = await ConfigService.getAttendanceThreshold();
+    const meetings = meetingRows.map((meeting) =>
+      toLegacyMeetingShape(meeting, attendanceThreshold)
+    );
 
     return {
       id: classRecord.id,

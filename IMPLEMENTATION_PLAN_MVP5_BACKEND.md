@@ -201,10 +201,10 @@ enum NotificationType {
 
 **Langkah:**
 
-- [ ] Tambahkan `AssessmentType`, `Quiz.assessment_type`, indeks, dan `NotificationType.EXAM_PUBLISHED` pada `prisma/schema.prisma`.
-- [ ] Buat migrasi `add_elearning_mvp5_exam_assessment_type`; verifikasi `npx prisma migrate status` tanpa drift.
-- [ ] Tambahkan `GRADE_WEIGHTS`, `EXAM_MEETING_NUMBERS`, dan helper komponen nilai pada `src/constants/academic.js`.
-- [ ] Perbarui `prisma/seed.js` bila perlu (tidak wajib: kuis demo tetap `QUIZ`).
+- [x] Tambahkan `AssessmentType`, `Quiz.assessment_type`, indeks, dan `NotificationType.EXAM_PUBLISHED` pada `prisma/schema.prisma`.
+- [x] Buat migrasi `add_elearning_mvp5_exam_assessment_type`; verifikasi `npx prisma migrate status` tanpa drift.
+- [x] Tambahkan `GRADE_WEIGHTS`, `EXAM_MEETING_NUMBERS`, dan helper komponen nilai pada `src/constants/academic.js`.
+- [x] Perbarui `prisma/seed.js` bila perlu (tidak wajib: kuis demo tetap `QUIZ` tanpa modifikasi destruktif).
 
 ### 3.2 Konfigurasi & Perhitungan Eligibility (Fase 0)
 
@@ -229,11 +229,11 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 **Langkah:**
 
-- [ ] Implementasikan `computeEligibility` murni + `getExamEligibility({ user, classId, examId })`.
-- [ ] Ganti hardcode ambang di `src/modules/classes/user-classes.service.js` dengan `ConfigService.getAttendanceThreshold()`.
-- [ ] Pastikan `GET /api/classes/:classId` dan `GET /api/classes/:classId/meetings` menampilkan `attendance_required_percentage` dari konfigurasi (bukan 70 statis).
-- [ ] Tambahkan unit test batas `69.99 / 70.00 / 70.01`, `totalSessions = 0`, dan ambang 0/100.
-- [ ] Dokumentasikan rumus pada komentar service dan Bab 9.
+- [x] Implementasikan `computeEligibility` murni + `getExamEligibility({ user, classId, examId })`.
+- [x] Ganti hardcode ambang di `src/modules/classes/user-classes.service.js` dengan `ConfigService.getAttendanceThreshold()`.
+- [x] Pastikan `GET /api/classes/:classId` dan `GET /api/classes/:classId/meetings` menampilkan `attendance_required_percentage` dari konfigurasi (bukan 70 statis).
+- [x] Tambahkan unit test batas `69.99 / 70.00 / 70.01`, `totalSessions = 0`, dan ambang 0/100.
+- [x] Dokumentasikan rumus pada komentar service dan Bab 9.
 
 ### 3.3 Manajemen UTS/UAS (Fase 1)
 
