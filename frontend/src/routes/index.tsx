@@ -22,15 +22,15 @@ import LoginPage from '../features/auth/LoginPage';
 import ResetPasswordPage from '../features/auth/ResetPasswordPage';
 import ForgotPasswordPage from '../pages/ForgotPassword';
 import ProfilePage from '../features/profile/ProfilePage';
-import DasborAdminPage from '../pages/DasborAdmin';
-import DasborDosenPage from '../pages/DasborDosen';
 import ManajemenPenggunaPage from '../pages/ManajemenPengguna';
 import MasterMataKuliahPage from '../pages/MasterMataKuliah';
 import PembukaanKelasPage from '../pages/PembukaanKelas';
 import DirectEnrollmentPage from '../pages/DirectEnrollment';
 import JejakAuditPage from '../pages/JejakAudit';
 import KonfigurasiSistemPage from '../pages/KonfigurasiSistem';
-import MahasiswaDashboardLegacy from '../features/dashboard/MahasiswaDashboardLegacy';
+import MahasiswaDashboard from '../features/dashboard/MahasiswaDashboard';
+import DosenDashboard from '../features/dashboard/DosenDashboard';
+import AdminDashboard from '../features/dashboard/AdminDashboard';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -109,27 +109,22 @@ function BackToDashboardLink() {
 }
 
 // ---------------------------------------------------------------------------
-// Dasbor per peran (masih komponen legacy; diganti Fase 3)
+// Dasbor per peran — FASE 3: Dasbor Kontekstual 3 Peran.
+// Semua komponen memakai GET /api/dashboard (tidak ada fixture/mock produksi).
+// Peran bersumber dari sesi (authStore), bukan query string (RBAC).
+// Komponen legacy tidak dihapus; hanya tidak lagi dirender pada /dashboard.
 // ---------------------------------------------------------------------------
 
 function DashboardRouter() {
-  const navigate = useLegacyNavigate();
   const role = useAuthStore((s) => s.getCurrentRole());
 
   if (role === 'admin') {
-    return (
-      <DasborAdminPage
-        onRoleChange={() => navigate('/dashboard')}
-        activeNavPath="dasbor-admin"
-        onNavChange={navigate}
-        onNavigate={navigate}
-      />
-    );
+    return <AdminDashboard />;
   }
   if (role === 'dosen') {
-    return <DasborDosenPage onRoleChange={() => navigate('/dashboard')} onNavigate={navigate} />;
+    return <DosenDashboard />;
   }
-  return <MahasiswaDashboardLegacy onNavigate={navigate} onRoleChange={() => navigate('/dashboard')} />;
+  return <MahasiswaDashboard />;
 }
 
 // ---------------------------------------------------------------------------
