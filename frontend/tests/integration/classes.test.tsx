@@ -26,6 +26,7 @@ import { AppRoutes } from '@/routes';
 import { useAuthStore } from '@/stores/authStore';
 import type { Role } from '@/types/auth';
 import { server } from '../mocks/server';
+import { CLASS_ID, buildMeetings, classDetailPayload } from '../mocks/classFixtures';
 
 const API = '/api';
 
@@ -431,23 +432,40 @@ describe('ClassListPage — error & loading', () => {
 // ---------------------------------------------------------------------------
 
 describe('ClassListPage — navigasi ke rute detail', () => {
-  it('klik kartu kelas → berpindah ke /classes/:classId (halaman pending Fase 2)', async () => {
+  it('klik kartu kelas → berpindah ke /classes/:classId dan ruang kelas dirender (Fase 2)', async () => {
     const user = userEvent.setup();
     mockClasses(userClassPayload);
-    const { container } = renderClassesRoute('mahasiswa');
+    server.use(
+      http.get(`${API}/classes/${CLASS_ID}`, () =>
+        HttpResponse.json({ success: true, message: 'ok', data: classDetailPayload })
+      ),
+      http.get(`${API}/classes/${CLASS_ID}/meetings`, () =>
+        HttpResponse.json({ success: true, message: 'ok', data: buildMeetings() })
+      )
+    );
+    renderClassesRoute('mahasiswa');
 
     const card = await screen.findByRole('link', { name: /buka ruang kelas IF301/i });
     await user.click(card);
 
-    // Rute /classes/:classId terpasang sejak Fase 1 (halaman pending)
-    expect(await screen.findByText(/ruang kelas belum tersedia/i)).toBeInTheDocument();
-    expect(container.textContent).toContain('cls-1');
-    expect(screen.getByRole('link', { name: /kembali ke daftar kelas/i })).toBeInTheDocument();
+    // Halaman ruang kelas (Fase 2) dirender dengan header kelas + timeline
+    expect(await screen.findByRole('heading', { name: /rekayasa perangkat lunak/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^pertemuan$/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/UTS/).length).toBeGreaterThan(0);
   });
 
-  it('rute /classes/:classId/meetings/:meetingId terpasang (deep-link MVP 4)', async () => {
-    renderClassesRoute('mahasiswa', '/classes/cls-1/meetings/mtg-8');
+  it('rute /classes/:classId/meetings/:meetingId terpasang (deep-link, Fase 2)', async () => {
+    server.use(
+      http.get(`${API}/classes/${CLASS_ID}/meetings`, () =>
+        HttpResponse.json({ success: true, message: 'ok', data: buildMeetings() })
+      ),
+      http.get(`${API}/meetings/mtg-8`, () =>
+        HttpResponse.json({ success: true, message: 'ok', data: buildMeetings().find((m) => m.id === 'mtg-8') })
+      )
+    );
+    renderClassesRoute('mahasiswa', `/classes/${CLASS_ID}/meetings/mtg-8`);
 
-    expect(await screen.findByText(/detail pertemuan belum tersedia/i)).toBeInTheDocument();
+    expect(await screen.findByText('Pertemuan 8')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /ujian tengah semester/i })).toBeInTheDocument();
   });
 });
