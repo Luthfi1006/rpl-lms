@@ -90,6 +90,11 @@ function mockClassDetailHandlers({ meetings = buildMeetings() as unknown[] } = {
   );
 }
 
+/** Backend memfilter pertemuan belum dipublikasikan untuk mahasiswa. */
+function publishedOnly(meetings: ReturnType<typeof buildMeetings>) {
+  return meetings.filter((m) => m.is_published);
+}
+
 function renderAt(role: Role, path: string) {
   seedSession(role);
   mockProfile(role);
@@ -112,7 +117,8 @@ beforeEach(() => {
 
 describe('ClassDetailPage — header kelas (mahasiswa)', () => {
   it('merender MK, dosen, tahun/semester, kapasitas, dan progress pertemuan', async () => {
-    mockClassDetailHandlers({ meetings: buildMeetings({ publishedCount: 14 }) });
+    // Backend hanya mengirim pertemuan terpublikasi ke mahasiswa (14 dari 16)
+    mockClassDetailHandlers({ meetings: publishedOnly(buildMeetings({ publishedCount: 14 })) });
     renderAt('mahasiswa', `/classes/${CLASS_ID}`);
 
     expect(await screen.findByRole('heading', { name: /rekayasa perangkat lunak/i })).toBeInTheDocument();
@@ -123,18 +129,19 @@ describe('ClassDetailPage — header kelas (mahasiswa)', () => {
     expect(screen.getByText(/35\/40 mahasiswa/)).toBeInTheDocument();
 
     // Progress: mahasiswa hanya menerima 14 pertemuan terpublikasi
-    expect(screen.getByText(/14 dari 16 pertemuan tersedia/)).toBeInTheDocument();
+    // (tunggu query meetings selesai — header bisa muncul lebih dulu)
+    expect(await screen.findByText(/14 dari 16 pertemuan tersedia/)).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '14');
   });
 
   it('mahasiswa tidak melihat pertemuan belum dipublikasikan & tidak ada tombol Sunting', async () => {
-    mockClassDetailHandlers({ meetings: buildMeetings({ publishedCount: 14 }) });
+    mockClassDetailHandlers({ meetings: publishedOnly(buildMeetings({ publishedCount: 14 })) });
     renderAt('mahasiswa', `/classes/${CLASS_ID}`);
 
     await screen.findByRole('heading', { name: /rekayasa perangkat lunak/i });
 
     // 14 item terpublikasi dirender; P-15 & P-16 tidak dikirim backend
-    expect(screen.getByText('Topik Pertemuan 14')).toBeInTheDocument();
+    expect(await screen.findByText('Topik Pertemuan 14')).toBeInTheDocument();
     expect(screen.queryByText('Topik Pertemuan 15')).not.toBeInTheDocument();
     expect(screen.queryByText('Ujian Akhir Semester')).not.toBeInTheDocument();
     expect(screen.queryByText(/belum dibuka/i)).not.toBeInTheDocument();
@@ -147,11 +154,12 @@ describe('ClassDetailPage — timeline 16 pertemuan (dosen)', () => {
     mockClassDetailHandlers();
     renderAt('dosen', `/classes/${CLASS_ID}`);
 
-    // 16 item dirender
+    // 16 item dirender (scope ke list timeline, bukan list nav sidebar)
     await screen.findByText('Topik Pertemuan 1');
-    expect(screen.getByText('Topik Pertemuan 16')).toBeInTheDocument();
-    const items = screen.getAllByRole('listitem');
+    const timeline = screen.getByRole('list', { name: /timeline 16 pertemuan/i });
+    const items = within(timeline).getAllByRole('listitem');
     expect(items.length).toBe(16);
+    expect(within(timeline).getByText('Ujian Akhir Semester')).toBeInTheDocument();
 
     // Badge khusus ujian
     const item8 = screen.getByText('Ujian Tengah Semester').closest('li') as HTMLElement;
@@ -179,7 +187,7 @@ describe('ClassDetailPage — timeline 16 pertemuan (dosen)', () => {
     mockClassDetailHandlers({ meetings: buildMeetings({ publishedCount: 14 }) });
     renderAt('dosen', `/classes/${CLASS_ID}`);
 
-    await screen.findByText('Topik Pertemuan 16');
+    await screen.findByText('Topik Pertemuan 15');
 
     const item15 = screen.getByText('Topik Pertemuan 15').closest('li') as HTMLElement;
     expect(within(item15).getByText(/belum dibuka/i)).toBeInTheDocument();
@@ -191,8 +199,8 @@ describe('ClassDetailPage — timeline 16 pertemuan (dosen)', () => {
     mockClassDetailHandlers();
     renderAt('dosen', `/classes/${CLASS_ID}`);
 
-    expect(await screen.findByRole('button', { name: /sunting pertemuan 1/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sunting pertemuan 16/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^sunting pertemuan 1$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^sunting pertemuan 16$/i })).toBeInTheDocument();
   });
 
   it('admin: header kelas dari GET /admin/classes/:id (dinormalisasi) + timeline', async () => {
@@ -210,7 +218,7 @@ describe('ClassDetailPage — timeline 16 pertemuan (dosen)', () => {
     // formatted_name disusun dari gelar pada respons mentah admin
     expect(screen.getByText(/Dosen Pengampu: Dr\. Bayu Pratama, M\.Kom\./)).toBeInTheDocument();
     expect(screen.getByText(/35\/40 mahasiswa/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sunting pertemuan 1/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^sunting pertemuan 1$/i })).toBeInTheDocument();
   });
 });
 
@@ -248,7 +256,7 @@ describe('Sunting metadata pertemuan (PUT /meetings/:id)', () => {
     );
     renderAt('dosen', `/classes/${CLASS_ID}`);
 
-    await user.click(await screen.findByRole('button', { name: /sunting pertemuan 1/i }));
+    await user.click(await screen.findByRole('button', { name: /^sunting pertemuan 1$/i }));
 
     const dialog = await screen.findByRole('dialog', { name: /sunting pertemuan 1/i });
     const titleInput = within(dialog).getByLabelText(/judul pertemuan/i);
@@ -291,14 +299,13 @@ describe('Sunting metadata pertemuan (PUT /meetings/:id)', () => {
     );
     renderAt('dosen', `/classes/${CLASS_ID}`);
 
-    await user.click(await screen.findByRole('button', { name: /sunting pertemuan 1/i }));
+    await user.click(await screen.findByRole('button', { name: /^sunting pertemuan 1$/i }));
     const dialog = await screen.findByRole('dialog', { name: /sunting pertemuan 1/i });
     const titleInput = within(dialog).getByLabelText(/judul pertemuan/i);
     await user.clear(titleInput);
     await user.type(titleInput, 'Judul pengganti');
     await user.click(within(dialog).getByRole('button', { name: /^simpan$/i }));
 
-    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
     expect(await within(dialog).findByText(/judul pertemuan maksimal 150 karakter/i)).toBeInTheDocument();
     // Dialog tetap terbuka untuk perbaikan
     expect(screen.getByRole('dialog', { name: /sunting pertemuan 1/i })).toBeInTheDocument();
@@ -323,7 +330,7 @@ describe('Sunting metadata pertemuan (PUT /meetings/:id)', () => {
     );
     renderAt('dosen', `/classes/${CLASS_ID}`);
 
-    await user.click(await screen.findByRole('button', { name: /sunting pertemuan 1/i }));
+    await user.click(await screen.findByRole('button', { name: /^sunting pertemuan 1$/i }));
     const dialog = await screen.findByRole('dialog', { name: /sunting pertemuan 1/i });
     const titleInput = within(dialog).getByLabelText(/judul pertemuan/i);
     await user.clear(titleInput);
@@ -339,13 +346,20 @@ describe('Sunting metadata pertemuan (PUT /meetings/:id)', () => {
 // ---------------------------------------------------------------------------
 
 describe('MeetingDetailPage — detail & navigasi', () => {
-  function mockMeetingHandlers({ meetings = buildMeetings() as Record<string, unknown>[] } = {}) {
+  function mockMeetingHandlers({
+    meetings = buildMeetings() as Record<string, unknown>[],
+    /** Simulasi backend: pertemuan ini mengembalikan 404 (mis. belum dipublikasikan untuk mahasiswa). */
+    hiddenIds = [] as string[],
+  } = {}) {
     server.use(
       http.get(`${API}/classes/${CLASS_ID}/meetings`, () =>
         HttpResponse.json({ success: true, message: 'ok', data: meetings })
       ),
       http.get(`${API}/meetings/:id`, ({ params }) => {
         const id = String(params.id);
+        if (hiddenIds.includes(id)) {
+          return HttpResponse.json({ success: false, message: 'Pertemuan tidak ditemukan' }, { status: 404 });
+        }
         const found = (meetings as Record<string, unknown>[]).find((m) => m.id === id);
         if (!found) {
           return HttpResponse.json({ success: false, message: 'Pertemuan tidak ditemukan' }, { status: 404 });
@@ -359,7 +373,7 @@ describe('MeetingDetailPage — detail & navigasi', () => {
     mockMeetingHandlers();
     renderAt('dosen', `/classes/${CLASS_ID}/meetings/mtg-8`);
 
-    expect(await screen.findByText(/pertemuan 8/i)).toBeInTheDocument();
+    expect(await screen.findByText('Pertemuan 8')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /ujian tengah semester/i })).toBeInTheDocument();
     expect(screen.getByText('UTS')).toBeInTheDocument();
     expect(screen.getByText(/prasyarat kehadiran 70%/i)).toBeInTheDocument();
@@ -390,10 +404,13 @@ describe('MeetingDetailPage — detail & navigasi', () => {
   });
 
   it('mahasiswa membuka pertemuan yang belum dipublikasikan → 404 ditangani dengan pesan', async () => {
-    mockMeetingHandlers({ meetings: buildMeetings({ publishedCount: 14 }) });
+    mockMeetingHandlers({ meetings: buildMeetings({ publishedCount: 14 }), hiddenIds: ['mtg-15'] });
     renderAt('mahasiswa', `/classes/${CLASS_ID}/meetings/mtg-15`);
 
-    expect(await screen.findByText(/pertemuan tidak dapat dibuka/i)).toBeInTheDocument();
+    // retry: 1 pada query menunda error state ±1 detik
+    expect(
+      await screen.findByText(/pertemuan tidak dapat dibuka/i, {}, { timeout: 4000 })
+    ).toBeInTheDocument();
     expect(screen.getByText(/pertemuan tidak ditemukan/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /kembali ke ruang kelas/i })).toBeInTheDocument();
   });

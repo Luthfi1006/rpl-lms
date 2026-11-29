@@ -465,7 +465,7 @@ describe('ClassListPage — navigasi ke rute detail', () => {
     );
     renderClassesRoute('mahasiswa', `/classes/${CLASS_ID}/meetings/mtg-8`);
 
-    expect(await screen.findByText(/pertemuan 8/i)).toBeInTheDocument();
+    expect(await screen.findByText('Pertemuan 8')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /ujian tengah semester/i })).toBeInTheDocument();
   });
 });
