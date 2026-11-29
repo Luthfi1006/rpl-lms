@@ -250,15 +250,15 @@ frontend/src/
 
 ---
 
-### Fase 2 — Ruang Kelas & Timeline 16 Pertemuan (⬜)
+### Fase 2 — Ruang Kelas & Timeline 16 Pertemuan (✅)
 
-- [ ] `ClassDetailPage`: header kelas (MK, dosen, tahun/semester, kapasitas, progress pertemuan).
-- [ ] `MeetingTimeline`: 16 pertemuan vertikal/horizontal; tandai P-8 UTS dan P-16 UAS dengan badge khusus.
-- [ ] Setiap item pertemuan menampilkan judul, tipe, jumlah materi, status sesi presensi, dan tautan detail.
-- [ ] Pertemuan terkunci/`is_published=false` tidak menampilkan konten ke mahasiswa (backend sudah memfilter; UI tetap menandai "Belum dibuka").
-- [ ] Dosen/Admin: form ubah judul (≤150), deskripsi (≤2000), dan status publikasi (`PUT /meetings/:id`) dengan validasi panjang.
-- [ ] Navigasi "Pertemuan sebelumnya/berikutnya" di halaman detail.
-- [ ] Test: 16 item dirender, badge UTS/UAS benar, edit pertemuan sukses/gagal.
+- [x] `ClassDetailPage`: header kelas (MK, dosen, tahun/semester, kapasitas, progress pertemuan).
+- [x] `MeetingTimeline`: 16 pertemuan vertikal/horizontal; tandai P-8 UTS dan P-16 UAS dengan badge khusus.
+- [x] Setiap item pertemuan menampilkan judul, tipe, jumlah materi, status sesi presensi, dan tautan detail.
+- [x] Pertemuan terkunci/`is_published=false` tidak menampilkan konten ke mahasiswa (backend sudah memfilter; UI tetap menandai "Belum dibuka").
+- [x] Dosen/Admin: form ubah judul (≤150), deskripsi (≤2000), dan status publikasi (`PUT /meetings/:id`) dengan validasi panjang.
+- [x] Navigasi "Pertemuan sebelumnya/berikutnya" di halaman detail.
+- [x] Test: 16 item dirender, badge UTS/UAS benar, edit pertemuan sukses/gagal.
 
 **DoD fase:** ruang kelas menampilkan siklus 16 pertemuan dari API dan dosen dapat menyunting metadata pertemuan.
 
@@ -375,7 +375,7 @@ frontend/src/
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
 | 1 — Rute & Daftar Kelas | P0 | ✅ | 2026-11-29 | 2026-11-29 | typecheck ✅ / test 62✅ / build ✅ | Admin memakai `/admin/classes` (dinormalisasi); `?page=` legacy redirect dibatasi slug dikenal; rute detail sementara halaman pending |
-| 2 — Ruang Kelas & 16 Pertemuan | P0 | 🔄 | 2026-11-29 | — | — | — |
+| 2 — Ruang Kelas & 16 Pertemuan | P0 | ✅ | 2026-11-29 | 2026-11-29 | typecheck ✅ / test 75✅ / build ✅ | Admin baca detail via `/admin/classes/:id` (dinormalisasi); slot materi/presensi di detail pertemuan menyusul Fase 3–4 |
 | 3 — Materi Pembelajaran | P1 | ⬜ | — | — | — | Paralel dengan Fase 4 |
 | 4 — Presensi Digital | P1 | ⬜ | — | — | — | Paralel dengan Fase 3 |
 | 5 — Rekapitulasi Kehadiran | P2 | ⬜ | — | — | — | Dapat ditunda |
@@ -386,7 +386,8 @@ frontend/src/
 | Tanggal | Fase | Ringkasan | File utama | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 2 dibuat | `IMPLEMENTATION_PLAN_MVP2_FRONTEND.md` | — | — |
-| 2026-11-29 | 1 | Rute kelas MVP 2 (`/classes`, `/classes/:classId`, `/classes/:classId/meetings/:meetingId`, `/classes/:classId/attendance`, `/classes/:classId/my-attendance`) + `ClassListPage` API untuk 3 peran (admin via `/admin/classes` dinormalisasi), search/filter/pagination tersinkron URL, skeleton/empty/error state, perbaikan legacy `?page=` redirect, CTA dasbor → `/classes` | `features/kelas/ClassListPage.tsx`, `ClassCard.tsx`, `hooks/useClasses.ts`, `services/endpoints/classes.ts`, `types/kelas.ts`, `routes/index.tsx`, `routes/legacy.tsx` | `npm run typecheck` ✅; `npm run test` 62 passed ✅; `npm run build` ✅ | belum commit |
+| 2026-11-29 | 1 | Rute kelas MVP 2 (`/classes`, `/classes/:classId`, `/classes/:classId/meetings/:meetingId`, `/classes/:classId/attendance`, `/classes/:classId/my-attendance`) + `ClassListPage` API untuk 3 peran (admin via `/admin/classes` dinormalisasi), search/filter/pagination tersinkron URL, skeleton/empty/error state, perbaikan legacy `?page=` redirect, CTA dasbor → `/classes` | `features/kelas/ClassListPage.tsx`, `ClassCard.tsx`, `hooks/useClasses.ts`, `services/endpoints/classes.ts`, `types/kelas.ts`, `routes/index.tsx`, `routes/legacy.tsx` | `npm run typecheck` ✅; `npm run test` 62 passed ✅; `npm run build` ✅ | PR #91 merged |
+| 2026-11-29 | 2 | Ruang Kelas (`ClassDetailPage`: header kelas + progress pertemuan, admin via `/admin/classes/:id` dinormalisasi) + `MeetingTimeline` 16 pertemuan (badge UTS/UAS, jumlah materi, status sesi presensi, penanda "Belum dibuka") + `MeetingDetailPage` (navigasi prev/next) + sunting metadata pertemuan dosen/admin (`PUT /meetings/:id`, validasi ≤150/≤2000, error per field) | `features/kelas/ClassDetailPage.tsx`, `MeetingTimeline.tsx`, `MeetingDetailPage.tsx`, `components/MeetingEditDialog.tsx`, `meetingMeta.ts`, `hooks/useClassDetail.ts`, `hooks/useMeetings.ts`, `hooks/useMeeting.ts`, `services/endpoints/meetings.ts`, `types/kelas.ts`, `routes/index.tsx` | `npm run typecheck` ✅; `npm run test` 75 passed ✅; `npm run build` ✅ | belum commit |
 
 **Format baris baru:**
 
