@@ -7,6 +7,14 @@ import {
   ensureCanReadClass,
   ensureCanManageClass,
 } from "../../utils/ownership.js";
+import { ConfigService } from "../config/config.service.js";
+
+function withAttendanceRequirement(meeting, attendanceThreshold) {
+  return {
+    ...meeting,
+    attendance_required_percentage: meeting.is_exam ? attendanceThreshold : null,
+  };
+}
 
 /**
  * Relasi include standar untuk pertemuan.
@@ -82,7 +90,11 @@ export class MeetingService {
       include: meetingInclude,
     });
 
-    return { meetings, classRecord };
+    const attendanceThreshold = await ConfigService.getAttendanceThreshold();
+    return {
+      meetings: meetings.map((meeting) => withAttendanceRequirement(meeting, attendanceThreshold)),
+      classRecord,
+    };
   }
 
   /**
@@ -135,7 +147,8 @@ export class MeetingService {
       throw new AppError("Pertemuan tidak ditemukan", 404);
     }
 
-    return meeting;
+    const attendanceThreshold = await ConfigService.getAttendanceThreshold();
+    return withAttendanceRequirement(meeting, attendanceThreshold);
   }
 
   /**
@@ -177,7 +190,8 @@ export class MeetingService {
       userAgent,
     });
 
-    return updated;
+    const attendanceThreshold = await ConfigService.getAttendanceThreshold();
+    return withAttendanceRequirement(updated, attendanceThreshold);
   }
 }
 

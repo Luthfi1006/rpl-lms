@@ -1,7 +1,7 @@
 ﻿openapi: 3.0.3
 info:
   title: E-Learning Kampus Backend API
-  version: 1.4.1
+  version: 1.4.2
   description: Dokumentasi resmi API MVP 1, MVP 2, dan MVP 3 untuk sistem pembelajaran daring E-Learning Kampus.
 servers:
   - url: http://localhost:5000/api
@@ -651,6 +651,19 @@ components:
         updated_at:
           type: string
           format: date-time
+        attendance_required_percentage:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 100
+          description: |
+            Ambang kehadiran minimum (%) yang berlaku pada pertemuan ujian,
+            dibaca dari `system_configs` (`attendance.threshold_percentage`,
+            FR-050/BR-012). `null` untuk pertemuan reguler.
+        material_count:
+          type: integer
+        has_attendance_session:
+          type: boolean
 
     AssignmentSoal:
       type: object

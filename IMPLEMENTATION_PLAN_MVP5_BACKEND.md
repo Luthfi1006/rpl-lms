@@ -147,7 +147,7 @@ KONTRAK      : pastikan operasi baru terdaftar di REQUIRED_OPERATIONS (tests/ope
    - UTS: sesi presensi **sebelum** Pertemuan 8 (P-1..P-7).
    - UAS: sesi presensi **sebelum** Pertemuan 16 (P-1..P-15), mengecualikan sesi pertemuan ujian.
    - Denomitor = sesi yang pernah dibuka dosen (`total_sessions`), konsisten dengan rekap presensi MVP 2.
-   - Bila belum ada sesi: `attendance_percentage = 0`, `eligible = false`, `reason = "Belum ada sesi presensi"` (kecuali ambang 0).
+   - Bila belum ada sesi: `attendance_percentage = 0`, `eligible = false` (selalu tidak eligible sekalipun ambang 0, fail-closed), `reason = "Belum ada sesi presensi"`.
 
 6. **Kebijakan bobot nilai akhir terpusat di konstanta akademik.**
    `GRADE_WEIGHTS = { assignment: 30, quiz: 20, attendance: 10, uts: 20, uas: 20 }` (total 100) di `src/constants/academic.js`. Tidak menambah kolom bobot pada `Quiz`/`Exam`; bila kelak bobot perlu dikonfigurasi, dibuat pekerjaan terpisah dengan migrasi dan persetujuan produk.
@@ -201,10 +201,10 @@ enum NotificationType {
 
 **Langkah:**
 
-- [ ] Tambahkan `AssessmentType`, `Quiz.assessment_type`, indeks, dan `NotificationType.EXAM_PUBLISHED` pada `prisma/schema.prisma`.
-- [ ] Buat migrasi `add_elearning_mvp5_exam_assessment_type`; verifikasi `npx prisma migrate status` tanpa drift.
-- [ ] Tambahkan `GRADE_WEIGHTS`, `EXAM_MEETING_NUMBERS`, dan helper komponen nilai pada `src/constants/academic.js`.
-- [ ] Perbarui `prisma/seed.js` bila perlu (tidak wajib: kuis demo tetap `QUIZ`).
+- [x] Tambahkan `AssessmentType`, `Quiz.assessment_type`, indeks, dan `NotificationType.EXAM_PUBLISHED` pada `prisma/schema.prisma`.
+- [x] Buat migrasi `add_elearning_mvp5_exam_assessment_type`; verifikasi `npx prisma migrate status` tanpa drift.
+- [x] Tambahkan `GRADE_WEIGHTS`, `EXAM_MEETING_NUMBERS`, dan helper komponen nilai pada `src/constants/academic.js`.
+- [x] Perbarui `prisma/seed.js` bila perlu (tidak wajib: kuis demo tetap `QUIZ` tanpa modifikasi destruktif).
 
 ### 3.2 Konfigurasi & Perhitungan Eligibility (Fase 0)
 
@@ -229,11 +229,11 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 **Langkah:**
 
-- [ ] Implementasikan `computeEligibility` murni + `getExamEligibility({ user, classId, examId })`.
-- [ ] Ganti hardcode ambang di `src/modules/classes/user-classes.service.js` dengan `ConfigService.getAttendanceThreshold()`.
-- [ ] Pastikan `GET /api/classes/:classId` dan `GET /api/classes/:classId/meetings` menampilkan `attendance_required_percentage` dari konfigurasi (bukan 70 statis).
-- [ ] Tambahkan unit test batas `69.99 / 70.00 / 70.01`, `totalSessions = 0`, dan ambang 0/100.
-- [ ] Dokumentasikan rumus pada komentar service dan Bab 9.
+- [x] Implementasikan `computeEligibility` murni + `getExamEligibility({ user, classId, examId })`.
+- [x] Ganti hardcode ambang di `src/modules/classes/user-classes.service.js` dengan `ConfigService.getAttendanceThreshold()`.
+- [x] Pastikan `GET /api/classes/:classId` dan `GET /api/classes/:classId/meetings` menampilkan `attendance_required_percentage` dari konfigurasi (bukan 70 statis).
+- [x] Tambahkan unit test batas `69.99 / 70.00 / 70.01`, `totalSessions = 0`, dan ambang 0/100.
+- [x] Dokumentasikan rumus pada komentar service dan Bab 9.
 
 ### 3.3 Manajemen UTS/UAS (Fase 1)
 
@@ -512,17 +512,17 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 ---
 
-### Fase 0: Skema, Konfigurasi & Eligibility (⬜)
+### Fase 0: Skema, Konfigurasi & Eligibility (✅)
 
-**Mulai:** — **Selesai:** —
+**Mulai:** 2026-11-29 **Selesai:** 2026-11-29
 
-- [ ] Tambahkan `AssessmentType`, `Quiz.assessment_type`, indeks, dan `NotificationType.EXAM_PUBLISHED`.
-- [ ] Buat migrasi `add_elearning_mvp5_exam_assessment_type`; verifikasi tanpa drift.
-- [ ] Tambahkan `GRADE_WEIGHTS` + helper komponen nilai di `constants/academic.js`.
-- [ ] Implementasikan `computeEligibility` murni + `getExamEligibility`.
-- [ ] Ganti hardcode ambang 70 di `user-classes.service.js` dengan `ConfigService.getAttendanceThreshold()`.
-- [ ] Tambahkan `mvp5-phase0.test.js`: batas 69.99/70.00/70.01, 0 sesi, ambang 0/100, respons kelas mengikuti config.
-- [ ] Jalankan `npm test` → tidak ada regresi MVP 1–4.
+- [x] Tambahkan `AssessmentType`, `Quiz.assessment_type`, indeks, dan `NotificationType.EXAM_PUBLISHED`.
+- [x] Buat migrasi `add_elearning_mvp5_exam_assessment_type`; verifikasi tanpa drift.
+- [x] Tambahkan `GRADE_WEIGHTS` + helper komponen nilai di `constants/academic.js`.
+- [x] Implementasikan `computeEligibility` murni + `getExamEligibility`.
+- [x] Ganti hardcode ambang 70 di `user-classes.service.js` dengan `ConfigService.getAttendanceThreshold()`.
+- [x] Tambahkan `mvp5-phase0.test.js`: batas 69.99/70.00/70.01, 0 sesi, ambang 0/100, respons kelas mengikuti config.
+- [x] Jalankan `npm test` → tidak ada regresi MVP 1–4.
 
 **Definition of Done fase:** skema termigrasi tanpa drift; eligibility dapat diuji sebagai fungsi murni; tidak ada lagi jalur yang memakai ambang hardcoded.
 
@@ -662,7 +662,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 | Fase | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan / commit |
 |---|---|---|---|---|---|
-| 0 — Skema & Eligibility | ⬜ | — | — | — | — |
+| 0 — Skema & Eligibility | ✅ | 2026-11-29 | 2026-11-29 | `npm test` 339/339 lulus (12/12 phase0) | Skema aditif, migrasi tanpa drift, ambang dinamis di seluruh jalur, revisi review PR #87 |
 | 1 — Manajemen Ujian | ⬜ | — | — | — | — |
 | 2 — Gatekeeping & Pelaksanaan | ⬜ | — | — | — | — |
 | 3 — Rekap Nilai, Progres & Ekspor | ⬜ | — | — | — | — |
@@ -674,6 +674,8 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | Tanggal | Fase | Ringkasan | File utama tersentuh | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana MVP 5 backend dibuat (belum ada implementasi); baseline MVP 4 terverifikasi 327/327, 59 suite, migrasi tanpa drift, OpenAPI 1.4.1 | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | — | — |
+| 2026-11-29 | 0 | Skema AssessmentType dan EXAM_PUBLISHED, migrasi aditif tanpa drift, helper GRADE_WEIGHTS dan pembulatan akademik, computeEligibility murni + ExamEligibilityService, konsumsi ambang ConfigService pada respons kelas/pertemuan, suite mvp5-phase0.test.js | `schema.prisma`, `academic.js`, `examEligibility.service.js`, `user-classes.service.js`, `meeting.service.js`, `mvp5-phase0.test.js` | `npm test` 337/337 lulus, 0 gagal (baseline 327 + 10 baru), 60 suite | `00c3da5` |
+| 2026-11-29 | 0 | Menutup review PR #87: dokumentasi rumus eligibility Bab 9.1, kontrak Meeting OpenAPI 1.4.2, normalisasi ambang fail-closed, invariant bobot 100%, tes 0 sesi ambang 0, eliminasi query ganda mahasiswa, dan pemulihan konfigurasi tes | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md`, `openapi.yaml`, `examEligibility.service.js`, `mvp5-phase0.test.js`, `user-classes.service.js` | `npm test` 339/339 lulus (12/12 phase0), 60 suite, 0 gagal | 1685023 |
 
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
@@ -698,8 +700,17 @@ Sebuah fase baru boleh ditandai `✅` bila **semua** syarat berikut terpenuhi:
 
 Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesai. Sumber kebenaran tetap `backend/docs/openapi.yaml`.
 
+### 9.1 Rumus eligibility (dipakai Fase 2 & 3)
+
+- `attendance_percentage = totalSessions > 0 ? round2(attended / totalSessions * 100) : 0`.
+- `eligible = totalSessions > 0 && attendance_percentage >= threshold_percentage` (batas inklusif; bila `totalSessions = 0`, selalu `false`).
+- `sessions_needed = max(0, ceil(threshold_percentage * totalSessions / 100) - attended)`.
+- `shortfall_percentage = eligible ? 0 : round2(max(0, threshold_percentage - attendance_percentage))`.
+- Denominator `totalSessions` hanya sesi presensi yang pernah dibuka pada pertemuan reguler (`is_exam = false`) dengan `meeting_number < exam.meeting_number` (sebelum P-8/P-16).
+- Hanya status `HADIR` yang menambah kehadiran; `SAKIT`, `IZIN`, dan `ALPA` tidak menambah kehadiran.
+
 1. **Endpoint ujian baru** — `/api/classes/:classId/exams`, `/api/exams/:id`, `/api/exams/:id/publish`, `/api/exams/:id/questions`, `/api/exams/:id/attempts`, `/api/exam-attempts/:attemptId`. Pola meniru kuis MVP 4 sehingga komponentimer/navigator/autosave dapat dipakai ulang.
-2. **Eligibility** — `GET /api/classes/:classId/exams/:examId/eligibility` mengembalikan `eligible`, `attendance_percentage`, `threshold_percentage`, `attended`, `total_sessions`, `sessions_needed`, `shortfall_percentage`, dan `reason`. Frontend **tidak** menghitung sendiri dan wajib fail-closed bila request gagal.
+2. **Eligibility** — `GET /api/classes/:classId/exams/:examId/eligibility` mengembalikan `eligible`, `attendance_percentage`, `threshold_percentage`, `attended`, `total_sessions`, `sessions_needed`, `shortfall_percentage`, dan `reason`. Frontend **tidak** menghitung sendiri dan wajib fail-closed bila request gagal. *Catatan deviasi/signature:* `getExamEligibility({ user, classId, examId, studentId })` mewajibkan `studentId` untuk Dosen/Admin (`400` bila kosong), sedangkan untuk Mahasiswa target otomatis diambil dari record diri sendiri.
 3. **Penolakan start** — `POST /api/exams/:id/attempts` mengembalikan `403` dengan detail eligibility bila tidak memenuhi syarat; tampilkan pesan dan alasan dari server.
 4. **Rekap nilai** — `GET /api/classes/:classId/grade-recap` mengirim komponen, bobot, nilai akhir, dan eligibility. Nilai `null` berarti data belum tersedia — frontend wajib menampilkan `—`, bukan `0`.
 5. **Progres** — `GET /api/classes/:classId/progress` mengirim `attendance`, `assignments`, `quizzes`, `exams`, dan `overall_percentage`. Tidak ada progres "materi dibaca" pada MVP 5.
