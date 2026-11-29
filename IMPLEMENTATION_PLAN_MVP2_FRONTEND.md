@@ -237,14 +237,14 @@ frontend/src/
 - **Fase 5 (rekap)** bersifat modular: dibutuhkan untuk tampilan kehadiran MVP 5, tetapi tidak menghambat tugas/kuis/timeline.
 - **Fase 6** dicicil, bukan menunggu semua fitur selesai.
 
-### Fase 1 — Rute & Daftar Kelas (⬜)
+### Fase 1 — Rute & Daftar Kelas (✅)
 
-- [ ] Tambah rute `/classes`, `/classes/:classId`, `/classes/:classId/meetings/:meetingId`, `/classes/:classId/attendance`, `/classes/:classId/my-attendance`.
-- [ ] `ClassListPage`: grid kartu kelas (kode, nama MK, SKS, dosen, tahun/semester, jumlah mahasiswa, kapasitas), search + filter tahun/semester, pagination.
-- [ ] Mahasiswa: label "Kelas Saya"; dosen: "Kelas Diampu"; admin: daftar seluruh kelas.
-- [ ] Empty state: "Belum ada kelas" + penjelasan; dosen diarahkan ke admin bila kelas kosong.
-- [ ] Skeleton kartu (6 placeholder) saat loading; error state + retry.
-- [ ] Test: render 3 peran, filter, pagination, empty state.
+- [x] Tambah rute `/classes`, `/classes/:classId`, `/classes/:classId/meetings/:meetingId`, `/classes/:classId/attendance`, `/classes/:classId/my-attendance`.
+- [x] `ClassListPage`: grid kartu kelas (kode, nama MK, SKS, dosen, tahun/semester, jumlah mahasiswa, kapasitas), search + filter tahun/semester, pagination.
+- [x] Mahasiswa: label "Kelas Saya"; dosen: "Kelas Diampu"; admin: daftar seluruh kelas.
+- [x] Empty state: "Belum ada kelas" + penjelasan; dosen diarahkan ke admin bila kelas kosong.
+- [x] Skeleton kartu (6 placeholder) saat loading; error state + retry.
+- [x] Test: render 3 peran, filter, pagination, empty state.
 
 **DoD fase:** daftar kelas berasal dari API untuk ketiga peran; navigasi ke detail berfungsi.
 
@@ -374,7 +374,7 @@ frontend/src/
 
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
-| 1 — Rute & Daftar Kelas | P0 | ⬜ | — | — | — | — |
+| 1 — Rute & Daftar Kelas | P0 | ✅ | 2026-11-29 | 2026-11-29 | typecheck ✅ / test 62✅ / build ✅ | Admin memakai `/admin/classes` (dinormalisasi); `?page=` legacy redirect dibatasi slug dikenal; rute detail sementara halaman pending |
 | 2 — Ruang Kelas & 16 Pertemuan | P0 | ⬜ | — | — | — | — |
 | 3 — Materi Pembelajaran | P1 | ⬜ | — | — | — | Paralel dengan Fase 4 |
 | 4 — Presensi Digital | P1 | ⬜ | — | — | — | Paralel dengan Fase 3 |
@@ -386,6 +386,7 @@ frontend/src/
 | Tanggal | Fase | Ringkasan | File utama | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 2 dibuat | `IMPLEMENTATION_PLAN_MVP2_FRONTEND.md` | — | — |
+| 2026-11-29 | 1 | Rute kelas MVP 2 (`/classes`, `/classes/:classId`, `/classes/:classId/meetings/:meetingId`, `/classes/:classId/attendance`, `/classes/:classId/my-attendance`) + `ClassListPage` API untuk 3 peran (admin via `/admin/classes` dinormalisasi), search/filter/pagination tersinkron URL, skeleton/empty/error state, perbaikan legacy `?page=` redirect, CTA dasbor → `/classes` | `features/kelas/ClassListPage.tsx`, `ClassCard.tsx`, `hooks/useClasses.ts`, `services/endpoints/classes.ts`, `types/kelas.ts`, `routes/index.tsx`, `routes/legacy.tsx` | `npm run typecheck` ✅; `npm run test` 62 passed ✅; `npm run build` ✅ | belum commit |
 
 **Format baris baru:**
 
