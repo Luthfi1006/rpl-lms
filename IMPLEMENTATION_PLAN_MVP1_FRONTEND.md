@@ -391,15 +391,17 @@ frontend/
 
 ---
 
-### Fase 3 — Dasbor Kontekstual 3 Peran (⬜)
+### Fase 3 — Dasbor Kontekstual 3 Peran (✅)
 
-- [ ] Ganti `dosenApi` yang tidak ada dengan `GET /api/dashboard`; hapus fallback palsu.
-- [ ] Dasbor Mahasiswa: kartu kelas enrolled, total SKS, semester, nama dosen, status; tautan ke ruang kelas (rute MVP 2).
-- [ ] Dasbor Dosen: profil bergelar, kelas diampu, jumlah mahasiswa; tautan kelola kelas.
-- [ ] Dasbor Admin: metrik total mahasiswa/dosen/mata kuliah/kelas/enrollment.
-- [ ] Skeleton loading, empty state (belum ada kelas), error state + retry.
-- [ ] Simpan `timeline_preview` untuk widget MVP 4 (render placeholder sekarang).
-- [ ] Test: tiga peran merender data berbeda; error/empty state.
+- [x] Ganti `dosenApi` yang tidak ada dengan `GET /api/dashboard`; hapus fallback palsu.
+- [x] Dasbor Mahasiswa: kartu kelas enrolled, total SKS, semester, nama dosen, status; tautan ke ruang kelas (rute MVP 2).
+- [x] Dasbor Dosen: profil bergelar, kelas diampu, jumlah mahasiswa; tautan kelola kelas.
+- [x] Dasbor Admin: metrik total mahasiswa/dosen/mata kuliah/kelas/enrollment.
+- [x] Skeleton loading, empty state (belum ada kelas), error state + retry.
+- [x] Simpan `timeline_preview` untuk widget MVP 4 (render placeholder sekarang).
+- [x] Test: tiga peran merender data berbeda; error/empty state.
+
+**Catatan Fase 3:** "status kelas" — kontrak `GET /api/dashboard` **tidak** mengembalikan field `status`/`is_active` pada kelas (Prisma `Class` tidak memiliki kolom ini; `Course.is_active` tidak dipilih). Satu-satunya kebenaran dari API adalah keanggotaan enrollment, sehingga dasbor mahasiswa menampilkan badge **"Terdaftar"** (+ semester/tahun akademik + total pertemuan) dan **tidak mengarang** status aktif kelas. Tidak mengubah kontrak backend. `timeline_preview` disimpan & dirender placeholder MVP 4.
 
 **DoD fase:** tidak ada data fixture pada dasbor; seluruh angka berasal dari API.
 
@@ -507,7 +509,7 @@ frontend/
 | 0 — Fondasi & Router | P0 | ✅ | 2026-11-28 | 2026-11-28 | typecheck ✅ · test 4/4 ✅ · build ✅ | `lint` (opsional) belum dibuat; script `test:e2e` siap, browser Playwright belum di-install |
 | 1 — Autentikasi & Sesi | P0 | ✅ | 2026-11-28 | 2026-11-28 | typecheck ✅ · test 21/21 ✅ · build ✅ | Login API riil (identifier+password, error 401/403), forgot/reset password terhubung backend, refresh mutex+queue dengan redirect `?expired=1`, bootstrap sesi via `GET /profile`, logout + `queryClient.clear()`; smoke test dibungkus `AppProviders` |
 | 2 — Shell & Profil | P0 | ✅ | 2026-11-28 | 2026-11-28 | typecheck ✅ · test 31/31 ✅ · build ✅ | Profil riil (GET/PUT /profile, avatar multipart manual deterministik, blob terautentikasi), ganti sandi + force logout (backend mencabut semua refresh token), AppShell/Header peran dari sesi (role switcher dihapus), modal ganti sandi terhubung API; deviasi: `server_time` belum ada di OpenAPI MVP 1 → jam Header memakai waktu perangkat berlabel eksplisit |
-| 3 — Dasbor 3 Peran | P1 | ⬜ | — | — | — | — |
+| 3 — Dasbor 3 Peran | P1 | ✅ | 2026-11-29 | 2026-11-29 | typecheck ✅ · test 46/46 ✅ · build ✅ | Dasbor 3 peran API-driven `GET /api/dashboard`; `MahasiswaDashboard`/`DosenDashboard`/`AdminDashboard`; skeleton/empty/error+retry; `timeline_preview` placeholder MVP4; `dosenApi` diganti, fallback palsu dihapus; `GET /api/dashboard`; "status kelas"→"Terdaftar" (kontrak tidak punya status kelas); 15 test dasbor + Fase0–2 utuh |
 | 4 — Master Data Admin | P1 | ⬜ | — | — | — | Modular per modul |
 | 5 — Enrollment & Audit | P1 | ⬜ | — | — | — | Audit dapat lebih dulu |
 | 6 — Hardening & Rilis | P1 | ⬜ | — | — | — | Gerbang akhir |
@@ -520,6 +522,7 @@ frontend/
 | 2026-11-28 | 0 | Fondasi selesai: React Router 6 path-based + redirect legacy `?page=`, guard RequireAuth/RequireRole, http.ts (refresh mutex+queue, ApiError), authStore baru (memori+sessionStorage, status booting, login mock sementara), AppProviders (QueryClient+Devtools), UI kit `components/ui/` (11 komponen), `lib/format.ts` (id-ID, ISO 8601 ber-offset), MSW handlers + smoke test 4 kasus; `App.jsx`/`main.jsx` diganti `.tsx`, halaman lama jadi adapter di `routes/legacy.tsx` | `src/routes/index.tsx`, `src/services/http.ts`, `src/stores/authStore.ts`, `src/components/ui/` | `npm run typecheck` 0 error · `npm run test` 4/4 · `npm run build` ✅ | [`6f87b7f`](https://github.com/rosifirdos/rpl-lms/pull/84) |
 | 2026-11-28 | 1 | Autentikasi riil: `LoginPage.tsx` (react-hook-form+zod, show/hide password, remember me, error 401/403 pesan backend, notifikasi `?expired=1`/`?reset=1`), `ResetPasswordPage.tsx` (validate token → form sandi baru → `/login?reset=1`), `ForgotPassword.jsx` terhubung `POST /auth/forgot-password` (resend = endpoint sama + cooldown 60s), `services/endpoints/auth.ts` + `profile.ts`, `lib/user.ts` (normalisasi BackendUser→AuthUser), `lib/validation.ts` (zod), AuthProvider login/logout riil + bootstrap `refresh → GET /profile`, authStore hapus shim mock, http.ts body refresh camelCase + `setSessionExpiredHandler` (testable), AppShell logout via `useAuth`, rute `/reset-password` menggantikan placeholder, halaman `pages/Login.jsx` dihapus, MSW handlers + 17 test integrasi baru (login/refresh/guard/reset/forgot) | `src/features/auth/LoginPage.tsx`, `src/features/auth/ResetPasswordPage.tsx`, `src/services/endpoints/auth.ts`, `src/providers/AuthProvider.tsx`, `src/stores/authStore.ts` | `npm run typecheck` 0 error · `npm run test` 21/21 · `npm run build` ✅ | [`483f9bd`](https://github.com/rosifirdos/rpl-lms/pull/85) |
 | 2026-11-28 | 2 | Shell & profil mandiri riil: `features/profile/ProfilePage.tsx` (GET/PUT /profile via TanStack Query, tab Biodata zod min2/max150/max20/max500, NIM/NIDN+email read-only, identitas per peran NIM/prodi/angkatan vs NIDN/NIP+gelar, badge peran & status), avatar (validasi klien JPG/PNG ≤2MB, unggah multipart dibangun manual dengan boundary eksplisit agar deterministik lintas runtime — FormData axios tidak dikenali di jsdom, tampil dari blob terautentikasi `GET /profile/avatar` via `useAvatarQuery`, 400/413 ditangani), tab Keamanan (`PUT /profile/password` + indikator kekuatan; backend mencabut semua refresh token → force logout ke `/login?password_changed=1`), `ChangePasswordModal.jsx` terhubung API riil (payload `{oldPassword,newPassword}`, min 8), AppShell peran dari sesi (props activeRole/onRoleChange diabaikan), Header identitas asli tanpa fixtures + avatar + role switcher dihapus + jam berlabel "Waktu Perangkat" (server_time tidak ada di OpenAPI MVP 1), hooks `queries/useProfile.ts`, rute `/profile` langsung ke halaman baru, `pages/Profile.jsx`+`features/profile/Profile.jsx` dihapus, MSW handler PUT/POST/GET avatar+password & varian gagal, 10 test integrasi baru (render mahasiswa/admin, biodata sukses/validasi, avatar tipe/unggah/413, sandi sukses+logout/sandi salah/konfirmasi) | `src/features/profile/ProfilePage.tsx`, `src/services/endpoints/profile.ts`, `src/hooks/queries/useProfile.ts`, `src/components/AppShell.jsx`, `src/components/Header.jsx` | `npm run typecheck` 0 error · `npm run test` 31/31 · `npm run build` ✅ | [`bd57865`](https://github.com/rosifirdos/rpl-lms/pull/86) |
+| 2026-11-29 | 3 | Dasbor Kontekstual 3 Peran: `features/dashboard/MahasiswaDashboard.tsx`, `DosenDashboard.tsx`, `AdminDashboard.tsx` (API-driven hanya `GET /api/dashboard`, tidak ada fixture/fallback; role dari sesi + discriminated union; profil+NIM/NIDN/NIP; total SKS; kelas enrolled/diampu; kode+nama MK; dosen pengampu; semester+tahun akademik; total kelas+mahasiswa; kapasitas; metrik admin total mahasiswa/dosen/mata kuliah/kelas/enrollment; `system_summary.active_users`; `shortcuts` /admin/*; `recent_audit_logs`; `timeline_preview` placeholder MVP4; skeleton/empty/error+retry; responsif; reuse UI kit); wiring `routes/index.tsx` `DashboardRouter`; `DasborDosen.jsx` re-export (ganti `dosenApi` /api/dosen/* + hapus fallback palsu; tidak hapus file); `types/dashboard.ts` `TimelinePreviewItem` `starts_at/ends_at`; `AppShell` opsional `onNavChange` + JSDoc; `tests/mocks/handlers.ts` GET /dashboard lengkap; `tests/integration/dashboard.test.tsx` 15 test; MSW hanya test. "status kelas"→"Terdaftar" (kontrak tidak punya status kelas); Fase 4 tidak disentuh | `src/features/dashboard/*`, `src/routes/index.tsx`, `src/types/dashboard.ts`, `src/features/dosen/DasborDosen.jsx`, `src/components/AppShell.jsx`, `tests/integration/dashboard.test.tsx`, `tests/mocks/handlers.ts` | `npm run typecheck` 0 error · `npm run test` 46/46 · `npm run build` ✅ | belum commit |
 
 **Format baris baru:**
 
