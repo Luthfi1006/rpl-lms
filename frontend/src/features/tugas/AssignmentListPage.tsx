@@ -18,6 +18,8 @@ import { Alert, Button, EmptyState, Skeleton } from '../../components/ui';
 import { useLegacyNavigate } from '../../routes/legacy';
 import { useAuthStore } from '../../stores/authStore';
 import { useAssignments } from './hooks/useAssignments';
+import { useAssignmentNotice } from './hooks/useAssignmentNotice';
+import { NoticeStack } from '../kelas/hooks/useKelasToast';
 import AssignmentCard from './components/AssignmentCard';
 import {
   matchesStatusFilter,
@@ -38,6 +40,7 @@ export default function AssignmentListPage() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const query = useAssignments(classId);
+  const notices = useAssignmentNotice();
   const items = query.data?.items ?? [];
 
   // Acuan waktu: server (header Date respons) bila tersedia, fallback perangkat.
@@ -58,6 +61,7 @@ export default function AssignmentListPage() {
   return (
     <AppShell onNavChange={navigate}>
       <div className="flex flex-col gap-space-lg w-full py-space-md">
+        <NoticeStack notices={notices.notices} onDismiss={notices.dismiss} />
         <nav aria-label="Navigasi kelas">
           <Link
             to={`/classes/${classId}`}
@@ -70,16 +74,18 @@ export default function AssignmentListPage() {
           </Link>
         </nav>
 
-        <header className="flex flex-col gap-1">
-          <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">
-            Daftar Tugas
-          </h1>
-          {!query.isLoading && !query.isError && (
-            <p className="font-body-md text-body-md text-on-surface-variant">
-              {visibleItems.length} tugas
-              {isStudent ? ' pada kelas ini' : ' (termasuk draft)'}
-            </p>
-          )}
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">
+              Daftar Tugas
+            </h1>
+            {!query.isLoading && !query.isError && (
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                {visibleItems.length} tugas
+                {isStudent ? ' pada kelas ini' : ' (termasuk draft)'}
+              </p>
+            )}
+          </div>
         </header>
 
         {/* Filter status (mahasiswa) & urutan deadline */}

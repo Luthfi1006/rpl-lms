@@ -247,6 +247,15 @@ export default function MeetingDetailPage() {
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">quiz</span>
                       Daftar Kuis
                     </Link>
+                    {canManage && (
+                      <Link
+                        to={`/classes/${effectiveClassId}/meetings/${meetingId}/assignments/new`}
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add_task</span>
+                        Buat Tugas
+                      </Link>
+                    )}
                     {meeting.is_exam && meeting.attendance_required_percentage != null && (
                       <span className="inline-flex items-center gap-1">
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>

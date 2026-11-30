@@ -151,3 +151,15 @@ export interface GradeSubmissionPayload {
   /** `null` eksplisit mengosongkan feedback; dihilangkan = dipertahankan. */
   feedback?: string | null;
 }
+
+export interface AssignmentPayload {
+  title?: string;
+  instructions?: string | null;
+  weight_percentage?: number;
+  due_date?: string;
+  allow_late?: boolean;
+  is_published?: boolean;
+  file?: File;
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+}
