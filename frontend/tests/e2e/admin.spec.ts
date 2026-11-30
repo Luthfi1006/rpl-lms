@@ -94,7 +94,7 @@ test.describe('Admin MVP 1 — alur utama', () => {
 
     const auditRow = page.getByRole('row').filter({ hasText: /Enroll Student/i }).first();
     await expect(auditRow).toBeVisible({ timeout: 20_000 });
-    await auditRow.getByRole('button', { name: /lihat diff/i }).click();
+    await auditRow.getByRole('button', { name: /lihat detail audit/i }).click();
     await expect(page.getByRole('dialog', { name: /inspeksi perubahan data/i })).toBeVisible();
     await page.keyboard.press('Escape');
 

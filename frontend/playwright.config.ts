@@ -3,7 +3,8 @@ import { defineConfig } from 'playwright/test';
 /**
  * Konfigurasi Playwright (E2E) — dijalankan terhadap dev server Vite
  * yang mem-proxies /api ke backend lokal (lihat vite.config.js).
- * Skenario penuh (login → dasbor → CRUD → enrollment) ditulis Fase 6.
+ * Skenario MVP 1: `tests/e2e/admin.spec.ts` (login → dasbor → CRUD pengguna
+ * → direct enrollment → jejak audit), dijalankan Fase 6.
  */
 export default defineConfig({
   testDir: './tests/e2e',
