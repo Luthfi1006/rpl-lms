@@ -24,6 +24,7 @@ import { Alert, Badge, Button, EmptyState, Skeleton, SkeletonCard } from '../../
 import { useDashboard } from '../../hooks/queries/useDashboard';
 import { useLegacyNavigate } from '../../routes/legacy';
 import { formatNumber } from '../../lib/format';
+import AgendaWidgetsSection from './components/AgendaWidgetsSection';
 import type { TeachingClass } from '../../types/dashboard';
 
 const SEMESTER_LABELS: Record<string, string> = {
@@ -167,8 +168,14 @@ export default function DosenDashboard() {
           )}
         </section>
 
-        {/* timeline_preview — placeholder MVP 4; maks 5 data dari API */}
-        <TimelinePlaceholder count={Math.min(5, dashboard?.timeline_preview?.length ?? 0)} />
+        {/* Widget agenda — Fase 2 MVP 4: timeline_preview (API), tugas
+            terdekat, dan presensi kelas utama; tanpa data statis. */}
+        <AgendaWidgetsSection
+          isLoading={isLoading}
+          preview={dashboard?.timeline_preview ?? []}
+          primaryClass={dashboard?.teaching_classes?.[0] ?? null}
+          role="dosen"
+        />
       </div>
     </AppShell>
   );
@@ -258,30 +265,6 @@ function TeachingClassCard({ kelas, onOpen }: { kelas: TeachingClass; onOpen: (r
         </Button>
       </div>
     </article>
-  );
-}
-
-function TimelinePlaceholder({ count }: { count: number }) {
-  return (
-    <section
-      aria-labelledby="timeline-heading"
-      className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-space-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-md"
-    >
-      <div className="flex items-center gap-space-sm">
-        <span className="w-10 h-10 rounded-lg bg-info-soft text-info-ink flex items-center justify-center shrink-0" aria-hidden="true">
-          <span className="material-symbols-outlined text-[22px]">calendar_today</span>
-        </span>
-        <div>
-          <h2 id="timeline-heading" className="font-title-md text-title-md text-on-surface font-semibold">
-            Timeline Kelas
-          </h2>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Pratinjau agenda kelas diampu akan aktif di MVP 4.
-          </p>
-        </div>
-      </div>
-      <Badge variant="neutral">Placeholder MVP 4{count > 0 ? ` • ${formatNumber(count)} item` : ''}</Badge>
-    </section>
   );
 }
 

@@ -295,44 +295,49 @@ frontend/src/
 - **Fase 4 dan Fase 5 paralel** bila tim menyiapkan kuis uji lewat API; jangan menunggu editor selesai untuk mulai membangun timer/attempt.
 - **Fase 6** bergantung pada attempt riil; **Fase 7** dicicil.
 
-### Fase 1 — Central Timeline Terintegrasi (⬜)
+### Fase 1 — Central Timeline Terintegrasi (✅)
 
-- [ ] Ganti data statis `CentralTimeline.jsx` dengan `GET /timeline`.
-- [ ] Filter: preset Hari Ini/7/30 Hari/Semua, jenis (multi), kelas (dropdown).
-- [ ] Kelompokkan per tanggal; badge status; penekanan `OVERDUE`/`ONGOING`.
-- [ ] Klik item → `link` (deep-link) dengan fallback aman.
-- [ ] Simpan offset waktu server (`lib/serverTime.ts`).
-- [ ] Skeleton, empty state ("Tidak ada agenda pada rentang ini"), error + retry.
-- [ ] Test: filter mengirim query benar, pengelompokan, deep-link, empty/error.
+- [x] Ganti data statis `CentralTimeline.jsx` dengan `GET /timeline`.
+- [x] Filter: preset Hari Ini/7/30 Hari/Semua, jenis (multi), kelas (dropdown).
+- [x] Kelompokkan per tanggal; badge status; penekanan `OVERDUE`/`ONGOING`.
+- [x] Klik item → `link` (deep-link) dengan fallback aman.
+- [x] Simpan offset waktu server (`lib/serverTime.ts`).
+- [x] Skeleton, empty state ("Tidak ada agenda pada rentang ini"), error + retry.
+- [x] Test: filter mengirim query benar, pengelompokan, deep-link, empty/error.
 
 **DoD fase:** tidak ada data timeline statis; seluruh item berasal dari API dan dapat diklik.
 
 ---
 
-### Fase 2 — Widget Dasbor & Notifikasi (⬜)
+### Fase 2 — Widget Dasbor & Notifikasi (✅)
 
-- [ ] Ganti `AssignmentWidget` hardcoded dengan data `timeline_preview`/tugas terdekat.
-- [ ] Widget timeline pada dasbor mahasiswa & dosen; tautan "Lihat semua" → `/timeline`.
-- [ ] Widget presensi memakai data API; fallback `—` bila tidak tersedia.
-- [ ] Lonceng Header: unread count, dropdown 10 terbaru, tandai dibaca, polling 60 detik.
-- [ ] Halaman `/notifications`: filter `is_read`/`type`, pagination, read-all.
-- [ ] Klik notifikasi → tandai dibaca → navigasi `link`; fallback `/notifications`.
-- [ ] Test: unread count, baca satu/semua, deep-link, fallback link null.
+- [x] Ganti `AssignmentWidget` hardcoded dengan data `timeline_preview`/tugas terdekat.
+- [x] Widget timeline pada dasbor mahasiswa & dosen; tautan "Lihat semua" → `/timeline`.
+- [x] Widget presensi memakai data API; fallback `—` bila tidak tersedia.
+- [x] Lonceng Header: unread count, dropdown 10 terbaru, tandai dibaca, polling 60 detik.
+- [x] Halaman `/notifications`: filter `is_read`/`type`, pagination, read-all.
+- [x] Klik notifikasi → tandai dibaca → navigasi `link`; fallback `/notifications`.
+- [x] Test: unread count, baca satu/semua, deep-link, fallback link null.
 
 **DoD fase:** dasbor dan lonceng tidak lagi statis; notifikasi dapat ditindaklanjuti.
 
 ---
 
-### Fase 3 — Daftar & Detail Kuis (⬜)
+### Fase 3 — Daftar & Detail Kuis (✅)
 
-- [ ] Tambah rute kuis (Bab 3.1) + tautan dari `MeetingDetailPage` dan `ClassDetailPage`.
-- [ ] `QuizListPage`: kartu kuis (judul, durasi, jendela buka/tutup, status terbit, jumlah soal, percobaan saya).
-- [ ] `QuizDetailPage` mahasiswa: instruksi, durasi, jendela waktu, aturan, tombol **Mulai Kuis** (atau **Lanjutkan**).
-- [ ] `QuizDetailPage` dosen: metadata, jumlah soal, status publikasi, aksi edit/roster/hapus.
-- [ ] Status kuis dihitung dari `open_at`/`close_at` + waktu server: Belum dibuka / Berlangsung / Ditutup.
-- [ ] Test: render per peran, tombol mulai sesuai status, 403/404.
+- [x] Tambah rute kuis (Bab 3.1) + tautan dari `MeetingDetailPage` dan `ClassDetailPage`.
+- [x] `QuizListPage`: kartu kuis (judul, durasi, jendela buka/tutup, status terbit, jumlah soal, percobaan saya).
+- [x] `QuizDetailPage` mahasiswa: instruksi, durasi, jendela waktu, aturan, tombol **Mulai Kuis** (atau **Lanjutkan**).
+- [x] `QuizDetailPage` dosen: metadata, jumlah soal, status publikasi, aksi edit/roster/hapus.
+- [x] Status kuis dihitung dari `open_at`/`close_at` + waktu server: Belum dibuka / Berlangsung / Ditutup.
+- [x] Test: render per peran, tombol mulai sesuai status, 403/404.
 
 **DoD fase:** daftar & detail kuis berfungsi dari API untuk dosen dan mahasiswa.
+
+**Deviasi & catatan Fase 3:**
+- "Percobaan saya" pada kartu daftar **belum dirender**: `GET /classes/:classId/quizzes` tidak mengirim `my_attempt` (kontrak OpenAPI 1.4.1 & `quiz.service.js`). Mengikuti pola G4-07/G4-08, kartu menampilkan status jendela; status percobaan mahasiswa ditambahkan setelah backend menyediakan field (backlog kontrak).
+- Tombol **Mulai Kuis** memanggil `POST /quizzes/:id/attempts` sejak Fase 3 (backend menegakkan jendela & 409) lalu menavigasi ke `/quiz-attempts/:attemptId`; halaman pengerjaan baru dibangun Fase 5 (halaman pending sementara, pola MVP 3).
+- Rute `/classes/:classId/quizzes/:quizId/edit`, `.../attempts` (guard dosen/Admin), dan `/quiz-attempts/:attemptId` dipasang sebagai halaman pending agar deep-link notifikasi/timeline tidak mati (G4-04).
 
 ---
 
@@ -451,9 +456,9 @@ frontend/src/
 
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
-| 1 — Central Timeline | P1 | ⬜ | — | — | — | Modular; menutup G4-01 |
-| 2 — Widget & Notifikasi | P1 | ⬜ | — | — | — | Modular; menutup G4-03, G4-05 |
-| 3 — Daftar & Detail Kuis | P0 | ⬜ | — | — | — | Fondasi kuis; menutup G4-02 |
+| 1 — Central Timeline | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-01; slug legacy `/central-timeline` diarahkan ke `/timeline`; perbaikan bug `toIsoOffset` |
+| 2 — Widget & Notifikasi | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-03, G4-05; widget agenda dari `timeline_preview`, presensi via rekap kelas utama, lonceng polling 60 dtk, halaman `/notifications` |
+| 3 — Daftar & Detail Kuis | P0 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-02; status jendela dari `open_at`/`close_at` + `serverNow()`; "percobaan saya" ditunda (kontrak belum menyediakan `my_attempt` — backlog) |
 | 4 — Editor Kuis & Bank Soal | P1 | ⬜ | — | — | — | Paralel dengan Fase 5 |
 | 5 — Pengerjaan Kuis | P0 | ⬜ | — | — | — | Timer server-side; prasyarat MVP 5 |
 | 6 — Roster & Penilaian Esai | P1 | ⬜ | — | — | — | — |
@@ -464,6 +469,9 @@ frontend/src/
 | Tanggal | Fase | Ringkasan | File utama | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 4 dibuat (menutup gap review UI MVP 4) | `IMPLEMENTATION_PLAN_MVP4_FRONTEND.md` | — | — |
+| 2026-11-30 | 1 | Central Timeline terintegrasi: halaman `/timeline` dari `GET /timeline` (filter preset/jenis/kelas tersinkron query string, pengelompokan per tanggal, badge status server, deep-link + fallback kelas, skeleton/empty/error), `lib/serverTime.ts`, hapus timeline statis legacy, perbaikan bug `toIsoOffset` | `frontend/src/features/timeline/TimelinePage.tsx` | `npm run typecheck` ✓, `npm run test` 235/235 ✓, `npm run build` ✓ | bd41b3b |
+| 2026-11-30 | 2 | Widget dasbor & notifikasi: widget agenda/tugas/presensi dari `timeline_preview` + rekap kelas utama (fallback `—`), lonceng Header unread count (polling 60 dtk) + dropdown 10 terbaru + tandai dibaca, halaman `/notifications` (filter is_read/type, pagination, read-all, deep-link + fallback), hapus widget statis legacy | `frontend/src/features/notifications/NotificationsPage.tsx` | `npm run typecheck` ✓, `npm run test` 260/260 ✓, `npm run build` ✓ | 7cc7f8a |
+| 2026-11-30 | 3 | Daftar & detail kuis: rute `/classes/:classId/quizzes(/:quizId)` + tautan dari `MeetingDetailPage`/`ClassDetailPage`, `QuizListPage` (kartu: judul, durasi, jendela, jumlah soal; badge status jendela dari `open_at`/`close_at` + `serverNow()`), `QuizDetailPage` per peran (mahasiswa: instruksi/aturan + Mulai Kuis → `POST /quizzes/:id/attempts` → navigasi; dosen: metadata, `attempt_count`, aksi Sunting/Roster/Hapus dengan ConfirmDialog), rute pending editor/roster/attempt, test unit + integrasi MSW (28 test) | `frontend/src/features/kuis/QuizListPage.tsx`, `frontend/src/features/kuis/QuizDetailPage.tsx` | `npm run typecheck` ✓, `npm run test` 288/288 ✓, `npm run build` ✓ | belum commit |
 
 **Format baris baru:**
 

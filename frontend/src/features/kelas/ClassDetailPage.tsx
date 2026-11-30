@@ -145,6 +145,25 @@ export default function ClassDetailPage() {
           </header>
         )}
 
+        {/* Navigasi cepat kelas — tugas & kuis (MVP 3/4) */}
+        <nav aria-label="Navigasi cepat kelas" className="flex flex-wrap items-center gap-x-space-md gap-y-1">
+          <Link
+            to={`/classes/${classId}/assignments`}
+            className="inline-flex items-center gap-1.5 font-label-md text-label-md text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">assignment</span>
+            Daftar Tugas
+          </Link>
+          <span className="text-outline" aria-hidden="true">•</span>
+          <Link
+            to={`/classes/${classId}/quizzes`}
+            className="inline-flex items-center gap-1.5 font-label-md text-label-md text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">quiz</span>
+            Daftar Kuis
+          </Link>
+        </nav>
+
         {/* Timeline 16 pertemuan */}
         <section aria-labelledby="meetings-heading" className="flex flex-col gap-space-md">
           <div className="flex items-center justify-between gap-space-sm flex-wrap">

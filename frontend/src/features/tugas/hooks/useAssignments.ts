@@ -9,13 +9,16 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  createAssignment,
   deleteAssignment,
   getAssignment,
   getAssignments,
+  updateAssignment,
 } from '../../../services/endpoints/assignments';
 import type {
   AssignmentDetailResult,
   AssignmentListResult,
+  AssignmentPayload,
 } from '../../../types/tugas';
 
 export const ASSIGNMENTS_QUERY_KEY = 'assignments';
@@ -65,6 +68,34 @@ export function useDeleteAssignment(classId: string | undefined) {
         void queryClient.invalidateQueries({ queryKey: assignmentsQueryKey(classId) });
       }
       void queryClient.removeQueries({ queryKey: assignmentQueryKey(assignmentId) });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['timeline'] });
+    },
+  });
+}
+
+export function useCreateAssignment(classId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ meetingId, payload }: { meetingId: string; payload: AssignmentPayload }) =>
+      createAssignment(meetingId, payload),
+    onSuccess: (created) => {
+      if (classId) void queryClient.invalidateQueries({ queryKey: assignmentsQueryKey(classId) });
+      void queryClient.invalidateQueries({ queryKey: assignmentQueryKey(created.id) });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['timeline'] });
+    },
+  });
+}
+
+export function useUpdateAssignment(classId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ assignmentId, payload }: { assignmentId: string; payload: AssignmentPayload }) =>
+      updateAssignment(assignmentId, payload),
+    onSuccess: (updated) => {
+      if (classId) void queryClient.invalidateQueries({ queryKey: assignmentsQueryKey(classId) });
+      void queryClient.invalidateQueries({ queryKey: assignmentQueryKey(updated.id) });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void queryClient.invalidateQueries({ queryKey: ['timeline'] });
     },

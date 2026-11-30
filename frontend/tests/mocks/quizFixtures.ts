@@ -1,0 +1,185 @@
+/**
+ * tests/mocks/quizFixtures.ts
+ *
+ * Fixture payload endpoint kuis MVP 4 untuk test integrasi Fase 3.
+ * Bentuk mencerminkan backend (quiz.service.js — listClassQuizzes &
+ * serializeQuiz): daftar mahasiswa tanpa `attempt_count` dan hanya kuis
+ * terbit; daftar dosen/admin memuat `attempt_count` + draft; detail
+ * mahasiswa memuat soal tersanitasi (tanpa `answer_key`/`is_correct`).
+ * Waktu jendela relatif terhadap waktu test agar status jendela dapat
+ * diprediksi. HANYA untuk test (MSW); kode produksi tidak memakai mock.
+ */
+
+export const MEETING_ID = 'mtg-5';
+export const QUIZ_ID = 'quiz-1';
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** ISO waktu relatif terhadap waktu test (offset ms dari sekarang). */
+function iso(offsetMs: number): string {
+  return new Date(Date.now() + offsetMs).toISOString();
+}
+
+/** Jendela bawaan: berlangsung (dibuka 1 jam lalu, ditutup 2 jam lagi). */
+export const OPEN_OFFSET_MS = -1 * HOUR;
+export const CLOSE_OFFSET_MS = 2 * HOUR;
+
+/** Soal versi dosen/Admin — memuat kunci jawaban (tidak untuk mahasiswa). */
+const DOSEN_QUESTIONS = [
+  {
+    id: 'q-1',
+    question_text: 'Ibu kota Provinsi Jawa Barat adalah ...',
+    type: 'MULTIPLE_CHOICE' as const,
+    points: 10,
+    answer_key: 'Bandung',
+    order_index: 1,
+    options: [
+      { id: 'opt-1', option_text: 'Bandung', is_correct: true, order_index: 1 },
+      { id: 'opt-2', option_text: 'Semarang', is_correct: false, order_index: 2 },
+      { id: 'opt-3', option_text: 'Surabaya', is_correct: false, order_index: 3 },
+      { id: 'opt-4', option_text: 'Serang', is_correct: false, order_index: 4 },
+    ],
+  },
+  {
+    id: 'q-2',
+    question_text: 'Jelaskan perbedaan verifikasi dan validasi!',
+    type: 'ESSAY' as const,
+    points: 10,
+    answer_key: 'Verifikasi membangun produk dengan benar; validasi membangun produk yang benar.',
+    order_index: 2,
+    options: [],
+  },
+];
+
+/** Sanitasi soal untuk mahasiswa: tanpa `answer_key` dan `is_correct`. */
+function sanitizeQuestions(questions: typeof DOSEN_QUESTIONS) {
+  return questions.map((question) => ({
+    id: question.id,
+    question_text: question.question_text,
+    type: question.type,
+    points: question.points,
+    order_index: question.order_index,
+    options: question.options.map((option) => ({
+      id: option.id,
+      option_text: option.option_text,
+      order_index: option.order_index,
+    })),
+  }));
+}
+
+interface QuizDetailOptions {
+  id?: string;
+  title?: string;
+  role?: 'mahasiswa' | 'dosen' | 'admin';
+  openOffsetMs?: number;
+  closeOffsetMs?: number;
+  isPublished?: boolean;
+}
+
+/** Detail kuis (`GET /quizzes/:id`) sesuai peran. */
+export function quizDetailPayload({
+  id = QUIZ_ID,
+  title = 'Kuis 1 — Domain Modeling',
+  role = 'mahasiswa',
+  openOffsetMs = OPEN_OFFSET_MS,
+  closeOffsetMs = CLOSE_OFFSET_MS,
+  isPublished = true,
+}: QuizDetailOptions = {}) {
+  return {
+    id,
+    meeting_id: MEETING_ID,
+    meeting_number: 5,
+    class_id: 'cls-1',
+    class_name: 'Kelas 3A',
+    course_code: 'IF301',
+    course_name: 'Rekayasa Perangkat Lunak',
+    title,
+    instructions: 'Kerjakan seluruh soal berdasarkan studi kasus sistem perpustakaan.',
+    duration_minutes: 90,
+    open_at: iso(openOffsetMs),
+    close_at: iso(closeOffsetMs),
+    is_published: isPublished,
+    total_points: 20,
+    question_count: 2,
+    ...(role !== 'mahasiswa' ? { attempt_count: 12 } : {}),
+    questions: role === 'mahasiswa' ? sanitizeQuestions(DOSEN_QUESTIONS) : DOSEN_QUESTIONS,
+  };
+}
+
+/** Baris daftar kuis versi mahasiswa (hanya terbit, tanpa attempt_count). */
+export function mahasiswaQuizRows() {
+  return [
+    {
+      id: 'quiz-1',
+      meeting_id: MEETING_ID,
+      meeting_number: 5,
+      title: 'Kuis 1 — Domain Modeling',
+      duration_minutes: 90,
+      open_at: iso(OPEN_OFFSET_MS),
+      close_at: iso(CLOSE_OFFSET_MS),
+      is_published: true,
+      question_count: 2,
+    },
+    {
+      id: 'quiz-2',
+      meeting_id: MEETING_ID,
+      meeting_number: 6,
+      title: 'Kuis 2 — Diagram Kelas',
+      duration_minutes: 60,
+      open_at: iso(3 * DAY),
+      close_at: iso(5 * DAY),
+      is_published: true,
+      question_count: 5,
+    },
+    {
+      id: 'quiz-3',
+      meeting_id: MEETING_ID,
+      meeting_number: 4,
+      title: 'Kuis 3 — Requirement Elicitation',
+      duration_minutes: 45,
+      open_at: iso(-10 * DAY),
+      close_at: iso(-7 * DAY),
+      is_published: true,
+      question_count: 4,
+    },
+  ];
+}
+
+/** Baris daftar kuis versi dosen/admin (attempt_count + draft). */
+export function dosenQuizRows() {
+  return [
+    ...mahasiswaQuizRows().map((row, index) => ({ ...row, attempt_count: index * 6 })),
+    {
+      id: 'quiz-4',
+      meeting_id: MEETING_ID,
+      meeting_number: 7,
+      title: 'Kuis 4 — Draft Arsitektur',
+      duration_minutes: 30,
+      open_at: iso(1 * DAY),
+      close_at: iso(2 * DAY),
+      is_published: false,
+      question_count: 0,
+      attempt_count: 0,
+    },
+  ];
+}
+
+/** Respons `POST /quizzes/:id/attempts` (percobaan baru). */
+export function startAttemptPayload({ quizId = QUIZ_ID, id = 'att-1' } = {}) {
+  return {
+    attempt: {
+      id,
+      quiz_id: quizId,
+      status: 'IN_PROGRESS' as const,
+      started_at: iso(0),
+      deadline_at: iso(90 * MINUTE),
+      submitted_at: null,
+      score: null,
+      remaining_seconds: 90 * 60,
+      server_time: iso(0),
+    },
+    created: true,
+  };
+}

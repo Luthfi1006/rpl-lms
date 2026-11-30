@@ -40,7 +40,12 @@ import MyAttendancePage from '../features/kelas/MyAttendancePage';
 import AssignmentListPage from '../features/tugas/AssignmentListPage';
 import AssignmentDetailPage from '../features/tugas/AssignmentDetailPage';
 import SubmissionRosterPage from '../features/tugas/SubmissionRosterPage';
-import AssignmentRoutePending from '../features/tugas/AssignmentRoutePending';
+import TimelinePage from '../features/timeline/TimelinePage';
+import NotificationsPage from '../features/notifications/NotificationsPage';
+import QuizListPage from '../features/kuis/QuizListPage';
+import QuizDetailPage from '../features/kuis/QuizDetailPage';
+import QuizRoutePending from '../features/kuis/QuizRoutePending';
+import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -170,6 +175,16 @@ export function AppRoutes() {
           <Route path="/dashboard" element={<DashboardRouter />} />
           <Route path="/profile" element={<ProfilePage />} />
 
+          {/* Rute MVP 4 — Central Timeline (Bab 3.1 IMPLEMENTATION_PLAN_MVP4_FRONTEND).
+              Seluruh item dari GET /timeline; slug legacy /central-timeline
+              diarahkan ke sini. Deep-link item cocok dengan `link` backend. */}
+          <Route path="/timeline" element={<TimelinePage />} />
+          <Route path="/central-timeline" element={<Navigate to="/timeline" replace />} />
+
+          {/* Rute MVP 4 — Notifikasi Internal (Bab 3.6): filter is_read/type,
+              pagination, read-all; klik item → tandai dibaca → deep-link. */}
+          <Route path="/notifications" element={<NotificationsPage />} />
+
           {/* Rute MVP 2 — Ruang Kelas 16 Pertemuan, Materi & Presensi Digital */}
           <Route path="/classes" element={<ClassListPage />} />
           <Route path="/classes/:classId" element={<ClassDetailPage />} />
@@ -228,28 +243,54 @@ export function AppRoutes() {
           {/* Rute MVP 3 — Tugas (Bab 3.1 IMPLEMENTATION_PLAN_MVP3_FRONTEND).
               Daftar & detail aktif sejak Fase 1; roster submission (Fase 4)
               dibatasi dosen pengampu/Admin via guard peran (403 backend
-              tetap ditegakkan). Rute form (Fase 2) sementara halaman pending
-              agar deep-link notifikasi/tombol tidak mati. Rute detail wajib
-              cocok dengan `link` notifikasi backend:
+              tetap ditegakkan); rute form (Fase 2) juga dibatasi dosen/Admin.
+              Rute detail wajib cocok dengan `link` notifikasi backend:
               /classes/:classId/assignments/:assignmentId. */}
           <Route path="/classes/:classId/assignments" element={<AssignmentListPage />} />
           <Route
             path="/classes/:classId/assignments/:assignmentId"
             element={<AssignmentDetailPage />}
           />
-          <Route
-            path="/classes/:classId/assignments/:assignmentId/edit"
-            element={<AssignmentRoutePending section="form" />}
-          />
           <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route
+              path="/classes/:classId/assignments/:assignmentId/edit"
+              element={<AssignmentFormPage />}
+            />
+            <Route
+              path="/classes/:classId/meetings/:meetingId/assignments/new"
+              element={<AssignmentFormPage />}
+            />
             <Route
               path="/classes/:classId/assignments/:assignmentId/submissions"
               element={<SubmissionRosterPage />}
             />
           </Route>
+
+          {/* Rute MVP 4 — Kuis (Bab 3.1 IMPLEMENTATION_PLAN_MVP4_FRONTEND).
+              Daftar & detail aktif sejak Fase 3; editor (Fase 4), pengerjaan
+              (Fase 5), dan roster penilaian (Fase 6) sementara halaman pending
+              agar deep-link notifikasi/timeline tidak mati. Rute detail wajib
+              cocok dengan `link` notifikasi backend:
+              /classes/:classId/quizzes/:quizId. Rute roster dibatasi
+              dosen/Admin via guard peran (403 backend tetap ditegakkan). */}
+          <Route path="/classes/:classId/quizzes" element={<QuizListPage />} />
           <Route
-            path="/classes/:classId/meetings/:meetingId/assignments/new"
-            element={<AssignmentRoutePending section="form" />}
+            path="/classes/:classId/quizzes/:quizId"
+            element={<QuizDetailPage />}
+          />
+          <Route
+            path="/classes/:classId/quizzes/:quizId/edit"
+            element={<QuizRoutePending section="editor" />}
+          />
+          <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route
+              path="/classes/:classId/quizzes/:quizId/attempts"
+              element={<QuizRoutePending section="roster" />}
+            />
+          </Route>
+          <Route
+            path="/quiz-attempts/:attemptId"
+            element={<QuizRoutePending section="attempt" />}
           />
 
           {/* Rute legacy MVP 2–5 (sementara, dihapus saat migrasi) */}

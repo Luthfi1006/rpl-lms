@@ -163,6 +163,27 @@ export const handlers = [
       },
     })
   ),
+  // Default GET /api/notifications & /api/notifications/unread-count —
+  // lonceng Header (NotificationBell) memuat unread count pada setiap halaman
+  // ber-AppShell; daftar hanya diambil saat dropdown terbuka. Varian berisi
+  // data ditimpa per-test via server.use(...).
+  http.get(`${API}/notifications/unread-count`, async () =>
+    HttpResponse.json({
+      success: true,
+      message: 'Jumlah notifikasi belum dibaca berhasil diambil',
+      data: { unread_count: 0 },
+    })
+  ),
+
+  http.get(`${API}/notifications`, async () =>
+    HttpResponse.json({
+      success: true,
+      message: 'Daftar notifikasi berhasil diambil',
+      data: [],
+      meta: { page: 1, limit: 20, total: 0, total_pages: 1 },
+    })
+  ),
+
   // Default GET /api/classes (mahasiswa/dosen) & GET /api/admin/classes —
   // daftar kosong; varian berisi data ditimpa per-test via server.use(...).
   http.get(`${API}/classes`, async () =>

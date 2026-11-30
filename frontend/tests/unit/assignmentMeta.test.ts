@@ -21,6 +21,7 @@ import {
   sortByDueDate,
   studentSubmissionStatus,
 } from '@/features/tugas/assignmentMeta';
+import { toIsoOffset } from '@/lib/format';
 
 const NOW = new Date('2026-11-30T09:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -126,6 +127,13 @@ describe('formatFileSize', () => {
     expect(formatFileSize(512)).toBe('512 B');
     expect(formatFileSize(204_800)).toBe('200 KB');
     expect(formatFileSize(1_572_864)).toBe('1,5 MB');
+  });
+
+  describe('toIsoOffset', () => {
+    it('menghasilkan ISO 8601 ber-offset dari komponen waktu lokal', () => {
+      const value = toIsoOffset(new Date(2026, 11, 31, 10, 30, 45));
+      expect(value).toMatch(/^2026-12-31T10:30:45[+-]\d{2}:\d{2}$/);
+    });
   });
 
   it('input tidak valid → "—"', () => {

@@ -20,7 +20,8 @@ export const navSections = [
     title: 'Akademik',
     role: 'shared', // shared between mahasiswa & dosen
     items: [
-      { path: 'central-timeline', label: 'Central Timeline', icon: 'calendar_today' },
+      { path: '/timeline', label: 'Central Timeline', icon: 'calendar_today' },
+      { path: '/notifications', label: 'Notifikasi', icon: 'notifications' },
       { path: 'rekap-nilai-dan-presensi', label: 'Rekap Nilai & Presensi', icon: 'check_circle' },
       { path: 'status-presensi', label: 'Status Presensi', icon: 'how_to_reg' },
     ],

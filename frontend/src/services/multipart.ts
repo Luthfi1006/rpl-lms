@@ -3,7 +3,7 @@
  *
  * Pembangun multipart/form-data manual (deterministik lintas runtime; MVP 1
  * mencatat serialisasi `FormData` bawaan axios tidak dikenali di jsdom).
- * Dipakai bersama oleh unggahan materi (MVP 2) dan submission tugas (MVP 3).
+ * Dipakai bersama oleh unggahan materi (MVP 2), tugas, dan submission (MVP 3).
  */
 
 function encodePart(boundary: string, name: string, value: string): Uint8Array {
@@ -28,15 +28,21 @@ export function newMultipartBoundary(): string {
 export async function buildMultipartBody(
   boundary: string,
   fields: Array<{ name: string; value: string }>,
-  fileField: string,
-  file: File
+  fileField?: string,
+  file?: File
 ): Promise<ArrayBuffer> {
+  if (Boolean(fileField) !== Boolean(file)) {
+    throw new Error('Nama field dan berkas multipart harus diberikan bersama.');
+  }
+
   const chunks: Uint8Array[] = [];
   for (const field of fields) {
     chunks.push(encodePart(boundary, field.name, field.value));
   }
-  const fileBytes = new Uint8Array(await file.arrayBuffer());
-  chunks.push(encodeFilePart(boundary, fileField, file, fileBytes));
+  if (file && fileField) {
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    chunks.push(encodeFilePart(boundary, fileField, file, fileBytes));
+  }
   const closing = new TextEncoder().encode(`--${boundary}--\r\n`);
   chunks.push(closing);
 
