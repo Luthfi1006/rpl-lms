@@ -341,14 +341,14 @@ frontend/src/
 
 ---
 
-### Fase 4 — Editor Kuis & Bank Soal (Dosen) (⬜)
+### Fase 4 — Editor Kuis & Bank Soal (Dosen) (✅)
 
-- [ ] Form kuis: judul, instruksi, durasi 1–180, `open_at`, `close_at` (validasi urutan), draft/terbit.
-- [ ] Editor soal: tambah/ubah/hapus PG & esai; PG 2–10 opsi dengan tepat satu kunci; poin 0.01–100.
-- [ ] Urutkan soal (naik/turun) dan tampilkan total poin; validasi minimal 1 soal sebelum publikasi.
-- [ ] Publikasi/unpublikasi dengan konfirmasi dampak notifikasi.
-- [ ] Hapus kuis dengan konfirmasi destruktif.
-- [ ] Test: create/update/delete kuis, validasi opsi & poin, publish, urutan soal.
+- [x] Form kuis: judul, instruksi, durasi 1–180, `open_at`, `close_at` (validasi urutan), draft/terbit.
+- [x] Editor soal: tambah/ubah/hapus PG & esai; PG 2–10 opsi dengan tepat satu kunci; poin 0.01–100.
+- [x] Urutkan soal (naik/turun) dan tampilkan total poin; validasi minimal 1 soal sebelum publikasi.
+- [x] Publikasi/unpublikasi dengan konfirmasi dampak notifikasi.
+- [x] Hapus kuis dengan konfirmasi destruktif.
+- [x] Test: create/update/delete kuis, validasi opsi & poin, publish, urutan soal.
 
 **DoD fase:** dosen dapat menyusun kuis lengkap tanpa mock.
 
@@ -459,7 +459,7 @@ frontend/src/
 | 1 — Central Timeline | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-01; slug legacy `/central-timeline` diarahkan ke `/timeline`; perbaikan bug `toIsoOffset` |
 | 2 — Widget & Notifikasi | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-03, G4-05; widget agenda dari `timeline_preview`, presensi via rekap kelas utama, lonceng polling 60 dtk, halaman `/notifications` |
 | 3 — Daftar & Detail Kuis | P0 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-02; status jendela dari `open_at`/`close_at` + `serverNow()`; "percobaan saya" ditunda (kontrak belum menyediakan `my_attempt` — backlog) |
-| 4 — Editor Kuis & Bank Soal | P1 | ⬜ | — | — | — | Paralel dengan Fase 5 |
+| 4 — Editor Kuis & Bank Soal | P1 | ✅ | 2026-11-30 | 2026-11-30 | — | Paralel dengan Fase 5 |
 | 5 — Pengerjaan Kuis | P0 | ⬜ | — | — | — | Timer server-side; prasyarat MVP 5 |
 | 6 — Roster & Penilaian Esai | P1 | ⬜ | — | — | — | — |
 | 7 — Hardening & Handoff | P2 | ⬜ | — | — | — | Dicicil |
@@ -472,6 +472,7 @@ frontend/src/
 | 2026-11-30 | 1 | Central Timeline terintegrasi: halaman `/timeline` dari `GET /timeline` (filter preset/jenis/kelas tersinkron query string, pengelompokan per tanggal, badge status server, deep-link + fallback kelas, skeleton/empty/error), `lib/serverTime.ts`, hapus timeline statis legacy, perbaikan bug `toIsoOffset` | `frontend/src/features/timeline/TimelinePage.tsx` | `npm run typecheck` ✓, `npm run test` 235/235 ✓, `npm run build` ✓ | bd41b3b |
 | 2026-11-30 | 2 | Widget dasbor & notifikasi: widget agenda/tugas/presensi dari `timeline_preview` + rekap kelas utama (fallback `—`), lonceng Header unread count (polling 60 dtk) + dropdown 10 terbaru + tandai dibaca, halaman `/notifications` (filter is_read/type, pagination, read-all, deep-link + fallback), hapus widget statis legacy | `frontend/src/features/notifications/NotificationsPage.tsx` | `npm run typecheck` ✓, `npm run test` 260/260 ✓, `npm run build` ✓ | 7cc7f8a |
 | 2026-11-30 | 3 | Daftar & detail kuis: rute `/classes/:classId/quizzes(/:quizId)` + tautan dari `MeetingDetailPage`/`ClassDetailPage`, `QuizListPage` (kartu: judul, durasi, jendela, jumlah soal; badge status jendela dari `open_at`/`close_at` + `serverNow()`), `QuizDetailPage` per peran (mahasiswa: instruksi/aturan + Mulai Kuis → `POST /quizzes/:id/attempts` → navigasi; dosen: metadata, `attempt_count`, aksi Sunting/Roster/Hapus dengan ConfirmDialog), rute pending editor/roster/attempt, test unit + integrasi MSW (28 test) | `frontend/src/features/kuis/QuizListPage.tsx`, `frontend/src/features/kuis/QuizDetailPage.tsx` | `npm run typecheck` ✓, `npm run test` 288/288 ✓, `npm run build` ✓ | belum commit |
+| 2026-11-30 | 4 | Editor kuis & bank soal: `QuizEditorPage` mode create/edit (rute `/classes/:classId/meetings/:meetingId/quizzes/new` + `/classes/:classId/quizzes/:quizId/edit`, guard dosen/Admin), form kuis (judul ≤150, instruksi ≤2000, durasi 1–180, `open_at`<`close_at`, datetime-local ↔ ISO ber-offset), bank soal PG/esai (`QuestionEditor`: PG 2–10 opsi tepat satu kunci, poin 0.01–100, tipe terkunci saat sunting, esai tanpa `options`), urutkan soal naik/turun via `buildReorderSteps` (aman unique constraint `order_index`), total poin, terbitkan/tarik dengan konfirmasi dampak notifikasi + validasi minimal 1 soal, hapus kuis destruktif, banner 409 + disable aksi saat `attempt_count > 0`, error 400 per-field; hook `useQuizEditor` (invalidasi quizzes/quiz/dashboard/timeline + sync waktu server), `lib/quizValidation.ts`, link "Buat Kuis" di `MeetingDetailPage` (pertemuan reguler), test unit validasi (25) + integrasi editor (21); rebase di atas MVP 3 Fase 2 (`aa8742d`) | `frontend/src/features/kuis/QuizEditorPage.tsx`, `frontend/src/features/kuis/lib/quizValidation.ts` | `npm run typecheck` ✓, `npm run test` 346/346 ✓, `npm run build` ✓ | 9ea7bcc |
 
 **Format baris baru:**
 

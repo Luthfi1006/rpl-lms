@@ -1,10 +1,10 @@
 /**
  * features/kuis/QuizRoutePending.tsx
  *
- * HALAMAN SEMENTARA: rute editor kuis (Fase 4), pengerjaan kuis (Fase 5),
- * dan roster & penilaian (Fase 6) sudah terpasang sejak Fase 3 agar tombol
- * aksi dan deep-link notifikasi/timeline tidak jatuh ke 404. Komponen ini
- * dihapus bertahap saat fase terkait selesai.
+ * HALAMAN SEMENTARA: rute pengerjaan kuis (Fase 5) dan roster & penilaian
+ * (Fase 6) tetap terpasang agar deep-link notifikasi/timeline tidak jatuh
+ * ke 404. Komponen ini dihapus bertahap saat fase terkait selesai; bagian
+ * editor sudah digantikan QuizEditorPage (Fase 4).
  */
 import { Link, useParams } from 'react-router-dom';
 
@@ -13,14 +13,6 @@ import { EmptyState } from '../../components/ui';
 import { useLegacyNavigate } from '../../routes/legacy';
 
 const SECTION_COPY = {
-  editor: {
-    title: 'Editor kuis belum tersedia',
-    description:
-      'Halaman penyuntingan kuis & bank soal sedang dibangun (Fase 4). Gunakan tombol di bawah untuk kembali ke daftar kuis.',
-    backLabel: 'Kembali ke Daftar Kuis',
-    backPath: (params: Record<string, string | undefined>) =>
-      `/classes/${params.classId}/quizzes`,
-  },
   roster: {
     title: 'Roster penilaian belum tersedia',
     description:
