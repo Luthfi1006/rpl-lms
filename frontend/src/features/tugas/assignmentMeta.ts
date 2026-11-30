@@ -1,0 +1,133 @@
+/**
+ * features/tugas/assignmentMeta.ts
+ *
+ * Helper murni status & format modul tugas (Bab 3.3
+ * IMPLEMENTATION_PLAN_MVP3_FRONTEND):
+ * - Turunan status pengumpulan mahasiswa — `status` submission bersumber dari
+ *   backend (GRADED/LATE/SUBMITTED); perbandingan deadline memakai waktu
+ *   server dari API, bukan jam perangkat (G3-02).
+ * - Label & varian badge, filter & urutan daftar, format countdown & ukuran.
+ *
+ * Semua fungsi murni (tanpa efek samping) agar mudah diuji unit (Bab 7).
+ */
+import { isValid, parseISO } from 'date-fns';
+import type { BadgeVariant } from '../../components/ui';
+import type { AssignmentListEntry, MySubmissionSummary } from '../../types/tugas';
+
+/** Status turunan kartu tugas mahasiswa (tabel Bab 3.3). */
+export type StudentSubmissionStatus =
+  | 'not_submitted'
+  | 'submitted'
+  | 'submitted_late'
+  | 'graded'
+  | 'late_no_submission';
+
+export interface StatusMeta {
+  label: string;
+  variant: BadgeVariant;
+}
+
+export const STUDENT_STATUS_META: Record<StudentSubmissionStatus, StatusMeta> = {
+  not_submitted: { label: 'Belum dikumpulkan', variant: 'neutral' },
+  submitted: { label: 'Terkumpul', variant: 'success' },
+  submitted_late: { label: 'Terkumpul (terlambat)', variant: 'warning' },
+  graded: { label: 'Dinilai', variant: 'info' },
+  late_no_submission: { label: 'Terlambat / Tidak dikumpulkan', variant: 'danger' },
+};
+
+/** Parse ISO 8601 dari API → Date; null bila tidak valid. */
+export function parseApiDate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const parsed = parseISO(value);
+  return isValid(parsed) ? parsed : null;
+}
+
+/**
+ * Turunkan status pengumpulan mahasiswa (Bab 3.3):
+ * - `score != null` → Dinilai (backend menandai status `GRADED`).
+ * - Submission ada → Terkumpul / Terkumpul (terlambat) sesuai `status`.
+ * - Tanpa submission, `now >= due_date` → Terlambat / Tidak dikumpulkan.
+ * `now` sebaiknya waktu server (header `Date` API).
+ */
+export function studentSubmissionStatus(
+  entry: Pick<AssignmentListEntry, 'due_date' | 'my_submission'>,
+  now: Date
+): StudentSubmissionStatus {
+  const submission: MySubmissionSummary | null | undefined = entry.my_submission;
+  if (submission?.status === 'GRADED') return 'graded';
+  if (submission) {
+    return submission.status === 'LATE' ? 'submitted_late' : 'submitted';
+  }
+  const due = parseApiDate(entry.due_date);
+  if (due && now.getTime() >= due.getTime()) return 'late_no_submission';
+  return 'not_submitted';
+}
+
+/** Filter status daftar tugas mahasiswa. */
+export type AssignmentStatusFilter = 'all' | 'not_submitted' | 'submitted' | 'graded';
+
+export const STATUS_FILTER_OPTIONS: { value: AssignmentStatusFilter; label: string }[] = [
+  { value: 'all', label: 'Semua' },
+  { value: 'not_submitted', label: 'Belum dikumpulkan' },
+  { value: 'submitted', label: 'Terkumpul' },
+  { value: 'graded', label: 'Dinilai' },
+];
+
+/** "Belum dikumpulkan" mencakup yang sudah melewati deadline (merah). */
+export function matchesStatusFilter(
+  status: StudentSubmissionStatus,
+  filter: AssignmentStatusFilter
+): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'not_submitted') {
+    return status === 'not_submitted' || status === 'late_no_submission';
+  }
+  if (filter === 'submitted') {
+    return status === 'submitted' || status === 'submitted_late';
+  }
+  return status === 'graded';
+}
+
+/**
+ * Urutkan berdasarkan deadline. Backend sudah mengirim `due_date` asc;
+ * opsi `desc` disediakan untuk kebutuhan UI.
+ */
+export function sortByDueDate<T extends { due_date: string }>(
+  items: T[],
+  direction: 'asc' | 'desc'
+): T[] {
+  return [...items].sort((a, b) => {
+    const left = parseApiDate(a.due_date)?.getTime() ?? 0;
+    const right = parseApiDate(b.due_date)?.getTime() ?? 0;
+    return direction === 'asc' ? left - right : right - left;
+  });
+}
+
+/**
+ * Sisa waktu → teks ringkas berbahasa Indonesia; lewat deadline →
+ * "Deadline berakhir". Murni fungsi dari selisih milidetik agar mudah diuji.
+ */
+export function formatCountdown(remainingMs: number): string {
+  if (remainingMs <= 0) return 'Deadline berakhir';
+  const totalSeconds = Math.floor(remainingMs / 1000);
+  const days = Math.floor(totalSeconds / 86_400);
+  const hours = Math.floor((totalSeconds % 86_400) / 3_600);
+  const minutes = Math.floor((totalSeconds % 3_600) / 60);
+  const seconds = totalSeconds % 60;
+  if (days > 0) return `Sisa ${days} hari ${hours} jam`;
+  if (hours > 0) return `Sisa ${hours} jam ${minutes} menit`;
+  if (minutes > 0) return `Sisa ${minutes} menit ${seconds} detik`;
+  return `Sisa ${seconds} detik`;
+}
+
+/** Ukuran berkas manusiawi locale id-ID, mis. 204800 → "200 KB". */
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) {
+    return `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(kb)} KB`;
+  }
+  const mb = kb / 1024;
+  return `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(mb)} MB`;
+}

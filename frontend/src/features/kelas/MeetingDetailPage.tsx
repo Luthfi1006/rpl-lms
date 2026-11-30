@@ -124,6 +124,14 @@ export default function MeetingDetailPage() {
                       <span className="material-symbols-outlined text-[18px] text-outline" aria-hidden="true">folder_open</span>
                       {data.material_count} materi
                     </span>
+                    <span className="text-outline" aria-hidden="true">•</span>
+                    <Link
+                      to={`/classes/${classId}/assignments`}
+                      className="inline-flex items-center gap-1 text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">assignment</span>
+                      Daftar Tugas
+                    </Link>
                     {data.is_exam && data.attendance_required_percentage != null && (
                       <>
                         <span className="text-outline" aria-hidden="true">•</span>

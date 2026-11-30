@@ -36,6 +36,9 @@ import ClassListPage from '../features/kelas/ClassListPage';
 import ClassDetailPage from '../features/kelas/ClassDetailPage';
 import MeetingDetailPage from '../features/kelas/MeetingDetailPage';
 import ClassRoutePending from '../features/kelas/ClassRoutePending';
+import AssignmentListPage from '../features/tugas/AssignmentListPage';
+import AssignmentDetailPage from '../features/tugas/AssignmentDetailPage';
+import AssignmentRoutePending from '../features/tugas/AssignmentRoutePending';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -205,6 +208,29 @@ export function AppRoutes() {
           />
           <Route path="/classes/:classId/attendance" element={<ClassRoutePending section="rekap" />} />
           <Route path="/classes/:classId/my-attendance" element={<ClassRoutePending section="presensi" />} />
+
+          {/* Rute MVP 3 — Tugas (Bab 3.1 IMPLEMENTATION_PLAN_MVP3_FRONTEND).
+              Daftar & detail aktif sejak Fase 1; form (Fase 2) & roster
+              submission (Fase 4) sementara halaman pending agar deep-link
+              notifikasi/tombol tidak mati. Rute detail wajib cocok dengan
+              `link` notifikasi backend: /classes/:classId/assignments/:assignmentId. */}
+          <Route path="/classes/:classId/assignments" element={<AssignmentListPage />} />
+          <Route
+            path="/classes/:classId/assignments/:assignmentId"
+            element={<AssignmentDetailPage />}
+          />
+          <Route
+            path="/classes/:classId/assignments/:assignmentId/edit"
+            element={<AssignmentRoutePending section="form" />}
+          />
+          <Route
+            path="/classes/:classId/assignments/:assignmentId/submissions"
+            element={<AssignmentRoutePending section="roster" />}
+          />
+          <Route
+            path="/classes/:classId/meetings/:meetingId/assignments/new"
+            element={<AssignmentRoutePending section="form" />}
+          />
 
           {/* Rute legacy MVP 2–5 (sementara, dihapus saat migrasi) */}
           {LEGACY_PAGES.map(({ key, component }) => (
