@@ -4,9 +4,13 @@
   "description": "Backend API untuk E-Learning Kampus — Sistem Pembelajaran Daring",
   "main": "src/server.js",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
+    "postinstall": "prisma generate",
     "test": "node --test --test-concurrency=1 --import ./tests/setup.js tests/**/*.test.js",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",

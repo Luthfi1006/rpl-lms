@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -207,11 +208,18 @@ export function parseSubmissionMaxSize(rawValue = process.env.MAX_SUBMISSION_SIZ
 /**
  * Konfigurasi penyimpanan berkas terproteksi (BR-009, NFR-005)
  */
+// Pada runtime serverless (Vercel/Lambda) hanya /tmp yang writable, dan
+// filesystem-nya ephemeral — berkas hanya hidup selama instance hangat.
+// Di luar serverless, tetap memakai folder storage lokal proyek.
+const STORAGE_ROOT = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'storage')
+  : path.resolve(__dirname, '../../storage');
+
 export const STORAGE = {
   // Root direktori privat — DI LUAR public web root
-  UPLOAD_DIR: path.resolve(__dirname, '../../storage/private'),
-  AVATAR_DIR: path.resolve(__dirname, '../../storage/private/avatars'),
-  BASE_URL: path.resolve(__dirname, '../../storage'),
+  UPLOAD_DIR: path.join(STORAGE_ROOT, 'private'),
+  AVATAR_DIR: path.join(STORAGE_ROOT, 'private/avatars'),
+  BASE_URL: STORAGE_ROOT,
 
   // Kebijakan avatar (FR-007)
   AVATAR_MAX_SIZE: 2 * 1024 * 1024, // 2MB

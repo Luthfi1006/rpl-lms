@@ -2,6 +2,10 @@ import app from './app.js';
 import { ENV } from './config/env.js';
 import prisma from './config/prisma.js';
 
+// Ekspor aplikasi Express untuk runtime serverless (Vercel).
+// @vercel/node membungkus default export Express menjadi handler Lambda.
+export default app;
+
 async function startServer() {
   try {
     // Verifikasi koneksi database
@@ -18,4 +22,8 @@ async function startServer() {
   }
 }
 
-startServer();
+// Server persisten (listen) hanya dijalankan di luar Vercel serverless —
+// pada Lambda, koneksi ditangani oleh runtime @vercel/node.
+if (!process.env.VERCEL) {
+  startServer();
+}
