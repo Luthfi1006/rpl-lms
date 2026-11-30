@@ -1881,6 +1881,229 @@ components:
                       attendance_percentage:
                         type: number
 
+    GradeRecapComponents:
+      type: object
+      description: |
+        Komponen nilai 0–100. `null` berarti data belum tersedia (bukan nol);
+        mis. belum ada tugas terbit, submission belum dinilai, atau ujian belum
+        dibuat. Bila aktivitas ada tetapi mahasiswa tidak mengumpulkan, nilai
+        komponen tugas/kuis dapat bernilai `0`.
+      properties:
+        assignment:
+          type: number
+          nullable: true
+        quiz:
+          type: number
+          nullable: true
+        attendance:
+          type: number
+          nullable: true
+        uts:
+          type: number
+          nullable: true
+        uas:
+          type: number
+          nullable: true
+
+    GradeRecapEligibility:
+      type: object
+      nullable: true
+      description: |
+        `null` bila ujian UTS/UAS belum dibuat (atau belum terbit bagi
+        mahasiswa). Bukan `false`, agar frontend dapat membedakan
+        "belum ada ujian" dari "tidak memenuhi syarat".
+      properties:
+        exam_id:
+          type: string
+          format: uuid
+        eligible:
+          type: boolean
+        attendance_percentage:
+          type: number
+        threshold_percentage:
+          type: number
+        attended:
+          type: integer
+        total_sessions:
+          type: integer
+        sessions_needed:
+          type: integer
+        shortfall_percentage:
+          type: number
+        reason:
+          type: string
+          nullable: true
+
+    GradeRecapItem:
+      type: object
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        nim:
+          type: string
+        full_name:
+          type: string
+        components:
+          $ref: '#/components/schemas/GradeRecapComponents'
+        final_score:
+          type: number
+          nullable: true
+          description: Hanya terisi bila seluruh komponen non-null.
+        is_complete:
+          type: boolean
+        eligibility:
+          type: object
+          properties:
+            uts:
+              $ref: '#/components/schemas/GradeRecapEligibility'
+            uas:
+              $ref: '#/components/schemas/GradeRecapEligibility'
+
+    GradeRecap:
+      type: object
+      properties:
+        class_id:
+          type: string
+          format: uuid
+        class_name:
+          type: string
+        course:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            code:
+              type: string
+            name:
+              type: string
+        academic_year:
+          type: string
+        semester:
+          type: string
+          enum: [ganjil, genap]
+        weights:
+          type: object
+          properties:
+            assignment:
+              type: number
+            quiz:
+              type: number
+            attendance:
+              type: number
+            uts:
+              type: number
+            uas:
+              type: number
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GradeRecapItem'
+
+    GradeRecapResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/GradeRecap'
+            meta:
+              type: object
+              properties:
+                total_students:
+                  type: integer
+                generated_at:
+                  type: string
+                  format: date-time
+                server_time:
+                  type: string
+                  format: date-time
+
+    StudentProgressCategory:
+      type: object
+      properties:
+        completed:
+          type: integer
+        total:
+          type: integer
+        percentage:
+          type: number
+          nullable: true
+          description: '`null` bila belum ada aktivitas pada kategori tersebut.'
+
+    StudentProgressItem:
+      type: object
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        nim:
+          type: string
+        full_name:
+          type: string
+        progress:
+          type: object
+          properties:
+            attendance:
+              $ref: '#/components/schemas/StudentProgressCategory'
+            assignments:
+              $ref: '#/components/schemas/StudentProgressCategory'
+            quizzes:
+              $ref: '#/components/schemas/StudentProgressCategory'
+            exams:
+              $ref: '#/components/schemas/StudentProgressCategory'
+        overall_percentage:
+          type: number
+          nullable: true
+
+    StudentProgress:
+      type: object
+      properties:
+        class_id:
+          type: string
+          format: uuid
+        class_name:
+          type: string
+        course:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            code:
+              type: string
+            name:
+              type: string
+        academic_year:
+          type: string
+        semester:
+          type: string
+          enum: [ganjil, genap]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentProgressItem'
+
+    StudentProgressResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StudentProgress'
+            meta:
+              type: object
+              properties:
+                total_students:
+                  type: integer
+                generated_at:
+                  type: string
+                  format: date-time
+                server_time:
+                  type: string
+                  format: date-time
+
     UpdateExamQuestionRequest:
       type: object
       additionalProperties: false
@@ -4147,6 +4370,120 @@ paths:
           description: Bukan dosen pengampu/Admin
         '404':
           description: Ujian tidak ditemukan
+
+  /classes/{classId}/grade-recap:
+    get:
+      tags: [Grades]
+      summary: Rekap nilai akhir dan eligibility UTS/UAS per mahasiswa
+      description: |
+        Read-only. Mahasiswa hanya menerima barisnya sendiri (BR-003). Nilai
+        `null` berarti data belum tersedia dan tidak boleh ditampilkan sebagai 0.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: classId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: academic_year
+          required: false
+          schema: { type: string, example: '2026/2027' }
+        - in: query
+          name: semester
+          required: false
+          schema: { type: string, enum: [ganjil, genap] }
+      responses:
+        '200':
+          description: Rekap nilai kelas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeRecapResponse'
+        '400':
+          description: Filter akademik tidak sesuai dengan kelas
+        '403':
+          description: Tidak terdaftar/tidak mengampu kelas
+        '404':
+          description: Kelas perkuliahan tidak ditemukan
+
+  /classes/{classId}/grade-recap/export:
+    get:
+      tags: [Grades]
+      summary: Unduh rekap nilai sebagai CSV
+      description: |
+        Hanya Dosen pengampu/Admin. `format=xlsx` mengembalikan `400` selama
+        dependensi `exceljs` belum disetujui (Keputusan 8).
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: classId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: format
+          required: false
+          schema: { type: string, enum: [csv, xlsx], default: csv }
+        - in: query
+          name: academic_year
+          required: false
+          schema: { type: string, example: '2026/2027' }
+        - in: query
+          name: semester
+          required: false
+          schema: { type: string, enum: [ganjil, genap] }
+      responses:
+        '200':
+          description: Berkas CSV rekap nilai (UTF-8 + BOM)
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Format xlsx belum tersedia, filter tidak sesuai, atau melebihi batas baris
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '404':
+          description: Kelas perkuliahan tidak ditemukan
+
+  /classes/{classId}/progress:
+    get:
+      tags: [Grades]
+      summary: Progres aktivitas pembelajaran per mahasiswa
+      description: |
+        Read-only. Mahasiswa hanya menerima barisnya sendiri (BR-003).
+        Aktivitas yang belum diselesaikan (mis. attempt ujian IN_PROGRESS)
+        tidak dihitung sebagai `completed`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: classId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: academic_year
+          required: false
+          schema: { type: string, example: '2026/2027' }
+        - in: query
+          name: semester
+          required: false
+          schema: { type: string, enum: [ganjil, genap] }
+      responses:
+        '200':
+          description: Progres pembelajaran kelas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentProgressResponse'
+        '400':
+          description: Filter akademik tidak sesuai dengan kelas
+        '403':
+          description: Tidak terdaftar/tidak mengampu kelas
+        '404':
+          description: Kelas perkuliahan tidak ditemukan
 
   /exam-attempts/{attemptId}:
     get:

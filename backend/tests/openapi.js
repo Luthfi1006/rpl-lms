@@ -48,6 +48,7 @@ export const BINARY_SUCCESS_RESPONSES = new Map([
   ['get /profile/avatar', 'image/png'],
   ['get /quizzes/{id}/attempts/export', 'text/csv'],
   ['get /exams/{id}/attempts/export', 'text/csv'],
+  ['get /classes/{classId}/grade-recap/export', 'text/csv'],
 ]);
 
 /**
@@ -167,6 +168,10 @@ export const REQUIRED_OPERATIONS = Object.freeze([
   ['/exam-attempts/{attemptId}/answers', 'put'],
   ['/exam-attempts/{attemptId}/submit', 'post'],
   ['/exam-attempts/{attemptId}/grade', 'put'],
+  // === MVP 5 — Rekap nilai, progres, dan ekspor (Fase 3) ===
+  ['/classes/{classId}/grade-recap', 'get'],
+  ['/classes/{classId}/grade-recap/export', 'get'],
+  ['/classes/{classId}/progress', 'get'],
   ['/notifications', 'get'],
   ['/notifications/unread-count', 'get'],
   ['/notifications/read-all', 'patch'],
