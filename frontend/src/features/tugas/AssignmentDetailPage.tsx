@@ -18,6 +18,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import AppShell from '../../components/AppShell';
 import { Alert, Badge, Button, ConfirmDialog, Skeleton } from '../../components/ui';
 import { formatDateTimeWithZone, formatNumber } from '../../lib/format';
+import { saveBlob } from '../../lib/saveBlob';
 import { useLegacyNavigate } from '../../routes/legacy';
 import { useAuthStore } from '../../stores/authStore';
 import { downloadAssignmentFile } from '../../services/endpoints/assignments';
@@ -30,18 +31,6 @@ import {
   parseApiDate,
   studentSubmissionStatus,
 } from './assignmentMeta';
-
-/** Simpan blob unduhan ke perangkat pengguna (Bab 3.3 poin 8). */
-function saveBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-}
 
 export default function AssignmentDetailPage() {
   const { classId, assignmentId } = useParams<{ classId: string; assignmentId: string }>();

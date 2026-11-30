@@ -1,10 +1,10 @@
 /**
  * features/tugas/AssignmentRoutePending.tsx
  *
- * HALAMAN SEMENTARA (Fase 1): rute form tugas (Fase 2) dan roster submission
- * (Fase 4) sudah terpasang sejak Fase 1 agar tombol "Sunting", "Lihat
- * Submission", dan deep-link tidak jatuh ke 404. Komponen ini dihapus saat
- * fase masing-masing selesai.
+ * HALAMAN SEMENTARA: rute form tugas (Fase 2) sudah terpasang sejak Fase 1
+ * agar tombol "Sunting" dan deep-link tidak jatuh ke 404. Komponen ini
+ * dihapus saat Fase 2 selesai. Roster submission (Fase 4) kini memakai
+ * `SubmissionRosterPage` dan tidak lagi melewati halaman pending ini.
  */
 import { Link, useParams } from 'react-router-dom';
 
@@ -17,11 +17,6 @@ const SECTION_COPY = {
     title: 'Form tugas belum tersedia',
     description:
       'Halaman pembuatan & penyuntingan tugas sedang dibangun (Fase 2). Gunakan tombol di bawah untuk kembali ke daftar tugas.',
-  },
-  roster: {
-    title: 'Pemeriksaan submission belum tersedia',
-    description:
-      'Halaman pemeriksaan & penilaian submission sedang dibangun (Fase 4). Gunakan tombol di bawah untuk kembali ke daftar tugas.',
   },
 } as const;
 

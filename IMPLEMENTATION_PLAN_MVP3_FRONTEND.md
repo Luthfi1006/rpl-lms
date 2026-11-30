@@ -257,14 +257,14 @@ frontend/src/
 
 ---
 
-### Fase 4 — Pemeriksaan & Penilaian (Dosen/Admin) (⬜)
+### Fase 4 — Pemeriksaan & Penilaian (Dosen/Admin) (✅)
 
-- [ ] `SubmissionRosterPage`: tabel mahasiswa (NIM, nama, waktu kumpul, status, skor, aksi), pencarian, filter (sudah/belum dikumpulkan, sudah/belum dinilai), pagination.
-- [ ] Unduh berkas submission per baris; tampilkan indikator berkas tidak tersedia.
-- [ ] `GradeSubmissionDialog`: skor 0–100 (2 desimal) + feedback ≤ 2000; validasi klien & pemetaan error server.
-- [ ] Simpan penilaian → update baris + ringkasan (jumlah dinilai/total).
-- [ ] Navigasi antar submission (sebelumnya/berikutnya) tanpa kehilangan filter.
-- [ ] Test: roster, filter, unduh, nilai valid/invalid, 403.
+- [x] `SubmissionRosterPage`: tabel mahasiswa (NIM, nama, waktu kumpul, status, skor, aksi), pencarian, filter (sudah/belum dikumpulkan, sudah/belum dinilai), pagination.
+- [x] Unduh berkas submission per baris; tampilkan indikator berkas tidak tersedia.
+- [x] `GradeSubmissionDialog`: skor 0–100 (2 desimal) + feedback ≤ 2000; validasi klien & pemetaan error server.
+- [x] Simpan penilaian → update baris + ringkasan (jumlah dinilai/total).
+- [x] Navigasi antar submission (sebelumnya/berikutnya) tanpa kehilangan filter.
+- [x] Test: roster, filter, unduh, nilai valid/invalid, 403.
 
 **DoD fase:** dosen dapat memeriksa dan menilai seluruh submission dengan skor 0–100 dan feedback.
 
@@ -341,7 +341,7 @@ frontend/src/
 | 1 — Daftar & Detail Tugas | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 108✅ / build ✅ | Countdown & status keterlambatan berbasis waktu server (header `Date` respons API, G3-02); rute form/roster sementara halaman pending (Fase 2/4) |
 | 2 — Pembuatan & Pengelolaan Tugas | P1 | ⬜ | — | — | — | Paralel dengan Fase 3 |
 | 3 — Pengumpulan Tugas | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 175✅ / build ✅ | Panel unggah + status/skor mahasiswa dari API; endpoint `submissions.ts` + multipart helper bersama |
-| 4 — Pemeriksaan & Penilaian | P1 | ⬜ | — | — | — | Butuh submission riil/seed |
+| 4 — Pemeriksaan & Penilaian | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 210✅ / build ✅ | Roster + dialog penilaian dari API; pagination/filter/pencarian di klien (backend mengirim roster penuh, OpenAPI v1.4.1 tanpa parameter pagination); perbaikan RequireRole untuk deep-link |
 | 5 — Hardening & Handoff | P2 | ⬜ | — | — | — | Dicicil |
 
 ### 10.2 Log Progress
@@ -351,6 +351,7 @@ frontend/src/
 | 2026-11-28 | — | Dokumen rencana frontend MVP 3 dibuat | `IMPLEMENTATION_PLAN_MVP3_FRONTEND.md` | — | — |
 | 2026-11-30 | 1 | Daftar & Detail Tugas dari API untuk 3 peran: `AssignmentListPage` (kartu tugas, filter status mahasiswa, urut deadline, skeleton/empty/error), `AssignmentDetailPage` (instruksi, bobot, countdown berbasis waktu server via header `Date`, unduh file soal via blob, aturan keterlambatan, status submission + skor/feedback mahasiswa, ringkasan roster + Sunting/Hapus/Lihat Submission dosen), `SubmissionStatusBadge` (5 status Bab 3.3), hapus tugas via `DELETE /assignments/:id` + ConfirmDialog, rute MVP 3 Bab 3.1 + tautan dari `MeetingDetailPage`, rute form/roster sementara pending | `features/tugas/AssignmentListPage.tsx`, `AssignmentDetailPage.tsx`, `AssignmentRoutePending.tsx`, `assignmentMeta.ts`, `components/AssignmentCard.tsx`, `components/DeadlineCountdown.tsx`, `components/SubmissionStatusBadge.tsx`, `hooks/useAssignments.ts`, `services/endpoints/assignments.ts`, `types/tugas.ts`, `routes/index.tsx`, `features/kelas/MeetingDetailPage.tsx` | `npm run typecheck` ✅; `npm run test` 108 passed ✅; `npm run build` ✅ | belum commit |
 | 2026-11-30 | 3 | Pengumpulan Tugas (mahasiswa) dari API: `SubmissionUploadCard` (dropzone drag&drop/klik, nama+ukuran berkas, validasi klien via kebijakan `GET /admin/config` dengan fallback default aman, progress bar + batal via AbortController), aturan satu submission + konfirmasi timpa (ConfirmDialog) saat unggah ulang, panel terkunci bila `allow_late=false` & deadline lewat (waktu server, G3-02) atau sudah dinilai, tampil `submitted_at` zona lokal + status tepat waktu/terlambat + unduh berkas sendiri via `GET /submissions/:id/download` (blob), error 400/403/409/413 dipetakan `describeSubmissionError`, skor+feedback tampil via `['my-submission', id]` dengan `refetchOnWindowFocus`; `services/endpoints/submissions.ts` (GET/POST multipart/download), multipart builder diekstrak ke `services/multipart.ts` (dipakai bersama materi MVP 2), `Submission` type; panel mahasiswa `AssignmentDetailPage` kini satu sumber (kartu) | `features/tugas/components/SubmissionUploadCard.tsx`, `hooks/useSubmission.ts`, `services/endpoints/submissions.ts`, `services/multipart.ts`, `services/endpoints/materials.ts`, `types/tugas.ts`, `assignmentMeta.ts`, `AssignmentDetailPage.tsx`, `tests/integration/submissions.test.tsx`, `tests/unit/assignmentMeta.test.ts`, `tests/integration/assignments.test.tsx` | `npm run typecheck` ✅; `npm run test` 175 passed ✅; `npm run build` ✅ | `924c9ba` |
+| 2026-11-30 | 4 | Pemeriksaan & Penilaian (dosen/Admin) dari API: `SubmissionRosterPage` (tabel roster NIM/nama/waktu kumpul/status/skor/aksi dari `GET /assignments/:id/submissions`, ringkasan terdinilai/total, pencarian NIM/nama, filter status 5 opsi, pagination klien @10 — backend mengirim roster penuh, OpenAPI v1.4.1 tanpa parameter pagination sehingga query key tidak memuat filter), unduh berkas per baris via blob terautentikasi + indikator "Berkas tidak tersedia" bila `download_url` null, `GradeSubmissionDialog` (skor 0–100 maks 2 desimal via `scoreValidationError`, feedback ≤ 2000 dengan penghitung karakter, kosong → `feedback: null` eksplisit, error 400/403/404 dipetakan `describeGradeError`, dialog tetap terbuka saat error), navigasi sebelumnya/berikutnya antar submission pada daftar terfilter, mutasi `PUT /submissions/:id/grade` → invalidasi roster/my-submission/detail/daftar/dasbor/timeline (baris + ringkasan diperbarui tanpa reload); `hooks/useGrading.ts` (`['submission-roster', id]` + `useGradeSubmission`), tipe `SubmissionRosterEntry`/`SubmissionRoster`/`GradeSubmissionPayload`; rute roster diganti dari halaman pending + guard `RequireRole dosen/admin`; **perbaikan lintas-fase:** `RequireRole` kini memperlakukan user placeholder bootstrap (id kosong) sebagai `booting` agar deep-link rute ber-guard tidak ter-redirect 403 sesaat sebelum profil termuat; `saveBlob` diekstrak ke `lib/saveBlob.ts` (dipakai bersama detail tugas) | `features/tugas/SubmissionRosterPage.tsx`, `components/SubmissionRosterTable.tsx`, `components/GradeSubmissionDialog.tsx`, `hooks/useGrading.ts`, `services/endpoints/submissions.ts`, `types/tugas.ts`, `assignmentMeta.ts`, `routes/index.tsx`, `routes/RequireRole.tsx`, `lib/saveBlob.ts`, `AssignmentDetailPage.tsx`, `AssignmentRoutePending.tsx`, `tests/integration/submissionRoster.test.tsx`, `tests/unit/assignmentMeta.test.ts`, `tests/mocks/assignmentFixtures.ts` | `npm run typecheck` ✅; `npm run test` 210 passed ✅; `npm run build` ✅ | belum commit |
 
 **Format baris baru:**
 
