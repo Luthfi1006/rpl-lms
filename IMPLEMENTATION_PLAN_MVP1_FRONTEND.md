@@ -407,9 +407,9 @@ frontend/
 
 ---
 
-### Fase 4 — Master Data Admin & Konfigurasi Berkas (🔄 — kode lengkap, verifikasi ulang tertunda)
+### Fase 4 — Master Data Admin & Konfigurasi Berkas (✅)
 
-> **Catatan verifikasi:** implementasi & test Fase 4 lengkap di working tree. Pada sesi penyelarasan ini, `npm run typecheck/test/build` **belum dijalankan** karena classifier eksekusi perintah sedang tidak tersedia. Status dikembalikan ke `🔄` agar tidak mengklaim hijau tanpa bukti; kembalikan ke `✅` setelah gate dijalankan dan hijau.
+> **Catatan verifikasi:** gate dijalankan ulang pada branch ini setelah rebase ke main terkini — `npm run typecheck` 0 error, `npm run test` 373/373 (37 file), `npm run build` sukses, dan backend `npm test` 351/351 (full suite, database uji `rpl_review`). Status `✅` diklaim berdasarkan hasil tersebut (lihat log 10.2 baris terakhir Fase 4).
 
 - [x] Manajemen Pengguna: list pagination + search + filter role/status; tambah/ubah akun dinamis per role; ubah status; reset sandi.
 - [x] Validasi form pengguna (username/email unik, password minimal, NIM/NIDN wajib sesuai role).
