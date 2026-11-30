@@ -41,6 +41,11 @@ import {
   gradeRecapSchema,
 } from '@/types/nilai.schema';
 import {
+  adminMonitoringMetaSchema,
+  adminMonitoringResultSchema,
+  adminMonitoringSchema,
+} from '@/types/monitoring.schema';
+import {
   eligibilityPayload,
   examAttemptPayload,
   examDetailPayload,
@@ -66,6 +71,11 @@ import {
   makeRecap,
   mockMaterial,
 } from '../mocks/kelas';
+import {
+  idleClassRow,
+  monitoringData,
+  monitoringEnvelope,
+} from '../mocks/monitoringFixtures';
 import { adminClassRow, buildMeetings, classDetailPayload } from '../mocks/classFixtures';
 
 /** Normalisasi admin yang sama dengan services/endpoints/classes.ts. */
@@ -290,6 +300,47 @@ describe('Kontrak rekap nilai (Fase 4 MVP 5)', () => {
   it('baris tanpa komponen ditolak', () => {
     const { components: _components, ...withoutComponents } = completeStudentRow;
     expect(gradeRecapItemSchema.safeParse(withoutComponents).success).toBe(false);
+  });
+});
+
+describe('Kontrak monitoring admin (Fase 5 MVP 5)', () => {
+  it('envelope monitoring memenuhi adminMonitoringResultSchema', () => {
+    const payload = monitoringEnvelope();
+    expect(adminMonitoringResultSchema.safeParse(payload).success).toBe(true);
+  });
+
+  it('rasio null (belum ada aktivitas penyebut) diterima kontrak', () => {
+    expect(adminMonitoringSchema.safeParse(monitoringData).success).toBe(true);
+    expect(monitoringData.summary.exam_completion_rate).toBeNull();
+    expect(idleClassRow.submission_rate).toBeNull();
+  });
+
+  it('semester di luar enum ganjil/genap ditolak', () => {
+    const invalid = monitoringEnvelope({
+      data: {
+        ...monitoringData,
+        classes: monitoringData.classes.map((row, index) =>
+          index === 0 ? { ...row, semester: 'antara' as unknown as 'ganjil' | 'genap' } : row
+        ),
+      },
+    });
+    expect(adminMonitoringResultSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it('summary dengan metrik non-numerik ditolak', () => {
+    const invalid = monitoringEnvelope({
+      data: {
+        ...monitoringData,
+        summary: { ...monitoringData.summary, at_risk_students: 'dua' as unknown as number },
+      },
+    });
+    expect(adminMonitoringResultSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it('meta paginasi tanpa threshold_percentage ditolak', () => {
+    const payload = monitoringEnvelope();
+    const { threshold_percentage: _threshold, ...metaWithoutThreshold } = payload.meta;
+    expect(adminMonitoringMetaSchema.safeParse(metaWithoutThreshold).success).toBe(false);
   });
 });
 

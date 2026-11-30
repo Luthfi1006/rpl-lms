@@ -70,7 +70,7 @@ SETELAH FASE : npm run typecheck && npm run test && npm run build → centang [x
 | Meeting UTS/UAS (`is_exam`, `exam_type`) | ✅ Data model tersedia | `Meeting.is_exam`, `ExamType` | UI dapat menandai P-8/P-16 |
 | Endpoint ujian (buat/soal/attempt/gatekeeping) | ✅ Tersedia | OpenAPI **v1.5.0** §4265–4835; `backend/tests/mvp5-phase2/3/4.test.js` | Fase 3 dapat dikerjakan |
 | Endpoint rekap nilai & ekspor | ✅ Tersedia | OpenAPI **v1.5.0** §4611–4686; `backend/tests/mvp5-phase3.test.js` | Fase 4 dapat dikerjakan |
-| Monitoring aktivitas lintas kelas (FR-051) | ❌ Belum ada | `/dashboard` hanya agregat admin | Fase 5 **⏸️** |
+| Monitoring aktivitas lintas kelas (FR-051) | ✅ Tersedia | OpenAPI **v1.5.0** §3531–3565; `backend/tests/mvp5-phase4.test.js` | Fase 5 dapat dikerjakan |
 
 **Aturan:** jangan memakai endpoint yang tidak ada di OpenAPI. Bila backend MVP 5 belum selesai, hentikan fase terkait dan laporkan, bukan membuat data palsu.
 
@@ -237,12 +237,12 @@ frontend/src/
 | 2 — Audit Trail | **P1** | MVP 1 Fase 2 (shell) | MVP 2–4 | Tidak menunggu ujian/rekap |
 | 3 — Ujian & Gatekeeping | **P1** | MVP 4 Fase 5 + backend MVP 5 | — | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0) |
 | 4 — Rekap Nilai & Ekspor | **P1** | Backend rekap nilai | Fase 5 | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0) |
-| 5 — Monitoring Admin | **⏸ P2** | Backend monitoring | — | Dapat ditunda |
+| 5 — Monitoring Admin | **P2** | Backend monitoring | — | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0 §3531) |
 | 6 — Hardening & Rilis | **P2** | Fase aktif MVP 5 | — | Gerbang akhir program |
 
 **Aturan:**
 - **Fase 1–2 tidak terblokir** dan sengaja diprioritaskan lebih awal agar bisa berjalan paralel dengan MVP 2–4.
-- **Fase 5 tetap `⏸️`** sampai endpoint monitoring tersedia; jangan membuat mock yang diklaim selesai.
+- **Fase 5 selesai** setelah endpoint `GET /admin/monitoring` masuk OpenAPI v1.5.0; metrik rasio `null` ditampilkan `—`, bukan 0.
 - **Fase 4 selesai** setelah endpoint `grade-recap` masuk OpenAPI v1.5.0; nilai akhir & bobot tetap sepenuhnya dari backend.
 - **Fase 6** hanya menutup fase yang benar-benar aktif; jangan menandai rilis bila masih ada fase `⏸️` yang menjadi syarat MVP 5.
 
@@ -301,13 +301,13 @@ frontend/src/
 
 ---
 
-### Fase 5 — Monitoring Aktivitas Admin (⏸️ terblokir backend)
+### Fase 5 — Monitoring Aktivitas Admin (✅ selesai 2026-12-01)
 
-- [ ] **Prasyarat:** endpoint monitoring tersedia.
-- [ ] `MonitoringPage`: metrik lintas kelas (kelas aktif, aktivitas terbaru, submission/kuis/ujian), filter semester.
-- [ ] Tautan cepat ke audit trail dan detail kelas.
-- [ ] Empty/error state; jangan menampilkan metrik yang tidak dikirim backend.
-- [ ] Test: render metrik, filter, 403.
+- [x] **Prasyarat:** endpoint monitoring tersedia. *(OpenAPI v1.5.0 §3531–3565 `GET /admin/monitoring`; backend teruji `backend/tests/mvp5-phase4.test.js`.)*
+- [x] `MonitoringPage`: metrik lintas kelas (kelas aktif, aktivitas terbaru, submission/kuis/ujian), filter semester. *(+ filter tahun akademik tervalidasi klien `YYYY/YYYY`; paginasi tabel kelas server-side; rasio `null` → `—`, bukan 0.)*
+- [x] Tautan cepat ke audit trail dan detail kelas. *(Tombol "Buka Jejak Audit" + link "Lihat semua di Jejak Audit"; nama mata kuliah tiap baris menaut ke `/classes/:classId`.)*
+- [x] Empty/error state; jangan menampilkan metrik yang tidak dikirim backend. *(Rasio `null` → `—`; kontrak Zod `types/monitoring.schema.ts` fail-closed.)*
+- [x] Test: render metrik, filter, 403. *(+ filter tahun invalid tanpa request, filter 400, empty state, paginasi, kontrak Zod & unit `monitoringMeta`.)*
 
 **DoD fase:** admin dapat memantau aktivitas pembelajaran lintas kelas.
 
@@ -393,7 +393,7 @@ frontend/src/
 | 2 — Audit Trail | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (493 test) | Terintegrasi `GET /admin/audit-logs[/:id]` + ekspor CSV (FR-058); pesan error body blob diekstrak di `services/http.ts` |
 | 3 — Ujian & Gatekeeping | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (53 file, 536 test) | Terintegrasi `GET /classes/:id/exams`, detail, eligibility, `POST /exams/:id/attempts` (403/400/409), attempt CRUD, roster + penilaian esai, ekspor CSV; kontrak Zod `types/ujian.schema.ts` |
 | 4 — Rekap Nilai & Ekspor | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (55 file, 558 test) | Terintegrasi `GET /classes/:id/grade-recap` + ekspor CSV/XLSX blob; kontrak Zod `types/nilai.schema.ts`; nilai akhir & bobot sepenuhnya dari backend (`—` bila null) |
-| 5 — Monitoring Admin | ⏸ P2 | ⏸️ | — | — | — | Menunggu endpoint monitoring |
+| 5 — Monitoring Admin | P2 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (57 file, 579 test) | Terintegrasi `GET /admin/monitoring` (FR-051): ringkasan metrik, tabel kelas terpaginasi, feed aktivitas; rasio `null` → `—`; kontrak Zod `types/monitoring.schema.ts` |
 | 6 — Hardening & Rilis | P2 | ⬜ | — | — | — | — |
 
 ### 10.2 Log Progress
@@ -405,6 +405,7 @@ frontend/src/
 | 2026-12-01 | 1 — Ambang Kehadiran | `AttendanceThresholdCard` mandiri: nilai efektif dari `GET /admin/config`, validasi 0–100, konfirmasi sebelum/sesudah, `PUT` parsial, pemetaan 400/403, invalidasi cache config | `AttendanceThresholdCard.tsx`, `KonfigurasiSistem.tsx`, `lib/validation.ts`, `tests/integration/admin.attendanceThreshold.test.tsx` | `npm run typecheck` ✓ · `npm run build` ✓ · `vitest admin.attendanceThreshold + admin.config` 13/13 ✓ · suite penuh 491/493 (2 tes skeleton kuis flaky, sudah gagal sebelum perubahan) | 00a4806 (PR #119) |
 | 2026-12-01 | 3 | Ujian UTS/UAS & gatekeeping end-to-end: daftar/detail/eligibility, `EligibilityGate` fail-closed dengan `aria-live`, pengerjaan memakai ulang `AttemptWorkspace` kuis (timer/autosave/submit), monitoring roster + penilaian esai, ekspor CSV, setup ujian dosen (`ExamEditorPage`), penanganan 403/400/409 dari `error.data`; tambah skema Zod `types/ujian.schema.ts` + test kontrak | `frontend/src/features/ujian/`, `frontend/src/services/endpoints/exams.ts`, `frontend/src/types/ujian.ts`, `frontend/src/types/ujian.schema.ts`, `frontend/src/features/kuis/components/AttemptWorkspace.tsx`, `frontend/src/routes/index.tsx`, `frontend/tests/integration/exam*.test.tsx`, `frontend/tests/unit/examMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (53 file, 536 test) · `npm run build` ✅ | `f9b3a80` |
 | 2026-12-01 | 4 | Rekap nilai & kehadiran + ekspor end-to-end: `GradeRecapPage` di `/classes/:classId/grade-recap` (tabel `GradeRecapTable` + kartu nilai pribadi mahasiswa dengan `aria-live` kelayakan), komponen nilai `null` → `—` (tidak dihitung di klien), badge kelayakan UTS/UAS dari backend, pencarian mahasiswa, ekspor CSV/XLSX via blob dengan progres & pesan error backend (xlsx 400 selama `exceljs` belum disetujui), tautan "Rekap Nilai" di navigasi cepat kelas; skema Zod `types/nilai.schema.ts` + test kontrak/unit/integrasi; `fetchFileBlob`/`downloadFile` kini menerima config axios (params filter) | `frontend/src/features/nilai/`, `frontend/src/services/endpoints/gradeRecap.ts`, `frontend/src/services/download.ts`, `frontend/src/types/nilai.ts`, `frontend/src/types/nilai.schema.ts`, `frontend/src/routes/index.tsx`, `frontend/src/features/kelas/ClassDetailPage.tsx`, `frontend/tests/integration/gradeRecap.test.tsx`, `frontend/tests/integration/contracts.test.ts`, `frontend/tests/unit/gradeMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (55 file, 558 test) · `npm run build` ✅ | `790bd0f` |
+| 2026-12-01 | 5 | Monitoring aktivitas admin end-to-end: `MonitoringPage` di `/admin/monitoring` (menu sidebar "Monitoring") — KPI ringkasan lintas kelas (kelas, mahasiswa/dosen, tugas/kuis/ujian terbit, rasio submission/kuis/ujian, rata-rata kehadiran, mahasiswa berisiko), tabel kelas terpaginasi server-side dengan tautan detail kelas, feed aktivitas terbaru dari audit log, filter tahun akademik (`YYYY/YYYY`, validasi klien) & semester, rasio `null` → `—` (tidak dihitung klien), tautan cepat Jejak Audit; skema Zod `types/monitoring.schema.ts` + test kontrak/unit/integrasi (render metrik, filter, 400/403+retry, empty state, paginasi, fail-closed kontrak) | `frontend/src/features/admin/monitoring/`, `frontend/src/services/endpoints/monitoring.ts`, `frontend/src/types/monitoring.ts`, `frontend/src/types/monitoring.schema.ts`, `frontend/src/routes/index.tsx`, `frontend/src/routes/legacy.tsx`, `frontend/src/features/shell/fixtures.js`, `frontend/tests/integration/admin.monitoring.test.tsx`, `frontend/tests/integration/contracts.test.ts`, `frontend/tests/unit/monitoringMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (57 file, 579 test) · `npm run build` ✅ | belum commit |
 
 **Format baris baru:**
 
