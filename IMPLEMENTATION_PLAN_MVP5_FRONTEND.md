@@ -402,7 +402,7 @@ frontend/src/
 | Tanggal | Fase | Ringkasan | File utama | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 5 dibuat; fase terblokir ditandai ⏸️ | `IMPLEMENTATION_PLAN_MVP5_FRONTEND.md` | — | — |
-| 2026-12-01 | 1 — Ambang Kehadiran | `AttendanceThresholdCard` mandiri: nilai efektif dari `GET /admin/config`, validasi 0–100, konfirmasi sebelum/sesudah, `PUT` parsial, pemetaan 400/403, invalidasi cache config | `AttendanceThresholdCard.tsx`, `KonfigurasiSistem.tsx`, `lib/validation.ts`, `tests/integration/admin.attendanceThreshold.test.tsx` | `npm run typecheck` ✓ · `npm run build` ✓ · `vitest admin.attendanceThreshold + admin.config` 13/13 ✓ · suite penuh 491/493 (2 tes skeleton kuis flaky, sudah gagal sebelum perubahan) | belum commit |
+| 2026-12-01 | 1 — Ambang Kehadiran | `AttendanceThresholdCard` mandiri: nilai efektif dari `GET /admin/config`, validasi 0–100, konfirmasi sebelum/sesudah, `PUT` parsial, pemetaan 400/403, invalidasi cache config | `AttendanceThresholdCard.tsx`, `KonfigurasiSistem.tsx`, `lib/validation.ts`, `tests/integration/admin.attendanceThreshold.test.tsx` | `npm run typecheck` ✓ · `npm run build` ✓ · `vitest admin.attendanceThreshold + admin.config` 13/13 ✓ · suite penuh 491/493 (2 tes skeleton kuis flaky, sudah gagal sebelum perubahan) | 00a4806 (PR #119) |
 
 **Format baris baru:**
 
