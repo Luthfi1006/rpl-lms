@@ -6,6 +6,8 @@
  * - Daftar: GET /admin/audit-logs dengan filter aksi, entitas, tanggal,
  *   aktor/kata kunci + pagination server-side.
  * - Detail: GET /admin/audit-logs/:id saat modal inspeksi dibuka.
+ * - Ekspor CSV: GET /admin/audit-logs/export (FR-058) dengan filter aktif,
+ *   diunduh sebagai blob terautentikasi.
  * - Diff old_values vs new_values dimasking di klien (`lib/audit.ts`) sebelum
  *   ditampilkan/dicopy agar kredensial tidak bocor ke layar.
  *
@@ -36,6 +38,8 @@ import Toast from '../components/Toast';
 import { useCompactView } from '../../hooks/useMediaQuery';
 import { getErrorMessage as describeErrorMessage } from '../../lib/errors';
 import { useAuditLogDetail, useAuditLogs } from '../../hooks/queries/useAudit';
+import { auditApi } from '../../services/endpoints/audit';
+import { triggerBrowserDownload } from '../../services/download';
 import type { AuditLogItem } from '../../types/audit';
 import { resolveAuditActorName } from '../../types/audit';
 import {
@@ -119,6 +123,8 @@ export default function JejakAudit({ onNavigate }: JejakAuditProps) {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const logsQuery = useAuditLogs({
     page,
@@ -154,6 +160,28 @@ export default function JejakAudit({ onNavigate }: JejakAuditProps) {
 
   const openDetail = (log: AuditLogItem) => {
     setSelectedId(log.id);
+  };
+
+  /** Ekspor CSV memakai filter aktif (FR-058); backend membatasi jumlah baris. */
+  const handleExport = async () => {
+    setExportError(null);
+    setExporting(true);
+    try {
+      const { blob, filename } = await auditApi.fetchAuditLogsCsv({
+        action: action || undefined,
+        entity: entity || undefined,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
+        search: search || undefined,
+        sortBy: 'created_at',
+        sortOrder: 'desc',
+      });
+      triggerBrowserDownload(blob, filename);
+    } catch (error) {
+      setExportError(describeErrorMessage(error, 'Ekspor jejak audit gagal. Coba lagi.'));
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -206,9 +234,25 @@ export default function JejakAudit({ onNavigate }: JejakAuditProps) {
               <span className="material-symbols-outlined text-[14px] text-secondary">database</span>
               Total: {total} entri
             </Badge>
+            <Button
+              variant="outlined"
+              size="sm"
+              loading={exporting}
+              onClick={() => void handleExport()}
+              aria-label="Ekspor CSV jejak audit"
+            >
+              <span className="material-symbols-outlined text-[16px]">download</span>
+              Ekspor CSV
+            </Button>
           </div>
         </div>
       </div>
+
+      {exportError && (
+        <Alert variant="error" title="Ekspor gagal" className="mb-space-lg">
+          <p>{exportError}</p>
+        </Alert>
+      )}
 
       {/* Filter */}
       <section className="mb-space-lg rounded-xl border border-outline-variant/30 bg-surface-container p-space-md shadow-sm">

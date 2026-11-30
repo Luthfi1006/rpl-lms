@@ -1,11 +1,14 @@
 /**
  * services/endpoints/audit.ts
  *
- * Pemanggil endpoint Jejak Audit (Fase 5, OpenAPI v1.4.1, Admin only).
- * Filter daftar & detail memakai kontrak `/admin/audit-logs`.
+ * Pemanggil endpoint Jejak Audit (Admin only):
+ * - `GET /admin/audit-logs` (daftar + filter + pagination server-side)
+ * - `GET /admin/audit-logs/:id` (detail diff old/new values)
+ * - `GET /admin/audit-logs/export` (ekspor CSV, FR-058, OpenAPI v1.5.0)
  */
 
 import { http } from '../http';
+import { fetchFileBlob } from '../download';
 import type { ApiEnvelope } from '../../types/api';
 import type { AuditLogItem, AuditLogListParams, AuditLogListResult } from '../../types/audit';
 
@@ -34,5 +37,18 @@ export const auditApi = {
   async getAuditLogById(id: string): Promise<AuditLogItem> {
     const res = await http.get<ApiEnvelope<AuditLogItem>>(`/admin/audit-logs/${id}`);
     return res.data.data;
+  },
+
+  /**
+   * Unduh ekspor CSV jejak audit (FR-058, OpenAPI v1.5.0).
+   * Filter sama dengan daftar; respons blob dengan `Content-Disposition`
+   * diekstrak oleh `fetchFileBlob`. Backend membatasi maksimal baris ekspor.
+   */
+  async fetchAuditLogsCsv(
+    params: Pick<AuditLogListParams, 'action' | 'entity' | 'userId' | 'startDate' | 'endDate' | 'search' | 'sortBy' | 'sortOrder'> = {}
+  ): Promise<{ blob: Blob; filename: string }> {
+    const query = cleanParams(params as Record<string, unknown>);
+    const qs = new URLSearchParams(query).toString();
+    return fetchFileBlob(`/admin/audit-logs/export${qs ? `?${qs}` : ''}`, 'jejak-audit.csv');
   },
 };
