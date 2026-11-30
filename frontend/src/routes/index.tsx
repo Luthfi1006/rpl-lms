@@ -4,31 +4,36 @@
  * Pohon rute React Router 6 path-based (Bab 3.1 IMPLEMENTATION_PLAN_MVP1_FRONTEND).
  *
  * - Rute resmi MVP 1: /login, /forgot-password, /reset-password, /dashboard,
- *   /profile, /admin/*, /403, /404.
+ *   /profile, /admin/*, /401, /403, /404, /500.
  * - Bookmark lama `?page=...` diarahkan (replace) ke path baru agar tetap hidup.
  * - Rute MVP 2–5 dipasang sementara pada slug legacy di bawah RequireAuth.
+ * - Layout admin memakai AppShell terpusat (`AdminShell`) sehingga halaman
+ *   fitur tidak lagi dibungkus wrapper `pages/` (dihapus pada Fase 6).
  */
 
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import type { ComponentType } from 'react';
 import { RequireAuth } from './RequireAuth';
 import { RequireRole } from './RequireRole';
+import { ForbiddenPage, NotFoundPage, ServerErrorPage, UnauthorizedPage } from './ErrorPages';
 import {
   LEGACY_PAGES,
   LegacyPageAdapter,
   isKnownLegacySlug,
   useLegacyNavigate,
 } from './legacy';
+import AppShell from '../components/AppShell';
 
 import LoginPage from '../features/auth/LoginPage';
 import ResetPasswordPage from '../features/auth/ResetPasswordPage';
 import ForgotPasswordPage from '../pages/ForgotPassword';
 import ProfilePage from '../features/profile/ProfilePage';
-import ManajemenPenggunaPage from '../pages/ManajemenPengguna';
-import MasterMataKuliahPage from '../pages/MasterMataKuliah';
-import PembukaanKelasPage from '../pages/PembukaanKelas';
-import DirectEnrollmentPage from '../pages/DirectEnrollment';
-import JejakAuditPage from '../pages/JejakAudit';
-import KonfigurasiSistemPage from '../pages/KonfigurasiSistem';
+import ManajemenPenggunaPage from '../features/admin/ManajemenPengguna';
+import MasterMataKuliahPage from '../features/admin/MasterMataKuliah';
+import PembukaanKelasPage from '../features/admin/PembukaanKelas';
+import DirectEnrollmentPage from '../features/admin/DirectEnrollment';
+import JejakAuditPage from '../features/admin/JejakAudit';
+import KonfigurasiSistemPage from '../features/admin/KonfigurasiSistem';
 import MahasiswaDashboard from '../features/dashboard/MahasiswaDashboard';
 import DosenDashboard from '../features/dashboard/DosenDashboard';
 import AdminDashboard from '../features/dashboard/AdminDashboard';
@@ -45,6 +50,7 @@ import NotificationsPage from '../features/notifications/NotificationsPage';
 import QuizListPage from '../features/kuis/QuizListPage';
 import QuizDetailPage from '../features/kuis/QuizDetailPage';
 import QuizEditorPage from '../features/kuis/QuizEditorPage';
+import QuizAttemptPage from '../features/kuis/QuizAttemptPage';
 import QuizRoutePending from '../features/kuis/QuizRoutePending';
 import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
 import { useAuthStore } from '../stores/authStore';
@@ -74,63 +80,9 @@ function LegacyQueryParamRedirect() {
 }
 
 // ---------------------------------------------------------------------------
-// Halaman error
-// ---------------------------------------------------------------------------
-
-export function ForbiddenPage() {
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-gutter">
-      <div className="text-center max-w-md">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-error-container flex items-center justify-center">
-          <span className="material-symbols-outlined text-3xl text-on-error-container">lock</span>
-        </div>
-        <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold">403 — Akses Ditolak</h1>
-        <p className="font-body-md text-body-md text-on-surface-variant mt-2">
-          Anda tidak memiliki izin untuk membuka halaman ini.
-        </p>
-        <BackToDashboardLink />
-      </div>
-    </div>
-  );
-}
-
-export function NotFoundPage() {
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-gutter">
-      <div className="text-center max-w-md">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-surface-container-high flex items-center justify-center">
-          <span className="material-symbols-outlined text-3xl text-on-surface-variant">explore_off</span>
-        </div>
-        <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold">404 — Halaman Tidak Ditemukan</h1>
-        <p className="font-body-md text-body-md text-on-surface-variant mt-2">
-          Alamat yang Anda tuju tidak tersedia atau telah dipindahkan.
-        </p>
-        <BackToDashboardLink />
-      </div>
-    </div>
-  );
-}
-
-function BackToDashboardLink() {
-  const navigate = useLegacyNavigate();
-  const status = useAuthStore((s) => s.status);
-  return (
-    <button
-      type="button"
-      onClick={() => navigate(status === 'authenticated' ? '/dashboard' : '/login')}
-      className="mt-space-lg inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-2 font-label-md text-label-md hover:bg-primary-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    >
-      <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-      Kembali
-    </button>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Dasbor per peran — FASE 3: Dasbor Kontekstual 3 Peran.
 // Semua komponen memakai GET /api/dashboard (tidak ada fixture/mock produksi).
 // Peran bersumber dari sesi (authStore), bukan query string (RBAC).
-// Komponen legacy tidak dihapus; hanya tidak lagi dirender pada /dashboard.
 // ---------------------------------------------------------------------------
 
 function DashboardRouter() {
@@ -143,6 +95,45 @@ function DashboardRouter() {
     return <DosenDashboard />;
   }
   return <MahasiswaDashboard />;
+}
+
+// ---------------------------------------------------------------------------
+// Layout admin — AppShell terpusat (Fase 6 menggantikan wrapper `pages/`)
+// ---------------------------------------------------------------------------
+
+/** Path admin → key navigasi legacy untuk penanda menu aktif di Sidebar. */
+const ADMIN_NAV_KEYS: Record<string, string> = {
+  '/admin/users': 'manajemen-pengguna',
+  '/admin/courses': 'master-mata-kuliah',
+  '/admin/classes': 'pembukaan-kelas',
+  '/admin/enrollments': 'direct-enrollment',
+  '/admin/audit-logs': 'jejak-audit',
+  '/admin/config': 'konfigurasi-sistem',
+};
+
+function AdminShell() {
+  const location = useLocation();
+  const navigate = useLegacyNavigate();
+  const activeNavPath = ADMIN_NAV_KEYS[location.pathname] ?? 'manajemen-pengguna';
+
+  return (
+    <AppShell activeNavPath={activeNavPath} onNavChange={navigate}>
+      <Outlet />
+    </AppShell>
+  );
+}
+
+/**
+ * Adapter rute admin: meneruskan `onNavigate` (format legacy) ke halaman fitur
+ * agar breadcrumb "Beranda" tetap berfungsi tanpa wrapper `pages/`.
+ */
+function AdminRoute({
+  component: Page,
+}: {
+  component: ComponentType<{ onNavigate?: (path: string) => void }>;
+}) {
+  const navigate = useLegacyNavigate();
+  return <Page onNavigate={navigate} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -168,8 +159,10 @@ export function AppRoutes() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Halaman error */}
+        <Route path="/401" element={<UnauthorizedPage />} />
         <Route path="/403" element={<ForbiddenPage />} />
         <Route path="/404" element={<NotFoundPage />} />
+        <Route path="/500" element={<ServerErrorPage />} />
 
         {/* Rute privat */}
         <Route element={<RequireAuth />}>
@@ -186,55 +179,26 @@ export function AppRoutes() {
               pagination, read-all; klik item → tandai dibaca → deep-link. */}
           <Route path="/notifications" element={<NotificationsPage />} />
 
-          {/* Rute MVP 2 — Ruang Kelas 16 Pertemuan, Materi & Presensi Digital */}
+          {/* Rute admin — guard peran + layout AppShell terpusat */}
+          <Route path="/admin" element={<RequireRole roles={['admin']} />}>
+            <Route element={<AdminShell />}>
+              <Route index element={<Navigate to="/admin/users" replace />} />
+              <Route path="users" element={<AdminRoute component={ManajemenPenggunaPage} />} />
+              <Route path="courses" element={<AdminRoute component={MasterMataKuliahPage} />} />
+              <Route path="classes" element={<AdminRoute component={PembukaanKelasPage} />} />
+              <Route path="enrollments" element={<AdminRoute component={DirectEnrollmentPage} />} />
+              <Route path="audit-logs" element={<AdminRoute component={JejakAuditPage} />} />
+              <Route path="config" element={<AdminRoute component={KonfigurasiSistemPage} />} />
+            </Route>
+          </Route>
+
+          {/* Rute MVP 2 — Ruang Kelas 16 Pertemuan, Materi & Presensi Digital.
+              Semua rute privat; pembatasan data per peran ditegakkan backend.
+              Rekap kehadiran dibatasi dosen/admin (guard peran); mahasiswa
+              memakai halaman presensi pribadi. */}
           <Route path="/classes" element={<ClassListPage />} />
           <Route path="/classes/:classId" element={<ClassDetailPage />} />
           <Route path="/classes/:classId/meetings/:meetingId" element={<MeetingDetailPage />} />
-          {/* Rekap kehadiran kelas — dosen/admin (guard peran); mahasiswa pakai /my-attendance */}
-          <Route element={<RequireRole roles={['dosen', 'admin']} />}>
-            <Route path="/classes/:classId/attendance" element={<AttendanceRecapPage />} />
-            <Route path="/classes/:classId/attendance-recap" element={<AttendanceRecapPage />} />
-          </Route>
-          <Route path="/classes/:classId/my-attendance" element={<MyAttendancePage />} />
-
-          {/* Rute admin — guard peran */}
-          <Route path="/admin" element={<RequireRole roles={['admin']} />}>
-            <Route index element={<Navigate to="/admin/users" replace />} />
-            <Route
-              path="users"
-              element={<LegacyPageAdapter routeKey="manajemen-pengguna" component={ManajemenPenggunaPage} />}
-            />
-            <Route
-              path="courses"
-              element={<LegacyPageAdapter routeKey="master-mata-kuliah" component={MasterMataKuliahPage} />}
-            />
-            <Route
-              path="classes"
-              element={<LegacyPageAdapter routeKey="pembukaan-kelas" component={PembukaanKelasPage} />}
-            />
-            <Route
-              path="enrollments"
-              element={<LegacyPageAdapter routeKey="direct-enrollment" component={DirectEnrollmentPage} />}
-            />
-            <Route
-              path="audit-logs"
-              element={<LegacyPageAdapter routeKey="jejak-audit" component={JejakAuditPage} />}
-            />
-            <Route
-              path="config"
-              element={<LegacyPageAdapter routeKey="konfigurasi-sistem" component={KonfigurasiSistemPage} />}
-            />
-          </Route>
-
-          {/* Rute MVP 2 — Kelas. Semua rute privat; pembatasan data per peran
-              ditegakkan backend (Bab 3.1). Rekap kehadiran dibatasi dosen/admin
-              (guard peran); mahasiswa memakai halaman presensi pribadi. */}
-          <Route path="/classes" element={<ClassListPage />} />
-          <Route path="/classes/:classId" element={<ClassDetailPage />} />
-          <Route
-            path="/classes/:classId/meetings/:meetingId"
-            element={<MeetingDetailPage />}
-          />
           <Route element={<RequireRole roles={['dosen', 'admin']} />}>
             <Route path="/classes/:classId/attendance" element={<AttendanceRecapPage />} />
             <Route path="/classes/:classId/attendance-recap" element={<AttendanceRecapPage />} />
@@ -271,15 +235,12 @@ export function AppRoutes() {
               Daftar & detail aktif sejak Fase 3; editor & bank soal (Fase 4)
               dan pembuatan kuis dari pertemuan aktif sejak Fase 4 dengan
               guard dosen/Admin (403 backend tetap ditegakkan). Pengerjaan
-              (Fase 5) dan roster penilaian (Fase 6) sementara halaman
-              pending agar deep-link notifikasi/timeline tidak mati. Rute
-              detail wajib cocok dengan `link` notifikasi backend:
+              kuis (Fase 5) aktif; roster penilaian (Fase 6) sementara
+              halaman pending agar deep-link notifikasi/timeline tidak mati.
+              Rute detail wajib cocok dengan `link` notifikasi backend:
               /classes/:classId/quizzes/:quizId. */}
           <Route path="/classes/:classId/quizzes" element={<QuizListPage />} />
-          <Route
-            path="/classes/:classId/quizzes/:quizId"
-            element={<QuizDetailPage />}
-          />
+          <Route path="/classes/:classId/quizzes/:quizId" element={<QuizDetailPage />} />
           <Route element={<RequireRole roles={['dosen', 'admin']} />}>
             <Route
               path="/classes/:classId/quizzes/:quizId/edit"
@@ -291,13 +252,10 @@ export function AppRoutes() {
             />
             <Route
               path="/classes/:classId/quizzes/:quizId/attempts"
-              element={<QuizRoutePending section="roster" />}
+              element={<QuizRoutePending />}
             />
           </Route>
-          <Route
-            path="/quiz-attempts/:attemptId"
-            element={<QuizRoutePending section="attempt" />}
-          />
+          <Route path="/quiz-attempts/:attemptId" element={<QuizAttemptPage />} />
 
           {/* Rute legacy MVP 2–5 (sementara, dihapus saat migrasi) */}
           {LEGACY_PAGES.map(({ key, component }) => (
@@ -312,4 +270,3 @@ export function AppRoutes() {
     </Routes>
   );
 }
-

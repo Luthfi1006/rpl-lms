@@ -442,7 +442,7 @@ frontend/
 
 ---
 
-### Fase 6 — Hardening: States, Error, A11y, Responsif & Rilis (⬜)
+### Fase 6 — Hardening: States, Error, A11y, Responsif & Rilis (🔄)
 
 - [ ] Skeleton shimmer pada semua tabel/kartu; empty state terstruktur.
 - [ ] `ErrorBoundary` global + halaman 401/403/404/500.
@@ -520,7 +520,7 @@ frontend/
 | 3 — Dasbor 3 Peran | P1 | ✅ | 2026-11-29 | 2026-11-29 | typecheck ✅ · test 49/49 ✅ · build ✅ | Dasbor 3 peran API-driven `GET /api/dashboard`; `MahasiswaDashboard`/`DosenDashboard`/`AdminDashboard`; skeleton/empty/error+retry; `timeline_preview` placeholder MVP4; `dosenApi` diganti, fallback palsu dihapus; `GET /api/dashboard`; "status kelas"→"Terdaftar" (kontrak tidak punya status kelas); 18 test dasbor + Fase0–2 utuh |
 | 4 — Master Data Admin | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ · test 373/373 ✅ · build ✅ (frontend) · backend 351/351 ✅ | Implementasi 4 modul lengkap (ManajemenPengguna, MasterMataKuliah, PembukaanKelas, KonfigurasiSistem) + endpoint/hook/tipe/test. Perbaikan kontrak: `GET /admin/users` menyertakan `full_name` top-level & `dosen.id` (backend diselaraskan, dijaga test backend + catatan OpenAPI); reset-sandi kirim `newPassword` saja + zod kompleksitas; KonfigurasiSistem memakai `systemConfigSchema` (guard non-finite). **Deviasi tercatat:** ambang kehadiran (FR-050) diimplementasi di MVP 1 lewat `PUT /admin/config` — plan semula menempatkan ambang ujian di MVP 5 (satu kontrak config, wajar dipercepat). |
 | 5 — Enrollment & Audit | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck ✅ · test 403/403 ✅ · build ✅ | Direct Enrollment API-driven (`DirectEnrollment.tsx`): kelas dari `GET /admin/classes?limit=100`, panel enrolled/available (search + pagination server-side), multi-select lintas halaman + "pilih semua hasil", batch `POST /admin/enrollments {class_id, student_ids}` (atomik), unenroll `DELETE /admin/enrollments/:id` + konfirmasi destruktif; 409/404 ditampilkan apa adanya tanpa menghapus pilihan. Jejak Audit (`JejakAudit.tsx`): `GET /admin/audit-logs` (filter aksi/entitas/tanggal/aktor + pagination), detail `GET /admin/audit-logs/:id` dengan diff old/new dimasking klien (`lib/audit.ts`); tombol ekspor CSV palsu dihapus (di luar lingkup). |
-| 6 — Hardening & Rilis | P1 | ⬜ | — | — | — | Gerbang akhir |
+| 6 — Hardening & Rilis | P1 | 🔄 | 2026-12-01 | — | — | Gerbang akhir |
 
 ### 10.2 Log Progress
 

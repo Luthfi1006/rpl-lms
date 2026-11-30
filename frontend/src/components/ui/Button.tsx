@@ -29,8 +29,9 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 gap-1.5 font-label-sm text-label-sm rounded-lg',
-  md: 'h-10 px-4 gap-2 font-label-md text-label-md rounded-xl',
+  // Target sentuh ≥ 44px di layar sempit; desktop boleh lebih ringkas.
+  sm: 'min-h-[44px] px-3 gap-1.5 font-label-sm text-label-sm rounded-lg sm:min-h-0 sm:h-8',
+  md: 'min-h-[44px] px-4 gap-2 font-label-md text-label-md rounded-xl sm:min-h-0 sm:h-10',
   lg: 'h-12 px-6 gap-2 font-label-lg text-label-md rounded-xl',
 };
 

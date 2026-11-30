@@ -354,17 +354,24 @@ frontend/src/
 
 ---
 
-### Fase 5 — Pengerjaan Kuis (Mahasiswa) (⬜)
+### Fase 5 — Pengerjaan Kuis (Mahasiswa) (✅)
 
-- [ ] Mulai/lanjutkan attempt; tangani 403/409.
-- [ ] Render soal PG (radio) & esai (textarea) dengan navigator dan penanda terjawab.
-- [ ] Countdown server-side + resinkronisasi; auto-submit saat habis.
-- [ ] Autosave bertahap + indikator status simpan; retry saat gagal.
-- [ ] Konfirmasi submit (jumlah belum dijawab); tampilkan status penilaian setelah submit.
-- [ ] Guard navigasi keluar saat `IN_PROGRESS`.
-- [ ] Test: mulai, simpan parsial, submit, waktu habis, jawaban kosong, resume attempt.
+- [x] Mulai/lanjutkan attempt; tangani 403/409.
+- [x] Render soal PG (radio) & esai (textarea) dengan navigator dan penanda terjawab.
+- [x] Countdown server-side + resinkronisasi; auto-submit saat habis.
+- [x] Autosave bertahap + indikator status simpan; retry saat gagal.
+- [x] Konfirmasi submit (jumlah belum dijawab); tampilkan status penilaian setelah submit.
+- [x] Guard navigasi keluar saat `IN_PROGRESS`.
+- [x] Test: mulai, simpan parsial, submit, waktu habis, jawaban kosong, resume attempt.
 
 **DoD fase:** mahasiswa dapat mengerjakan kuis end-to-end dengan timer yang ditegakkan server.
+
+**Deviasi & catatan Fase 5:**
+- **Guard navigasi** memakai `beforeunload` + intersepsi klik tautan internal (dialog konfirmasi), bukan `useBlocker`: aplikasi memakai `<BrowserRouter>` (non data-router) sehingga `useBlocker` tidak tersedia. Guard juga tidak dapat mencegat tombol back browser; timer tetap berjalan server sehingga percobaan tidak hilang. Dicatat sebagai backlog bila migrasi ke data router dilakukan.
+- **Resinkronisasi timer** mengambil ulang `GET /quiz-attempts/:attemptId` tiap 60 detik dan saat tab kembali aktif; jawaban lokal yang sedang diketik TIDAK ditimpa (hidrasi hanya sekali per percobaan). Countdown berdetak dengan jam monoton (`performance.now()`) dari `remaining_seconds`, sehingga perubahan jam perangkat tidak memengaruhi sisa waktu.
+- **Auto-submit** dipicu sekali saat countdown mencapai nol (dijaga `ref`), didahului flush autosave; backend tetap melakukan auto-submit lazy sebagai jaring pengaman.
+- **Antrean simpan** mengirim hanya soal yang berubah; PG tanpa pilihan dilewati (backend menolak 400) dan esai kosong dikirim sebagai string kosong agar dapat mengosongkan jawaban.
+- `QuizRoutePending` kini hanya untuk roster (Fase 6); rute pengerjaan memakai `QuizAttemptPage`.
 
 ---
 
@@ -460,7 +467,7 @@ frontend/src/
 | 2 — Widget & Notifikasi | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-03, G4-05; widget agenda dari `timeline_preview`, presensi via rekap kelas utama, lonceng polling 60 dtk, halaman `/notifications` |
 | 3 — Daftar & Detail Kuis | P0 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-02; status jendela dari `open_at`/`close_at` + `serverNow()`; "percobaan saya" ditunda (kontrak belum menyediakan `my_attempt` — backlog) |
 | 4 — Editor Kuis & Bank Soal | P1 | ✅ | 2026-11-30 | 2026-11-30 | — | Paralel dengan Fase 5 |
-| 5 — Pengerjaan Kuis | P0 | ⬜ | — | — | — | Timer server-side; prasyarat MVP 5 |
+| 5 — Pengerjaan Kuis | P0 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau | Timer server-side; prasyarat MVP 5 |
 | 6 — Roster & Penilaian Esai | P1 | ⬜ | — | — | — | — |
 | 7 — Hardening & Handoff | P2 | ⬜ | — | — | — | Dicicil |
 
@@ -473,6 +480,7 @@ frontend/src/
 | 2026-11-30 | 2 | Widget dasbor & notifikasi: widget agenda/tugas/presensi dari `timeline_preview` + rekap kelas utama (fallback `—`), lonceng Header unread count (polling 60 dtk) + dropdown 10 terbaru + tandai dibaca, halaman `/notifications` (filter is_read/type, pagination, read-all, deep-link + fallback), hapus widget statis legacy | `frontend/src/features/notifications/NotificationsPage.tsx` | `npm run typecheck` ✓, `npm run test` 260/260 ✓, `npm run build` ✓ | 7cc7f8a |
 | 2026-11-30 | 3 | Daftar & detail kuis: rute `/classes/:classId/quizzes(/:quizId)` + tautan dari `MeetingDetailPage`/`ClassDetailPage`, `QuizListPage` (kartu: judul, durasi, jendela, jumlah soal; badge status jendela dari `open_at`/`close_at` + `serverNow()`), `QuizDetailPage` per peran (mahasiswa: instruksi/aturan + Mulai Kuis → `POST /quizzes/:id/attempts` → navigasi; dosen: metadata, `attempt_count`, aksi Sunting/Roster/Hapus dengan ConfirmDialog), rute pending editor/roster/attempt, test unit + integrasi MSW (28 test) | `frontend/src/features/kuis/QuizListPage.tsx`, `frontend/src/features/kuis/QuizDetailPage.tsx` | `npm run typecheck` ✓, `npm run test` 288/288 ✓, `npm run build` ✓ | belum commit |
 | 2026-11-30 | 4 | Editor kuis & bank soal: `QuizEditorPage` mode create/edit (rute `/classes/:classId/meetings/:meetingId/quizzes/new` + `/classes/:classId/quizzes/:quizId/edit`, guard dosen/Admin), form kuis (judul ≤150, instruksi ≤2000, durasi 1–180, `open_at`<`close_at`, datetime-local ↔ ISO ber-offset), bank soal PG/esai (`QuestionEditor`: PG 2–10 opsi tepat satu kunci, poin 0.01–100, tipe terkunci saat sunting, esai tanpa `options`), urutkan soal naik/turun via `buildReorderSteps` (aman unique constraint `order_index`), total poin, terbitkan/tarik dengan konfirmasi dampak notifikasi + validasi minimal 1 soal, hapus kuis destruktif, banner 409 + disable aksi saat `attempt_count > 0`, error 400 per-field; hook `useQuizEditor` (invalidasi quizzes/quiz/dashboard/timeline + sync waktu server), `lib/quizValidation.ts`, link "Buat Kuis" di `MeetingDetailPage` (pertemuan reguler), test unit validasi (25) + integrasi editor (21); rebase di atas MVP 3 Fase 2 (`aa8742d`) | `frontend/src/features/kuis/QuizEditorPage.tsx`, `frontend/src/features/kuis/lib/quizValidation.ts` | `npm run typecheck` ✓, `npm run test` 346/346 ✓, `npm run build` ✓ | 9ea7bcc |
+| 2026-12-01 | 5 | Pengerjaan kuis: `QuizAttemptPage` (resume attempt dari `GET /quiz-attempts/:attemptId`, soal PG radio & esai textarea, navigator + penanda terjawab/ragu-ragu, countdown server monotonic + resinkronisasi 60 dtk/tab fokus, auto-submit sekali saat 0, autosave debounce 1,5 dtk + interval 20 dtk + simpan saat pindah soal dengan indikator "Menyimpan…/Tersimpan/Gagal + coba lagi", dialog submit berisi jumlah belum dijawab, tampilan skor GRADED atau menunggu penilaian esai + tinjauan jawaban/feedback, guard `beforeunload` + intersepsi tautan internal), endpoint `getQuizAttempt/saveQuizAnswers/submitQuizAttempt`, hook `useQuizAttempt`, komponen `QuizCountdown/MultipleChoiceQuestion/EssayQuestion/QuestionNavigator/SubmitQuizDialog`, `lib/quizAttempt.ts`, rute `/quiz-attempts/:attemptId` aktif, test unit helper (13) + integrasi MSW (11) | `frontend/src/features/kuis/QuizAttemptPage.tsx`, `frontend/src/features/kuis/lib/quizAttempt.ts` | `npm run typecheck` ✓, `npm run test` 430/430 ✓ (unit 145 + integrasi 285; dijalankan per kelompok berkas karena suite paralel penuh flaky di mesin ini), `npm run build` ✓ | 976b653 |
 
 **Format baris baru:**
 

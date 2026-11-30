@@ -33,6 +33,8 @@ import {
 } from '../../components/ui';
 import { useToast, useCopyFeedback } from '../hooks/useToast';
 import Toast from '../components/Toast';
+import { useCompactView } from '../../hooks/useMediaQuery';
+import { getErrorMessage as describeErrorMessage } from '../../lib/errors';
 import { useAuditLogDetail, useAuditLogs } from '../../hooks/queries/useAudit';
 import type { AuditLogItem } from '../../types/audit';
 import { resolveAuditActorName } from '../../types/audit';
@@ -43,7 +45,6 @@ import {
   formatAuditJson,
 } from '../../lib/audit';
 import { formatDateTimeWithZone } from '../../lib/format';
-import { HttpApiError } from '../../types/api';
 
 interface JejakAuditProps {
   onNavigate?: (path: string) => void;
@@ -91,12 +92,6 @@ const ENTITY_OPTIONS = [
   { value: 'profile', label: 'Profil' },
 ];
 
-function getErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof HttpApiError) return err.message;
-  if (err instanceof Error) return err.message;
-  return fallback;
-}
-
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'SYS';
@@ -109,6 +104,8 @@ export default function JejakAudit({ onNavigate }: JejakAuditProps) {
     string | null,
     (message: string | null) => void,
   ];
+  // < 768px: tabel dirender sebagai kartu.
+  const isCompact = useCompactView();
   const [copyText, handleCopy] = useCopyFeedback('Salin Raw JSON') as [
     string,
     (text: string) => void,
@@ -315,7 +312,7 @@ export default function JejakAudit({ onNavigate }: JejakAuditProps) {
         {logsQuery.isError && (
           <div className="p-space-md">
             <Alert variant="error" title="Gagal memuat jejak audit">
-              {getErrorMessage(logsQuery.error, 'Terjadi kesalahan jaringan')}
+              {describeErrorMessage(logsQuery.error, 'Terjadi kesalahan jaringan')}
               <div className="mt-2">
                 <Button variant="text" size="sm" onClick={() => void logsQuery.refetch()}>
                   Coba lagi
@@ -345,7 +342,61 @@ export default function JejakAudit({ onNavigate }: JejakAuditProps) {
         )}
 
         {!logsQuery.isLoading && !logsQuery.isError && items.length > 0 && (
-          <Table>
+          <>
+            {isCompact && (
+              <ul className="divide-y divide-outline-variant/30" aria-label="Daftar jejak audit">
+                {items.map((log) => {
+                  const actorName = resolveAuditActorName(log);
+                  return (
+                    <li key={log.id} className="p-space-md space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-[12px] font-bold text-on-primary-container">
+                            {getInitials(actorName)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-label-md text-label-md font-semibold text-on-surface truncate">
+                              {actorName}
+                            </p>
+                            <p className="font-caption text-caption text-outline truncate">
+                              {formatDateTimeWithZone(log.created_at)}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant={auditActionTone(log.action)}>
+                          {formatAuditActionLabel(log.action)}
+                        </Badge>
+                      </div>
+                      <dl className="space-y-1 font-body-sm text-body-sm text-on-surface-variant">
+                        <div className="flex gap-1">
+                          <dt className="shrink-0">Entitas:</dt>
+                          <dd className="text-on-surface">{formatAuditEntityLabel(log.entity)}</dd>
+                        </div>
+                        <div className="flex gap-1">
+                          <dt className="shrink-0">Target:</dt>
+                          <dd className="break-all text-secondary">{log.entity_id ?? '—'}</dd>
+                        </div>
+                        <div className="flex gap-1">
+                          <dt className="shrink-0">IP:</dt>
+                          <dd className="font-mono text-caption">{log.ip_address || '—'}</dd>
+                        </div>
+                      </dl>
+                      <Button
+                        variant="outlined"
+                        size="sm"
+                        onClick={() => openDetail(log)}
+                        aria-label={`Lihat detail audit ${formatAuditActionLabel(log.action)}`}
+                      >
+                        <span className="material-symbols-outlined text-[16px]">difference</span>
+                        Lihat Diff
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className={isCompact ? 'hidden' : undefined}>
+            <Table>
             <THead>
               <TR className="hover:bg-transparent">
                 <TH>Waktu</TH>
@@ -414,6 +465,8 @@ export default function JejakAudit({ onNavigate }: JejakAuditProps) {
               })}
             </TBody>
           </Table>
+            </div>
+          </>
         )}
 
         <div className="border-t border-outline-variant/20 bg-surface-container px-space-md">
@@ -455,7 +508,7 @@ export default function JejakAudit({ onNavigate }: JejakAuditProps) {
 
         {detailQuery.isError && (
           <Alert variant="error" title="Gagal memuat detail audit">
-            {getErrorMessage(detailQuery.error, 'Terjadi kesalahan jaringan')}
+            {describeErrorMessage(detailQuery.error, 'Terjadi kesalahan jaringan')}
             <div className="mt-2">
               <Button variant="text" size="sm" onClick={() => void detailQuery.refetch()}>
                 Coba lagi

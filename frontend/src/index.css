@@ -285,6 +285,43 @@
   .bg-overlay {
     background-color: rgb(var(--overlay) / var(--overlay-alpha, 0.5));
   }
+
+  /*
+   * Shimmer skeleton (Fase 6): gradient bergerak horizontal. Warna memakai
+   * token permukaan agar tetap terbaca pada mode cerah & gelap.
+   */
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: rgb(var(--surface-container-high));
+  }
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(var(--surface-container-lowest) / 0.55) 50%,
+      transparent 100%
+    );
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+
+  @keyframes skeleton-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  /* Hormati preferensi pengguna yang mengurangi animasi. */
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-shimmer::after {
+      animation: none;
+      opacity: 0.4;
+    }
+  }
 }
 
 @layer base {

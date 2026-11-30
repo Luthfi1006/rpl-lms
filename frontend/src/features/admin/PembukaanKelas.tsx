@@ -43,6 +43,7 @@ import {
 import { useToast } from '../hooks/useToast';
 import Toast from '../components/Toast';
 import { formatLecturerName } from '../../lib/user';
+import { useCompactView } from '../../hooks/useMediaQuery';
 import { HttpApiError } from '../../types/api';
 import type { AdminClassListItem } from '../../types/admin';
 import { resolveAdminUserName } from '../../types/admin';
@@ -54,6 +55,8 @@ interface PembukaanKelasProps {
 
 export default function PembukaanKelas({ onNavigate }: PembukaanKelasProps) {
   const [toastMessage, showToast] = useToast(3500) as [string | null, (msg: string | null) => void];
+  // < 768px: tabel dirender sebagai kartu.
+  const isCompact = useCompactView();
 
   // Filter & Pagination State
   const [page, setPage] = useState(1);
@@ -368,6 +371,68 @@ export default function PembukaanKelas({ onNavigate }: PembukaanKelasProps) {
             />
           ) : (
             <div className="space-y-4">
+              {isCompact && (
+                <ul className="space-y-3" aria-label="Daftar kelas perkuliahan">
+                  {classes.map((cls) => {
+                    const formattedLecturer =
+                      formatLecturerName(cls.lecturer) ||
+                      cls.lecturer.user?.profile?.full_name ||
+                      cls.lecturer.user?.username ||
+                      '—';
+                    const enrolledCount = cls._count?.enrollments ?? 0;
+                    const isFull = enrolledCount >= cls.capacity;
+                    return (
+                      <li
+                        key={cls.id}
+                        className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-bold text-on-surface">{cls.name}</p>
+                          <Badge variant={isFull ? 'danger' : 'neutral'}>
+                            {enrolledCount} / {cls.capacity}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 font-semibold text-primary text-body-sm">
+                          {cls.course.code} • {cls.course.name} ({cls.course.credits} SKS)
+                        </p>
+                        <dl className="mt-2 space-y-1 font-body-sm text-body-sm text-on-surface-variant">
+                          <div className="flex gap-1">
+                            <dt className="shrink-0">Dosen:</dt>
+                            <dd className="text-on-surface">{formattedLecturer}</dd>
+                          </div>
+                          <div className="flex gap-1">
+                            <dt className="shrink-0">Periode:</dt>
+                            <dd className="capitalize">
+                              {cls.academic_year} • {cls.semester}
+                            </dd>
+                          </div>
+                          <div className="flex gap-1">
+                            <dt className="shrink-0">Kapasitas:</dt>
+                            <dd>
+                              {enrolledCount} terdaftar dari {cls.capacity} kursi
+                              {isFull ? ' (penuh)' : ''}
+                            </dd>
+                          </div>
+                        </dl>
+                        <div className="mt-3 flex flex-wrap gap-1 border-t border-outline-variant/30 pt-2">
+                          <Button variant="text" size="sm" onClick={() => handleOpenEdit(cls)}>
+                            Sunting
+                          </Button>
+                          <Button
+                            variant="text"
+                            size="sm"
+                            className="text-error hover:bg-error/10"
+                            onClick={() => setDeletingClass(cls)}
+                          >
+                            Hapus
+                          </Button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <div className={isCompact ? 'hidden' : undefined}>
               <Table>
                 <THead>
                   <TR>
@@ -446,6 +511,7 @@ export default function PembukaanKelas({ onNavigate }: PembukaanKelasProps) {
                   })}
                 </TBody>
               </Table>
+              </div>
 
               {meta && totalPages > 1 && (
                 <Pagination

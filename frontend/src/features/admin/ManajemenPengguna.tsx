@@ -48,6 +48,7 @@ import {
 } from '../../components/ui';
 import { useToast } from '../hooks/useToast';
 import Toast from '../components/Toast';
+import { useCompactView } from '../../hooks/useMediaQuery';
 import { HttpApiError } from '../../types/api';
 import type { AdminUserListItem, UserRole, UserStatus } from '../../types/admin';
 import { resolveAdminUserName } from '../../types/admin';
@@ -66,6 +67,8 @@ function getInitials(name: string): string {
 
 export default function ManajemenPengguna({ onNavigate }: ManajemenPenggunaProps) {
   const [toastMessage, showToast] = useToast(3500) as [string | null, (msg: string | null) => void];
+  // < 768px: tabel dirender sebagai kartu agar tidak perlu scroll horizontal.
+  const isCompact = useCompactView();
 
   // Filter & Pagination State
   const [page, setPage] = useState(1);
@@ -486,6 +489,66 @@ export default function ManajemenPengguna({ onNavigate }: ManajemenPenggunaProps
             />
           ) : (
             <div className="space-y-4">
+              {isCompact && (
+                <ul className="space-y-3" aria-label="Daftar pengguna">
+                  {users.map((user) => {
+                    const fullName = resolveAdminUserName(user);
+                    const initials = getInitials(fullName);
+                    let identityText = '—';
+                    if (user.role === 'mahasiswa') {
+                      identityText = user.mahasiswa?.nim
+                        ? `${user.mahasiswa.nim}${user.mahasiswa.prodi ? ` • ${user.mahasiswa.prodi}` : ''}`
+                        : '—';
+                    } else if (user.role === 'dosen') {
+                      identityText = user.dosen?.nidn
+                        ? `NIDN: ${user.dosen.nidn}`
+                        : user.dosen?.nip
+                        ? `NIP: ${user.dosen.nip}`
+                        : '—';
+                    }
+                    return (
+                      <li
+                        key={user.id}
+                        className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-4"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-bold text-sm shrink-0">
+                            {initials}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-on-surface truncate">{fullName}</p>
+                            <p className="font-body-sm text-body-sm text-on-surface-variant truncate">
+                              @{user.username} • {user.email}
+                            </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              {getRoleBadge(user.role)}
+                              {getStatusBadge(user.status)}
+                            </div>
+                            <p className="mt-2 font-mono text-xs text-on-surface-variant">{identityText}</p>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-1 border-t border-outline-variant/30 pt-2">
+                          <Button variant="text" size="sm" onClick={() => openEditModal(user)} title="Ubah Data Akun">
+                            Edit
+                          </Button>
+                          <Button variant="text" size="sm" onClick={() => openStatusModal(user)} title="Ubah Status Akun">
+                            Status
+                          </Button>
+                          <Button
+                            variant="text"
+                            size="sm"
+                            onClick={() => openResetPasswordModal(user)}
+                            title="Reset Kata Sandi"
+                          >
+                            Reset Sandi
+                          </Button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <div className={isCompact ? 'hidden' : undefined}>
               <Table>
                 <THead>
                   <TR>
@@ -567,6 +630,7 @@ export default function ManajemenPengguna({ onNavigate }: ManajemenPenggunaProps
                   })}
                 </TBody>
               </Table>
+              </div>
 
               {meta && totalPages > 1 && (
                 <Pagination

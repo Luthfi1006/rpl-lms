@@ -14,10 +14,7 @@ export function Skeleton({ className }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        'animate-pulse rounded-lg bg-surface-container-high',
-        className
-      )}
+      className={cn('skeleton-shimmer rounded-lg bg-surface-container-high', className)}
     />
   );
 }

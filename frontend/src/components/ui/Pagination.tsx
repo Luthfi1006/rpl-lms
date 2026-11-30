@@ -20,7 +20,10 @@ export function Pagination({ page, totalPages, total, onChange, className }: Pag
   if (totalPages <= 0) return null;
 
   return (
-    <nav aria-label="Navigasi halaman" className={cn('flex items-center justify-between gap-4 py-3', className)}>
+    <nav
+      aria-label="Navigasi halaman"
+      className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3', className)}
+    >
       <p className="font-body-sm text-body-sm text-on-surface-variant">
         Halaman {page} dari {totalPages}
         {typeof total === 'number' ? ` • ${total} data` : ''}
@@ -32,8 +35,9 @@ export function Pagination({ page, totalPages, total, onChange, className }: Pag
           onClick={() => onChange(page - 1)}
           disabled={page <= 1}
           aria-label="Halaman sebelumnya"
+          className="flex-1 sm:flex-initial"
         >
-          <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
           Sebelumnya
         </Button>
         <Button
@@ -42,9 +46,10 @@ export function Pagination({ page, totalPages, total, onChange, className }: Pag
           onClick={() => onChange(page + 1)}
           disabled={page >= totalPages}
           aria-label="Halaman berikutnya"
+          className="flex-1 sm:flex-initial"
         >
           Berikutnya
-          <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
         </Button>
       </div>
     </nav>
