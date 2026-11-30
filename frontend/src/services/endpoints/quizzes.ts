@@ -12,6 +12,9 @@
  * - Fase 4 (editor & bank soal): `POST /meetings/:meetingId/quizzes`,
  *   `PUT /quizzes/:id`, `PATCH /quizzes/:id/publish`, dan CRUD soal
  *   `POST|PUT|DELETE /quizzes/:id/questions(/:questionId)`.
+ * - Fase 6 (roster & penilaian esai): `GET /quizzes/:id/attempts`,
+ *   `GET /quizzes/:id/attempts/export` (blob CSV), dan
+ *   `PUT /quiz-attempts/:attemptId/grade`.
  *
  * Waktu server diambil dari header `Date` respons (envelope kuis tidak
  * memuat `server_time`) — disinkronkan `lib/serverTime.ts` pada hook agar
@@ -19,6 +22,7 @@
  * Error dinormalisasi interceptor `services/http.ts`.
  */
 import { http } from '../http';
+import { fetchFileBlob } from '../download';
 import type { AxiosResponse } from 'axios';
 import type { ApiEnvelope } from '../../types/api';
 import type {
@@ -27,11 +31,15 @@ import type {
   QuizAttemptDetail,
   QuizDetail,
   QuizDetailResult,
+  QuizGradePayload,
+  QuizGradeResult,
+  QuizGraderAttemptDetail,
   QuizListItem,
   QuizListResult,
   QuizMutationResult,
   QuizMutationResultEnvelope,
   QuizQuestion,
+  QuizRoster,
   SaveQuizAnswersPayload,
   StartQuizAttemptResult,
   UpdateQuestionPayload,
@@ -193,4 +201,57 @@ export async function updateQuestion(
 /** Hapus butir soal beserta opsi & jawaban terkait (cascade). */
 export async function deleteQuestion(quizId: string, questionId: string): Promise<void> {
   await http.delete<ApiEnvelope<unknown>>(`/quizzes/${quizId}/questions/${questionId}`);
+}
+
+// ---------------------------------------------------------------------------
+// Roster & penilaian esai (Fase 6 — FR-041)
+// ---------------------------------------------------------------------------
+
+/**
+ * Roster hasil kuis (dosen pengampu/Admin): seluruh mahasiswa ter-enroll,
+ * termasuk yang belum memulai (`NOT_STARTED`). Backend mengirim seluruh
+ * baris sekaligus — pencarian/filter/pagination diterapkan di klien.
+ */
+export async function getQuizRoster(quizId: string): Promise<QuizRoster> {
+  const res = await http.get<ApiEnvelope<QuizRoster>>(`/quizzes/${quizId}/attempts`);
+  return res.data.data;
+}
+
+/**
+ * Unduh roster CSV (`GET /quizzes/:id/attempts/export`). Respons bukan
+ * envelope JSON sehingga memakai jalur blob `services/download.ts`;
+ * nama berkas diambil dari `Content-Disposition`.
+ */
+export function fetchQuizRosterCsv(quizId: string) {
+  return fetchFileBlob(`/quizzes/${quizId}/attempts/export`, `hasil-kuis-${quizId}.csv`);
+}
+
+/**
+ * Detail percobaan versi dosen/Admin (`GET /quiz-attempts/:attemptId`).
+ * Serialisasi berbeda dari versi mahasiswa: soal memuat kunci jawaban dan
+ * jawaban memuat `id` yang dibutuhkan payload penilaian.
+ */
+export async function getQuizAttemptForGrader(
+  attemptId: string
+): Promise<QuizGraderAttemptDetail> {
+  const res = await http.get<ApiEnvelope<QuizGraderAttemptDetail>>(
+    `/quiz-attempts/${attemptId}`
+  );
+  return res.data.data;
+}
+
+/**
+ * Nilai jawaban esai (`PUT /quiz-attempts/:attemptId/grade`). Backend
+ * menghitung ulang skor dari seluruh soal dan menetapkan `GRADED` saat
+ * semua esai bernilai (400 bila percobaan masih IN_PROGRESS).
+ */
+export async function gradeQuizAttempt(
+  attemptId: string,
+  payload: QuizGradePayload
+): Promise<QuizGradeResult> {
+  const res = await http.put<ApiEnvelope<QuizGradeResult>>(
+    `/quiz-attempts/${attemptId}/grade`,
+    payload
+  );
+  return res.data.data;
 }
