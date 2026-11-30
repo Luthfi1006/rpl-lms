@@ -34,6 +34,24 @@ export interface Assignment {
 }
 
 /**
+ * Submission lengkap (schema `Submission` OpenAPI v1.4.1): respons
+ * `POST /assignments/:id/submissions`, `GET /assignments/:id/submission`
+ * und `PUT /submissions/:id/grade`.
+ */
+export interface Submission {
+  id: string;
+  assignment_id: string;
+  student_id: string;
+  status: SubmissionStatus;
+  /** Stempel waktu server saat berkas jawaban diterima. */
+  submitted_at: string;
+  is_late: boolean;
+  score: number | null;
+  feedback: string | null;
+  graded_at: string | null;
+}
+
+/**
  * `my_submission` ringkas pada DAFTAR tugas: backend hanya mengirim
  * `id`, `status`, dan `score` (assignment.service.js listAssignments).
  */

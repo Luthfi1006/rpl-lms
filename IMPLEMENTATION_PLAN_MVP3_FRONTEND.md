@@ -244,14 +244,14 @@ frontend/src/
 
 ---
 
-### Fase 3 — Pengumpulan Tugas (Mahasiswa) (⬜)
+### Fase 3 — Pengumpulan Tugas (Mahasiswa) (✅)
 
-- [ ] `SubmissionUploadCard`: dropzone, nama file, ukuran, validasi klien, progress, batal.
-- [ ] Aturan tampil: satu submission; unggah ulang → konfirmasi timpa; `allow_late=false` + lewat deadline → tombol nonaktif.
-- [ ] Setelah unggah: tampilkan `submitted_at`, status (tepat waktu/terlambat), dan tombol unduh berkas sendiri.
-- [ ] Tangani 400 (format), 403 (bukan peserta), 409 (konflik), 413 (ukuran).
-- [ ] Tampilkan skor + feedback setelah dosen menilai (refetch saat halaman difokuskan).
-- [ ] Test: upload sukses, unggah ulang, terlambat ditolak, 413, tampilan nilai.
+- [x] `SubmissionUploadCard`: dropzone, nama file, ukuran, validasi klien, progress, batal.
+- [x] Aturan tampil: satu submission; unggah ulang → konfirmasi timpa; `allow_late=false` + lewat deadline → tombol nonaktif.
+- [x] Setelah unggah: tampilkan `submitted_at`, status (tepat waktu/terlambat), dan tombol unduh berkas sendiri.
+- [x] Tangani 400 (format), 403 (bukan peserta), 409 (konflik), 413 (ukuran).
+- [x] Tampilkan skor + feedback setelah dosen menilai (refetch saat halaman difokuskan).
+- [x] Test: upload sukses, unggah ulang, terlambat ditolak, 413, tampilan nilai.
 
 **DoD fase:** mahasiswa dapat mengumpulkan dan melihat status tugas secara riil.
 
@@ -340,7 +340,7 @@ frontend/src/
 |---|---|---|---|---|---|---|
 | 1 — Daftar & Detail Tugas | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 108✅ / build ✅ | Countdown & status keterlambatan berbasis waktu server (header `Date` respons API, G3-02); rute form/roster sementara halaman pending (Fase 2/4) |
 | 2 — Pembuatan & Pengelolaan Tugas | P1 | ⬜ | — | — | — | Paralel dengan Fase 3 |
-| 3 — Pengumpulan Tugas | P1 | ⬜ | — | — | — | Paralel dengan Fase 2 |
+| 3 — Pengumpulan Tugas | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 175✅ / build ✅ | Panel unggah + status/skor mahasiswa dari API; endpoint `submissions.ts` + multipart helper bersama |
 | 4 — Pemeriksaan & Penilaian | P1 | ⬜ | — | — | — | Butuh submission riil/seed |
 | 5 — Hardening & Handoff | P2 | ⬜ | — | — | — | Dicicil |
 
@@ -350,6 +350,7 @@ frontend/src/
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 3 dibuat | `IMPLEMENTATION_PLAN_MVP3_FRONTEND.md` | — | — |
 | 2026-11-30 | 1 | Daftar & Detail Tugas dari API untuk 3 peran: `AssignmentListPage` (kartu tugas, filter status mahasiswa, urut deadline, skeleton/empty/error), `AssignmentDetailPage` (instruksi, bobot, countdown berbasis waktu server via header `Date`, unduh file soal via blob, aturan keterlambatan, status submission + skor/feedback mahasiswa, ringkasan roster + Sunting/Hapus/Lihat Submission dosen), `SubmissionStatusBadge` (5 status Bab 3.3), hapus tugas via `DELETE /assignments/:id` + ConfirmDialog, rute MVP 3 Bab 3.1 + tautan dari `MeetingDetailPage`, rute form/roster sementara pending | `features/tugas/AssignmentListPage.tsx`, `AssignmentDetailPage.tsx`, `AssignmentRoutePending.tsx`, `assignmentMeta.ts`, `components/AssignmentCard.tsx`, `components/DeadlineCountdown.tsx`, `components/SubmissionStatusBadge.tsx`, `hooks/useAssignments.ts`, `services/endpoints/assignments.ts`, `types/tugas.ts`, `routes/index.tsx`, `features/kelas/MeetingDetailPage.tsx` | `npm run typecheck` ✅; `npm run test` 108 passed ✅; `npm run build` ✅ | belum commit |
+| 2026-11-30 | 3 | Pengumpulan Tugas (mahasiswa) dari API: `SubmissionUploadCard` (dropzone drag&drop/klik, nama+ukuran berkas, validasi klien via kebijakan `GET /admin/config` dengan fallback default aman, progress bar + batal via AbortController), aturan satu submission + konfirmasi timpa (ConfirmDialog) saat unggah ulang, panel terkunci bila `allow_late=false` & deadline lewat (waktu server, G3-02) atau sudah dinilai, tampil `submitted_at` zona lokal + status tepat waktu/terlambat + unduh berkas sendiri via `GET /submissions/:id/download` (blob), error 400/403/409/413 dipetakan `describeSubmissionError`, skor+feedback tampil via `['my-submission', id]` dengan `refetchOnWindowFocus`; `services/endpoints/submissions.ts` (GET/POST multipart/download), multipart builder diekstrak ke `services/multipart.ts` (dipakai bersama materi MVP 2), `Submission` type; panel mahasiswa `AssignmentDetailPage` kini satu sumber (kartu) | `features/tugas/components/SubmissionUploadCard.tsx`, `hooks/useSubmission.ts`, `services/endpoints/submissions.ts`, `services/multipart.ts`, `services/endpoints/materials.ts`, `types/tugas.ts`, `assignmentMeta.ts`, `AssignmentDetailPage.tsx`, `tests/integration/submissions.test.tsx`, `tests/unit/assignmentMeta.test.ts`, `tests/integration/assignments.test.tsx` | `npm run typecheck` ✅; `npm run test` 175 passed ✅; `npm run build` ✅ | `924c9ba` |
 
 **Format baris baru:**
 

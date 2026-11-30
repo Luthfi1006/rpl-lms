@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  describeSubmissionError,
   formatCountdown,
   formatFileSize,
   matchesStatusFilter,
@@ -124,5 +125,31 @@ describe('formatFileSize', () => {
   it('input tidak valid → "—"', () => {
     expect(formatFileSize(-1)).toBe('—');
     expect(formatFileSize(Number.NaN)).toBe('—');
+  });
+});
+
+describe('describeSubmissionError (Fase 3 — pemetaan error unggah)', () => {
+  it.each([
+    [400, /berkas ditolak server/i],
+    [413, /berkas terlalu besar/i],
+  ])('status %i memakai prefix khusus', (status, pattern) => {
+    const error = Object.assign(new Error('detail server'), { status });
+    expect(describeSubmissionError(error)).toMatch(pattern as RegExp);
+    expect(describeSubmissionError(error)).toContain('detail server');
+  });
+
+  it('status 0 (jaringan) memakai pesan koneksi', () => {
+    const error = Object.assign(new Error('Network Error'), { status: 0 });
+    expect(describeSubmissionError(error)).toMatch(/koneksi gagal/i);
+  });
+
+  it('403/409 menampilkan pesan server tanpa prefix tambahan', () => {
+    const error = Object.assign(new Error('Anda tidak terdaftar pada kelas ini'), { status: 403 });
+    expect(describeSubmissionError(error)).toBe('Anda tidak terdaftar pada kelas ini');
+  });
+
+  it('error tanpa status memakai pesan error apa adanya', () => {
+    expect(describeSubmissionError(new Error('boom'))).toBe('boom');
+    expect(describeSubmissionError(null)).toMatch(/kesalahan tak terduga/i);
   });
 });
