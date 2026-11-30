@@ -33,6 +33,13 @@ import DosenDashboard from '../features/dashboard/DosenDashboard';
 import AdminDashboard from '../features/dashboard/AdminDashboard';
 import { useAuthStore } from '../stores/authStore';
 
+// MVP 2 — Ruang Kelas 16 Pertemuan, Materi, Presensi Digital
+import ClassListPage from '../features/kelas/ClassListPage';
+import ClassDetailPage from '../features/kelas/ClassDetailPage';
+import MeetingDetailPage from '../features/kelas/MeetingDetailPage';
+import AttendanceRecapPage from '../features/kelas/AttendanceRecapPage';
+import MyAttendancePage from '../features/kelas/MyAttendancePage';
+
 // ---------------------------------------------------------------------------
 // Redirect bookmark lama `?page=...&role=...` → path baru
 // ---------------------------------------------------------------------------
@@ -157,6 +164,14 @@ export function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route path="/dashboard" element={<DashboardRouter />} />
           <Route path="/profile" element={<ProfilePage />} />
+
+          {/* Rute MVP 2 — Ruang Kelas 16 Pertemuan, Materi & Presensi Digital */}
+          <Route path="/classes" element={<ClassListPage />} />
+          <Route path="/classes/:classId" element={<ClassDetailPage />} />
+          <Route path="/classes/:classId/meetings/:meetingId" element={<MeetingDetailPage />} />
+          <Route path="/classes/:classId/attendance" element={<AttendanceRecapPage />} />
+          <Route path="/classes/:classId/attendance-recap" element={<AttendanceRecapPage />} />
+          <Route path="/classes/:classId/my-attendance" element={<MyAttendancePage />} />
 
           {/* Rute admin — guard peran */}
           <Route path="/admin" element={<RequireRole roles={['admin']} />}>

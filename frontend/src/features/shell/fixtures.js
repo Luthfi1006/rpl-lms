@@ -11,7 +11,7 @@ export const navSections = [
     role: 'mahasiswa',
     items: [
       { path: 'dasbor-mahasiswa', label: 'Dashboard', icon: 'grid_view' },
-      { path: 'kelas-saya-mahasiswa', label: 'Kelas Saya', icon: 'menu_book' },
+      { path: '/classes', label: 'Kelas Saya', icon: 'menu_book' },
       { path: 'ruang-kelas', label: 'Ruang Kelas', icon: 'school' },
       { path: 'panduan-belajar', label: 'Panduan Belajar', icon: 'explore' },
     ],
@@ -30,7 +30,7 @@ export const navSections = [
     role: 'dosen',
     items: [
       { path: 'dasbor-dosen', label: 'Dashboard Dosen', icon: 'co_present' },
-      { path: 'kelas-diampu', label: 'Kelas Diampu', icon: 'class' },
+      { path: '/classes', label: 'Kelas Diampu', icon: 'class' },
       { path: 'kelola-kelas', label: 'Kelola Kelas', icon: 'settings_applications' },
       { path: 'daftar-hadir-koreksi', label: 'Daftar Hadir & Koreksi', icon: 'fact_check' },
       { path: 'manajemen-materi', label: 'Manajemen Materi', icon: 'folder_managed' },
