@@ -242,6 +242,9 @@ export function normalizeApiError(error: unknown): HttpApiError {
       message: detail.message || body.message || error.message || 'Terjadi kesalahan tak terduga',
       code: detail.code || body.code || transportCode,
       errors: detail.errors || body.errors,
+      // Detail terstruktur (mis. eligibility gatekeeping ujian) dipertahankan
+      // agar UI dapat menjelaskan alasan penolakan tanpa menghitung ulang.
+      data: body.data,
     });
   }
 

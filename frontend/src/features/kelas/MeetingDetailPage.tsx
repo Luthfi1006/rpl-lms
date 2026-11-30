@@ -265,6 +265,22 @@ export default function MeetingDetailPage() {
                         Buat Kuis
                       </Link>
                     )}
+                    <Link
+                      to={`/classes/${effectiveClassId}/exams`}
+                      className="inline-flex items-center gap-1 text-primary hover:underline"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">school</span>
+                      Daftar Ujian
+                    </Link>
+                    {canManage && meeting.is_exam && (
+                      <Link
+                        to={`/classes/${effectiveClassId}/meetings/${meetingId}/exams/new`}
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                        Buat Ujian
+                      </Link>
+                    )}
                     {meeting.is_exam && meeting.attendance_required_percentage != null && (
                       <span className="inline-flex items-center gap-1">
                         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>

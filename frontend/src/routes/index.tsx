@@ -52,6 +52,12 @@ import QuizDetailPage from '../features/kuis/QuizDetailPage';
 import QuizEditorPage from '../features/kuis/QuizEditorPage';
 import QuizAttemptPage from '../features/kuis/QuizAttemptPage';
 import QuizRosterPage from '../features/kuis/QuizRosterPage';
+import ExamListPage from '../features/ujian/ExamListPage';
+import ExamDetailPage from '../features/ujian/ExamDetailPage';
+import ExamAttemptPage from '../features/ujian/ExamAttemptPage';
+import ExamMonitorPage from '../features/ujian/ExamMonitorPage';
+import ExamEligibilityPage from '../features/ujian/ExamEligibilityPage';
+import ExamEditorPage from '../features/ujian/ExamEditorPage';
 import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
 import { useAuthStore } from '../stores/authStore';
 
@@ -256,6 +262,30 @@ export function AppRoutes() {
             />
           </Route>
           <Route path="/quiz-attempts/:attemptId" element={<QuizAttemptPage />} />
+
+          {/* Rute MVP 5 — Ujian UTS/UAS & Gatekeeping (Fase 3).
+              Daftar/detail/kelayakan untuk semua peran (pembatasan data
+              ditegakkan backend, mahasiswa hanya melihat dirinya). Setup
+              ujian, monitoring & penilaian dibatasi dosen pengampu/Admin.
+              Pengerjaan memakai ulang komponen attempt kuis MVP 4. */}
+          <Route path="/classes/:classId/exams" element={<ExamListPage />} />
+          <Route path="/classes/:classId/eligibility" element={<ExamEligibilityPage />} />
+          <Route path="/classes/:classId/exams/:examId" element={<ExamDetailPage />} />
+          <Route path="/exam-attempts/:attemptId" element={<ExamAttemptPage />} />
+          <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route
+              path="/classes/:classId/exams/:examId/edit"
+              element={<ExamEditorPage mode="edit" />}
+            />
+            <Route
+              path="/classes/:classId/meetings/:meetingId/exams/new"
+              element={<ExamEditorPage mode="create" />}
+            />
+            <Route
+              path="/classes/:classId/exams/:examId/monitor"
+              element={<ExamMonitorPage />}
+            />
+          </Route>
 
           {/* Rute legacy MVP 2–5 (sementara, dihapus saat migrasi) */}
           {LEGACY_PAGES.map(({ key, component }) => (
