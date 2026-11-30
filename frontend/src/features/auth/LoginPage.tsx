@@ -107,15 +107,6 @@ export default function LoginPage() {
       </div>
 
       <div className="w-full max-w-md bg-surface-container-low rounded-2xl shadow-xl border border-outline-variant/20 p-space-xl">
-        <button
-          type="button"
-          onClick={() => navigate('/dashboard')}
-          className="flex items-center gap-1 text-label-sm font-semibold text-on-surface-variant hover:text-primary mb-space-md transition-colors"
-        >
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-          <span>Kembali ke Beranda</span>
-        </button>
-
         <div className="text-center mb-space-xl">
           <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-primary-container flex items-center justify-center">
             <span className="material-symbols-outlined text-3xl text-on-primary-container">school</span>
