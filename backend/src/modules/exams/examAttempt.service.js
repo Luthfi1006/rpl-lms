@@ -768,7 +768,7 @@ export class ExamAttemptService {
     });
 
     const enrolledStudentIds = new Set(enrollments.map((enrollment) => enrollment.student_id));
-    for (const attempt of attempts) {
+    for (const attempt of attemptsUpdated) {
       if (!enrolledStudentIds.has(attempt.student_id)) {
         roster.push(serializeAttemptRow(attempt));
       }
@@ -841,7 +841,7 @@ export class ExamAttemptService {
   static serializeAttemptForStudent(attempt) {
     const now = new Date();
     const isSubmitted = attempt.status !== QUIZ_ATTEMPT_STATUS.IN_PROGRESS;
-        const answersByQuestionId = new Map(
+    const answersByQuestionId = new Map(
       (attempt.answers ?? []).map((answer) => [answer.question_id, answer])
     );
 

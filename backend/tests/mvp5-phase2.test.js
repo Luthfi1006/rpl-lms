@@ -920,4 +920,58 @@ describe('Fase 2 MVP 5: Gatekeeping & Pelaksanaan Ujian', () => {
       pastDeadline.getTime()
     );
   });
+
+  test('Submit ujian pilihan ganda langsung memberi graded_at tanpa membocorkan kunci jawaban', async () => {
+    const testClass = await createTestClass('pg-submit');
+    const utsMeeting = testClass.meetings.find((m) => m.meeting_number === 8);
+    await seedSessions(testClass.meetings, [1, 2, 3, 4, 5], 5);
+
+    const { exam, questions } = await createPublishedExam(utsMeeting.id, 'UTS PG Submit', [
+      {
+        question_text: 'Ibu kota Indonesia?',
+        type: 'MULTIPLE_CHOICE',
+        points: 100,
+        options: [
+          { option_text: 'Jakarta', is_correct: true },
+          { option_text: 'Bandung', is_correct: false },
+        ],
+      },
+    ]);
+
+    const start = await request(`/api/exams/${exam.id}/attempts`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(start.status, 201);
+    const startBody = (await start.json()).data;
+    const attemptId = startBody.attempt.id;
+    assert.equal(startBody.attempt.graded_at, null);
+    assert.equal('answer_key' in startBody.questions[0], false);
+    assert.equal(startBody.questions[0].options[0].is_correct, undefined);
+
+    const correctOption = questions[0].options.find((option) => option.is_correct);
+    const save = await request(`/api/exam-attempts/${attemptId}/answers`, {
+      method: 'PUT',
+      token: studentToken,
+      body: {
+        answers: [{ question_id: questions[0].id, selected_option_id: correctOption.id }],
+      },
+    });
+    assert.equal(save.status, 200);
+
+    const submit = await request(`/api/exam-attempts/${attemptId}/submit`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(submit.status, 200);
+    const submitted = (await submit.json()).data;
+    assert.equal(submitted.attempt.status, 'GRADED');
+    assert.equal(submitted.attempt.score, 100);
+    assert.ok(submitted.attempt.graded_at, 'Submit PG harus langsung mengisi graded_at');
+    assert.equal('answer_key' in submitted.questions[0], false);
+    assert.equal(submitted.questions[0].options[0].is_correct, undefined);
+
+    const row = await prisma.quizAttempt.findUnique({ where: { id: attemptId } });
+    assert.ok(row.graded_at, 'graded_at harus tersimpan di database');
+  });
 });
