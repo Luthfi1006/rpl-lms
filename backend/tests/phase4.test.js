@@ -238,6 +238,21 @@ describe('Fase 4: Master Data Akademik E-Learning Kampus', () => {
     assert.ok(listed.data.some((user) => user.id === testUser.id));
   });
 
+  test('daftar pengguna menyertakan dosen.id dan full_name top-level (kontrak frontend Fase 4)', async () => {
+    assert.ok(lecturer, 'Database tes harus memiliki dosen aktif');
+
+    const list = await request('/api/admin/users?role=dosen&limit=50');
+    assert.equal(list.status, 200);
+    const body = await list.json();
+
+    const row = body.data.find((user) => user.dosen && user.dosen.id === lecturer.id);
+    assert.ok(row, 'Dosen aktif harus muncul pada GET /api/admin/users?role=dosen');
+    // Frontend PembukaanKelas memakai dosen.id sebagai lecturer_id; ClassesService
+    // memvalidasi referensi via prisma.dosen.findUnique({ where: { id: lecturer_id } }).
+    assert.equal(row.dosen.id, lecturer.id);
+    assert.equal(typeof row.full_name, 'string');
+  });
+
   test('penghapusan mata kuliah menonaktifkan tanpa memutus kelas', async () => {
     assert.ok(course);
     assert.ok(classRecord);

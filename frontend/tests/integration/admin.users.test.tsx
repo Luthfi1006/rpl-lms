@@ -1,4 +1,4 @@
-﻿/**
+/**
  * tests/integration/admin.users.test.tsx
  *
  * Integrasi Modul Manajemen Pengguna (Fase 4, FR-044 s/d FR-048).
@@ -201,6 +201,44 @@ describe('Manajemen Pengguna (Fase 4)', () => {
     await user.click(screen.getByRole('button', { name: /Simpan Pengguna/i }));
 
     expect(await screen.findByText('Username sudah digunakan oleh akun lain')).toBeInTheDocument();
+  });
+
+  it('menolak form tidak valid dengan pesan zod per-field tanpa memanggil API (pra-400)', async () => {
+    let called = false;
+    server.use(
+      http.post(`${API}/admin/users`, async () => {
+        called = true;
+        return HttpResponse.json(
+          { success: false, message: 'Data tidak valid' },
+          { status: 400 }
+        );
+      })
+    );
+
+    const user = userEvent.setup();
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <ManajemenPengguna />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    await screen.findByText('Admin Sistem');
+    await user.click(screen.getByRole('button', { name: /Tambah Pengguna/i }));
+
+    await user.type(screen.getByLabelText(/Username/i), 'ab'); // < 3 karakter
+    await user.type(screen.getByLabelText(/Email/i), 'bukan-email');
+    await user.type(screen.getByLabelText(/Kata Sandi Awal/i), 'pendek');
+    await user.type(screen.getByLabelText(/NIM/i), '24679999');
+    await user.type(screen.getByLabelText(/Program Studi/i), 'TI');
+
+    await user.click(screen.getByRole('button', { name: /Simpan Pengguna/i }));
+
+    expect(await screen.findByText('Username minimal 3 karakter')).toBeInTheDocument();
+    expect(screen.getByText('Format email tidak valid')).toBeInTheDocument();
+    expect(screen.getByText('Password minimal 8 karakter')).toBeInTheDocument();
+    expect(called).toBe(false);
   });
 
   it('mengubah status akun ke SUSPENDED dan menampilkan konfirmasi', async () => {

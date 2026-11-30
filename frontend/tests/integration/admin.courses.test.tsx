@@ -1,4 +1,4 @@
-﻿/**
+/**
  * tests/integration/admin.courses.test.tsx
  *
  * Integrasi Modul Master Mata Kuliah (Fase 4, OpenAPI v1.4.1).
@@ -124,6 +124,38 @@ describe('Master Mata Kuliah (Fase 4)', () => {
       expect(capturedPayload.name).toBe('Kecerdasan Buatan');
       expect(capturedPayload.credits).toBe(4);
     });
+  });
+
+  it('menolak form tidak valid (kode kosong) dengan pesan zod tanpa memanggil API (pra-400)', async () => {
+    let called = false;
+    server.use(
+      http.post(`${API}/admin/courses`, async () => {
+        called = true;
+        return HttpResponse.json(
+          { success: false, message: 'Data tidak valid' },
+          { status: 400 }
+        );
+      })
+    );
+
+    const user = userEvent.setup();
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <MasterMataKuliah />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    await screen.findByText('TIF101');
+    await user.click(screen.getByRole('button', { name: /Tambah Mata Kuliah/i }));
+
+    // Submit tanpa mengisi apa pun → validasi zod gagal sebelum request terkirim.
+    await user.click(screen.getByRole('button', { name: /^Tambah Mata Kuliah$/i }));
+
+    expect(await screen.findByText('Kode mata kuliah wajib diisi')).toBeInTheDocument();
+    expect(screen.getByText('Nama mata kuliah minimal 2 karakter')).toBeInTheDocument();
+    expect(called).toBe(false);
   });
 
   it('menangani error 409 jika kode mata kuliah sudah terdaftar', async () => {

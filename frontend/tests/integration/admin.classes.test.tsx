@@ -1,4 +1,4 @@
-﻿/**
+/**
  * tests/integration/admin.classes.test.tsx
  *
  * Integrasi Modul Pembukaan Kelas Admin (Fase 4, OpenAPI v1.4.1).
@@ -138,6 +138,45 @@ describe('Pembukaan Kelas (Fase 4)', () => {
       expect(capturedPayload.academic_year).toBe('2026/2027');
       expect(capturedPayload.semester).toBe('ganjil');
     });
+  });
+
+  it('menolak form tidak valid (nama kosong & kapasitas 0) dengan pesan zod tanpa memanggil API (pra-400)', async () => {
+    let called = false;
+    server.use(
+      http.post(`${API}/admin/classes`, async () => {
+        called = true;
+        return HttpResponse.json(
+          { success: false, message: 'Data tidak valid' },
+          { status: 400 }
+        );
+      })
+    );
+
+    const user = userEvent.setup();
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <PembukaanKelas />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    await screen.findByText('TI-A');
+    await user.click(screen.getByRole('button', { name: /Buka Kelas Baru/i }));
+
+    await user.selectOptions(screen.getByLabelText(/Mata Kuliah/i), 'course-1');
+    await user.selectOptions(screen.getByLabelText(/Dosen Pengampu/i), 'dosen-1');
+
+    const capInput = screen.getByLabelText(/Kapasitas Maksimal/i);
+    await user.clear(capInput);
+    await user.type(capInput, '0');
+
+    // Nama dibiarkan kosong → dua pelanggaran skema sekaligus.
+    await user.click(screen.getByRole('button', { name: /^Buka Kelas$/i }));
+
+    expect(await screen.findByText('Nama kelas wajib diisi')).toBeInTheDocument();
+    expect(screen.getByText('Kapasitas minimal 1')).toBeInTheDocument();
+    expect(called).toBe(false);
   });
 
   it('memperbarui data kelas perkuliahan (PUT /admin/classes/:id)', async () => {

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * pages/KonfigurasiSistem.jsx
  *
  * Halaman-level wrapper untuk Konfigurasi Sistem E-Learning Kampus (Admin).

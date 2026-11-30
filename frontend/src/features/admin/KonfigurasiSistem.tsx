@@ -1,4 +1,4 @@
-﻿/**
+/**
  * features/admin/KonfigurasiSistem.tsx
  *
  * Konfigurasi Sistem Master Data Admin (Fase 4, FR-049 & FR-050, BR-007, BR-008):
@@ -17,6 +17,7 @@ import {
   Alert,
   Skeleton,
 } from '../../components/ui';
+import { systemConfigSchema } from '../../lib/validation';
 import { useToast } from '../hooks/useToast';
 import Toast from '../components/Toast';
 import { HttpApiError } from '../../types/api';
@@ -78,18 +79,22 @@ export default function KonfigurasiSistem({ onNavigate }: KonfigurasiSistemProps
     e.preventDefault();
     setActionError(null);
 
-    if (allowedExtensions.length === 0) {
-      setActionError('Minimal satu ekstensi berkas harus diizinkan.');
+    // Guard non-finite: nilai selain angka valid (mis. NaN dari state yang
+    // diisi programatik) ditolak sebelum skema; input kosong menghasilkan
+    // Number('') = 0 dan ditangkap oleh rentang skema di bawah.
+    if (!Number.isFinite(maxSizeMb) || !Number.isFinite(attendanceThreshold)) {
+      setActionError('Nilai konfigurasi wajib berupa angka yang valid.');
       return;
     }
 
-    if (maxSizeMb < 5 || maxSizeMb > 10) {
-      setActionError('Batas ukuran berkas harus di antara 5 MB dan 10 MB (FR-019).');
-      return;
-    }
+    const parsed = systemConfigSchema.safeParse({
+      allowed_extensions: allowedExtensions,
+      max_size_mb: maxSizeMb,
+      threshold_percentage: attendanceThreshold,
+    });
 
-    if (attendanceThreshold < 0 || attendanceThreshold > 100) {
-      setActionError('Ambang kehadiran harus bernilai 0% s/d 100%.');
+    if (!parsed.success) {
+      setActionError(parsed.error.issues[0]?.message ?? 'Konfigurasi sistem tidak valid.');
       return;
     }
 

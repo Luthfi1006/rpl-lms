@@ -1,4 +1,4 @@
-﻿/**
+/**
  * hooks/queries/useAdmin.ts
  *
  * Hooks TanStack React Query untuk Master Data Admin & Konfigurasi Sistem (Fase 4).

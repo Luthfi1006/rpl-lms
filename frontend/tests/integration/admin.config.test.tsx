@@ -1,4 +1,4 @@
-﻿/**
+/**
  * tests/integration/admin.config.test.tsx
  *
  * Integrasi Modul Konfigurasi Sistem & Kebijakan Berkas (Fase 4, FR-049 & FR-050).
@@ -165,7 +165,39 @@ describe('Konfigurasi Sistem (Fase 4)', () => {
 
     await user.click(screen.getByRole('button', { name: /Simpan Konfigurasi Sistem/i }));
 
-    expect(await screen.findByText(/Batas ukuran berkas harus di antara 5 MB dan 10 MB/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Ukuran berkas maksimal 10 MB/i)).toBeInTheDocument();
+  });
+
+  it('input ukuran dikosongkan ditolak validasi dan tidak mengirim payload', async () => {
+    let called = false;
+    server.use(
+      http.put(`${API}/admin/config`, async () => {
+        called = true;
+        return HttpResponse.json(
+          { success: false, message: 'Data tidak valid' },
+          { status: 400 }
+        );
+      })
+    );
+
+    const user = userEvent.setup();
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <KonfigurasiSistem />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    await screen.findByText(/Ekstensi Dokumen Diizinkan/i);
+
+    const maxSizeInput = screen.getByLabelText(/Ukuran Maksimum Berkas/i);
+    await user.clear(maxSizeInput); // Number('') = 0 → di luar rentang 5-10 MB
+
+    await user.click(screen.getByRole('button', { name: /Simpan Konfigurasi Sistem/i }));
+
+    expect(await screen.findByText(/Ukuran berkas minimal 5 MB/i)).toBeInTheDocument();
+    expect(called).toBe(false);
   });
 
   it('tombol Reset Default mengembalikan nilai standar rekomendasi kampus', async () => {

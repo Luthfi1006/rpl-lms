@@ -1,4 +1,4 @@
-﻿/**
+/**
  * types/admin.ts
  *
  * Tipe data untuk Master Data Admin & Konfigurasi Sistem (Fase 4, OpenAPI v1.4.1).

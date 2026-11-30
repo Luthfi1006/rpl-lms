@@ -1,4 +1,4 @@
-﻿/**
+/**
  * features/admin/MasterMataKuliah.tsx
  *
  * Master Mata Kuliah Admin (Fase 4, OpenAPI v1.4.1):

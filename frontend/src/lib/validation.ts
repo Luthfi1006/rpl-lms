@@ -1,4 +1,4 @@
-﻿/**
+/**
  * lib/validation.ts
  *
  * Skema Zod frontend — mencerminkan aturan validasi backend

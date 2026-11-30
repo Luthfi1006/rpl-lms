@@ -1,4 +1,4 @@
-﻿/**
+/**
  * features/admin/PembukaanKelas.tsx
  *
  * Pembukaan Kelas Master Data Admin (Fase 4, OpenAPI v1.4.1):
@@ -84,6 +84,8 @@ export default function PembukaanKelas({ onNavigate }: PembukaanKelasProps) {
   });
 
   // Dropdown data: Active courses & Active lecturers
+  // Catatan: limit 100 cukup untuk skala MVP; jika kampus berkembang, ganti
+  // dengan dropdown pencarian (search-as-you-type) via endpoint ?search=.
   const { data: coursesData } = useAdminCourses({ limit: 100, is_active: true });
   const { data: lecturersData } = useAdminUsers({ limit: 100, role: 'dosen', status: 'ACTIVE' });
 
@@ -102,6 +104,8 @@ export default function PembukaanKelas({ onNavigate }: PembukaanKelasProps) {
     defaultValues: {
       course_id: '',
       lecturer_id: '',
+      // Default mengikuti tahun akademik berjalan saat Fase 4 dikerjakan;
+      // pengguna dapat mengubahnya di form sebelum menyimpan.
       academic_year: '2026/2027',
       semester: 'ganjil',
       name: '',

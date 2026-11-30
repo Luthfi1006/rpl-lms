@@ -1,4 +1,4 @@
-﻿/**
+/**
  * components/ui/Modal.tsx
  *
  * Dialog modal UI kit terpusat: scrim, Escape untuk menutup, fokus terjebak

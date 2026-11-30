@@ -1,4 +1,4 @@
-﻿import prisma from '../../config/prisma.js';
+import prisma from '../../config/prisma.js';
 import { AppError } from '../../utils/errors.js';
 import { hashPassword, validatePasswordComplexity } from '../../utils/password.js';
 import { AuditLogService } from '../audit-log/audit-log.service.js';

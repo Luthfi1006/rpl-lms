@@ -1,4 +1,4 @@
-﻿/**
+/**
  * tests/mocks/handlers.ts
  *
  * Handler MSW dasar untuk endpoint auth & sesi — bentuk respons mencerminkan

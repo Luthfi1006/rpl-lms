@@ -1,4 +1,4 @@
-﻿openapi: 3.0.3
+openapi: 3.0.3
 info:
   title: E-Learning Kampus Backend API
   version: 1.5.0
@@ -1127,6 +1127,10 @@ components:
                 created_at:
                   type: string
                   format: date-time
+                full_name:
+                  type: string
+                  nullable: true
+                  description: Nama lengkap dari profile pengguna (top-level, dipakai frontend MVP 1 Fase 4).
                 profile:
                   type: object
                   nullable: true
@@ -1136,6 +1140,10 @@ components:
                 dosen:
                   type: object
                   nullable: true
+                  description: >
+                    Untuk role dosen menyertakan `id` berupa ID record Dosen
+                    (bukan User id); dipakai frontend sebagai `lecturer_id`
+                    pada pembukaan kelas.
 
     UpdateUserRequest:
       type: object

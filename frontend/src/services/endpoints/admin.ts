@@ -1,4 +1,4 @@
-﻿/**
+/**
  * services/endpoints/admin.ts
  *
  * Pemanggil endpoint Master Data & Konfigurasi Sistem (Fase 4, OpenAPI v1.4.1).
