@@ -5,6 +5,6 @@
  */
 import RekapKehadiran from '../features/akademik/RekapKehadiran';
 
-export default function RekapKehadiranPage({ onNavigate, onRoleChange }) {
-  return <RekapKehadiran onNavigate={onNavigate} onRoleChange={onRoleChange} />;
+export default function RekapKehadiranPage({ onNavigate, onRoleChange, activeNavPath }) {
+  return <RekapKehadiran onNavigate={onNavigate} onRoleChange={onRoleChange} activeNavPath={activeNavPath} />;
 }

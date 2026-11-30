@@ -45,7 +45,7 @@ export default function ClassDetailPage() {
   const availableMeetings = meetings.isSuccess ? meetingList.length : null;
 
   return (
-    <AppShell activeNavPath={role === 'dosen' ? 'kelas-diampu' : role === 'mahasiswa' ? 'kelas-saya-mahasiswa' : undefined} onNavChange={navigate}>
+    <AppShell activeNavPath={role === 'admin' ? undefined : '/classes'} onNavChange={navigate}>
       <div className="flex flex-col gap-space-lg w-full py-space-md">
         {/* Navigasi kembali */}
         <nav aria-label="Navigasi kelas">

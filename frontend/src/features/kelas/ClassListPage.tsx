@@ -38,12 +38,14 @@ const PAGE_META: Record<Role, { title: string; subtitle: string; navPath?: strin
   mahasiswa: {
     title: 'Kelas Saya',
     subtitle: 'Kelas perkuliahan yang Anda enroll semester ini.',
-    navPath: 'kelas-saya-mahasiswa',
+    // Harus sama dengan path item menu di features/shell/fixtures.js agar
+    // Sidebar menandai menu yang benar sejak klik pertama.
+    navPath: '/classes',
   },
   dosen: {
     title: 'Kelas Diampu',
     subtitle: 'Kelas perkuliahan yang Anda ampu beserta kepesertaannya.',
-    navPath: 'kelas-diampu',
+    navPath: '/classes',
   },
   admin: {
     title: 'Daftar Kelas',

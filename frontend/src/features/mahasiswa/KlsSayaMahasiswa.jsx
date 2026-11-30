@@ -116,7 +116,7 @@ export default function KlsSayaMahasiswa({ onNavigate, onRoleChange }) {
     <AppShell
       activeRole="mahasiswa"
       onRoleChange={onRoleChange}
-      activeNavPath="kelas-saya-mahasiswa"
+      activeNavPath="/classes"
       onNavChange={onNavigate}
     >
       {/* Toast Notification */}

@@ -73,7 +73,7 @@ export default function DaftarHadirKoreksi({ onNavigate, onRoleChange }) {
     <AppShell
       activeRole="dosen"
       onRoleChange={onRoleChange}
-      activeNavPath="kelas-diampu"
+      activeNavPath="daftar-hadir-koreksi"
       onNavChange={onNavigate}
     >
       {/* Toast */}

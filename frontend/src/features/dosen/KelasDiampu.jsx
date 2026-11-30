@@ -276,7 +276,7 @@ export default function KelasDiampu({ onNavigate, onRoleChange }) {
     <AppShell
       activeRole="dosen"
       onRoleChange={onRoleChange}
-      activeNavPath="kelas-diampu"
+      activeNavPath="/classes"
       onNavChange={onNavigate}
     >
       <div className="w-full max-w-7xl mx-auto space-y-space-lg">

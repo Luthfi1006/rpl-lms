@@ -8,7 +8,7 @@ import Toast from '@features/components/Toast';
  * Matriks Rekapitulasi Presensi 16 Pertemuan Terstruktur dan Gatekeeping Kelayakan Ujian (BR-012).
  * Berdasarkan desain rekap_kehadiran.html (MVP 2).
  */
-export default function RekapKehadiran({ onNavigate, onRoleChange, activeRole = 'dosen' }) {
+export default function RekapKehadiran({ onNavigate, onRoleChange, activeRole = 'dosen', activeNavPath }) {
   const [filterType, setFilterType] = useState('all'); // 'all' | 'safe' | 'risk'
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, showToast] = useToast();
@@ -135,7 +135,10 @@ export default function RekapKehadiran({ onNavigate, onRoleChange, activeRole = 
     <AppShell
       activeRole={activeRole}
       onRoleChange={onRoleChange}
-      activeNavPath="rekap-nilai-dan-presensi"
+      // Nilai mengikuti rute aktif: 'rekap-kehadiran' (menu Dosen) atau
+      // 'rekap-nilai-dan-presensi' (menu Akademik mahasiswa). Default untuk
+      // pemakaian lama tanpa prop.
+      activeNavPath={activeNavPath || 'rekap-nilai-dan-presensi'}
       onNavChange={onNavigate}
     >
       {/* Toast */}
