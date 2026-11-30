@@ -58,7 +58,7 @@ export interface AdminMonitoringActivity {
   entity_id: string | null;
   user: {
     username: string;
-    role: 'ADMIN' | 'DOSEN' | 'MAHASISWA';
+    role: 'mahasiswa' | 'dosen' | 'admin';
     full_name: string | null;
   } | null;
   created_at: string;

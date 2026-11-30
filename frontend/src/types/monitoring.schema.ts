@@ -68,7 +68,7 @@ export const adminMonitoringActivitySchema = z.object({
   user: z
     .object({
       username: z.string(),
-      role: z.enum(['ADMIN', 'DOSEN', 'MAHASISWA']),
+      role: z.enum(['mahasiswa', 'dosen', 'admin']),
       full_name: z.string().nullable(),
     })
     .nullable(),

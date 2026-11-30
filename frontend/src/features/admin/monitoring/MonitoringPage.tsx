@@ -65,9 +65,9 @@ const SEMESTER_OPTIONS = [
 ];
 
 const ROLE_LABELS: Record<string, string> = {
-  ADMIN: 'Admin',
-  DOSEN: 'Dosen',
-  MAHASISWA: 'Mahasiswa',
+  admin: 'Admin',
+  dosen: 'Dosen',
+  mahasiswa: 'Mahasiswa',
 };
 
 export default function MonitoringPage(_props: MonitoringPageProps) {
