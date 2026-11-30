@@ -112,6 +112,119 @@ export const mockAdminConfig = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Fase 5: Direct Enrollment & Jejak Audit
+// ---------------------------------------------------------------------------
+
+function makeStudent(
+  suffix: string,
+  nim: string,
+  fullName: string,
+  angkatan: number,
+  prodi = 'S1 Teknik Informatika'
+) {
+  return {
+    id: `mhs-${suffix}`,
+    nim,
+    prodi,
+    angkatan,
+    user: {
+      id: `u-mhs-${suffix}`,
+      username: fullName.toLowerCase().replace(/\s+/g, '.'),
+      email: `${fullName.toLowerCase().replace(/\s+/g, '.')}@kampus.ac.id`,
+      status: 'ACTIVE' as const,
+      profile: { full_name: fullName, avatar_file_id: null },
+    },
+  };
+}
+
+export const mockEnrolledStudents = [
+  makeStudent('001', '24670001', 'Dimas Arya Pratama', 2024),
+  makeStudent('002', '24670002', 'Ahmad Fauzi', 2024),
+];
+
+export const mockAvailableStudents = [
+  makeStudent('031', '24670031', 'Putri Ayu Lestari', 2024),
+  makeStudent('032', '24670032', 'Rizky Pratama', 2024),
+  makeStudent('035', '24670035', 'Anisa Rahmawati', 2023),
+  makeStudent('040', '24670040', 'Dwi Cahyo Nugroho', 2023, 'S1 Sistem Informasi'),
+];
+
+export const mockEnrollments = mockEnrolledStudents.map((student, index) => ({
+  id: `enr-${index + 1}`,
+  class_id: 'cls-1',
+  student_id: student.id,
+  enrolled_by: 'u-admin',
+  enrolled_at: '2026-11-20T08:00:00.000Z',
+  student,
+}));
+
+export const mockAuditLogs = [
+  {
+    id: 'aud-1',
+    user_id: 'u-admin',
+    action: 'ENROLL_STUDENT',
+    entity: 'enrollments',
+    entity_id: 'enr-1',
+    old_values: null,
+    new_values: {
+      student_id: 'mhs-001',
+      class_id: 'cls-1',
+      student_nim: '24670001',
+      student_name: 'Dimas Arya Pratama',
+    },
+    ip_address: '10.15.2.46',
+    user_agent: 'Chrome 132 • Windows 11',
+    created_at: '2026-11-30T08:24:12.000Z',
+    user: {
+      id: 'u-admin',
+      username: 'admin',
+      email: 'admin@kampus.ac.id',
+      status: 'ACTIVE',
+      role: 'admin',
+      profile: { full_name: 'Admin Sistem' },
+    },
+  },
+  {
+    id: 'aud-2',
+    user_id: 'u-admin',
+    action: 'RESET_PASSWORD',
+    entity: 'users',
+    entity_id: 'u-1',
+    old_values: { password: 'hash-lama-rahasia', token: 'jwt-lama' },
+    new_values: {
+      reset_by_admin: true,
+      target_username: 'dimas.arya',
+      password: 'hash-baru-rahasia',
+      refresh_token: 'refresh-token-rahasia',
+    },
+    ip_address: '10.15.2.46',
+    user_agent: 'Chrome 132 • Windows 11',
+    created_at: '2026-11-29T14:10:00.000Z',
+    user: {
+      id: 'u-admin',
+      username: 'admin',
+      email: 'admin@kampus.ac.id',
+      status: 'ACTIVE',
+      role: 'admin',
+      profile: { full_name: 'Admin Sistem' },
+    },
+  },
+  {
+    id: 'aud-3',
+    user_id: null,
+    action: 'UNENROLL_STUDENT',
+    entity: 'enrollments',
+    entity_id: 'enr-9',
+    old_values: { student_nim: '24670099', class_name: 'TI-A' },
+    new_values: null,
+    ip_address: null,
+    user_agent: null,
+    created_at: '2026-11-28T09:00:00.000Z',
+    user: null,
+  },
+];
+
 export const handlers = [
   http.post(`${API}/auth/login`, async () =>
     HttpResponse.json({
@@ -493,6 +606,168 @@ export const handlers = [
       success: true,
       message: 'Konfigurasi sistem berhasil diperbarui',
       data: updated,
+    });
+  }),
+
+  // ---------------------------------------------------------------------------
+  // Fase 5: Direct Enrollment (BR-002)
+  // ---------------------------------------------------------------------------
+
+  http.get(`${API}/admin/classes/:classId/enrollments`, async ({ params, request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const search = (url.searchParams.get('search') || '').toLowerCase();
+
+    const filtered = mockEnrollments.filter((enrollment) => {
+      if (!search) return true;
+      const student = enrollment.student;
+      return (
+        student.nim.includes(search) ||
+        (student.user.profile?.full_name || '').toLowerCase().includes(search) ||
+        student.user.email.toLowerCase().includes(search)
+      );
+    });
+    const start = (page - 1) * limit;
+
+    return HttpResponse.json({
+      success: true,
+      message: 'Daftar mahasiswa terdaftar berhasil diambil',
+      data: filtered.slice(start, start + limit),
+      meta: {
+        class: { id: params.classId, name: 'TI-A', capacity: 40 },
+        page,
+        limit,
+        total: filtered.length,
+        totalPages: Math.ceil(filtered.length / limit),
+      },
+    });
+  }),
+
+  http.get(`${API}/admin/classes/:classId/available-students`, async ({ params, request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const search = (url.searchParams.get('search') || '').toLowerCase();
+
+    const filtered = mockAvailableStudents.filter((student) => {
+      if (!search) return true;
+      return (
+        student.nim.includes(search) ||
+        (student.user.profile?.full_name || '').toLowerCase().includes(search) ||
+        student.user.email.toLowerCase().includes(search) ||
+        (student.prodi || '').toLowerCase().includes(search)
+      );
+    });
+    const start = (page - 1) * limit;
+
+    return HttpResponse.json({
+      success: true,
+      message: 'Daftar mahasiswa tersedia berhasil diambil',
+      data: filtered.slice(start, start + limit),
+      meta: {
+        class: { id: params.classId, name: 'TI-A', capacity: 40 },
+        page,
+        limit,
+        total: filtered.length,
+        totalPages: Math.ceil(filtered.length / limit),
+      },
+    });
+  }),
+
+  http.post(`${API}/admin/enrollments`, async ({ request }) => {
+    const body = (await request.json()) as { class_id: string; student_ids: string[] };
+    const selected = mockAvailableStudents.filter((student) =>
+      body.student_ids.includes(student.id)
+    );
+    const created = selected.map((student, index) => ({
+      id: `enr-new-${index + 1}`,
+      class_id: body.class_id,
+      student_id: student.id,
+      enrolled_by: 'u-admin',
+      enrolled_at: new Date().toISOString(),
+      student,
+    }));
+    return HttpResponse.json(
+      {
+        success: true,
+        message: `Berhasil mendaftarkan ${created.length} mahasiswa ke dalam kelas (BR-002)`,
+        data: created,
+      },
+      { status: 201 }
+    );
+  }),
+
+  http.delete(`${API}/admin/enrollments/:id`, async ({ params }) =>
+    HttpResponse.json({
+      success: true,
+      message: 'Kepesertaan mahasiswa berhasil dicabut dari kelas',
+      data: { id: params.id, student_id: 'mhs-001', class_id: 'cls-1' },
+    })
+  ),
+
+  // ---------------------------------------------------------------------------
+  // Fase 5: Jejak Audit
+  // ---------------------------------------------------------------------------
+
+  http.get(`${API}/admin/audit-logs`, async ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get('page') || 1);
+    const limit = Number(url.searchParams.get('limit') || 20);
+    const action = (url.searchParams.get('action') || '').toUpperCase();
+    const entity = (url.searchParams.get('entity') || '').toLowerCase();
+    const search = (url.searchParams.get('search') || '').toLowerCase();
+    const startDate = url.searchParams.get('startDate');
+    const endDate = url.searchParams.get('endDate');
+
+    const filtered = mockAuditLogs.filter((log) => {
+      if (action && log.action.toUpperCase() !== action) return false;
+      if (entity && !log.entity.toLowerCase().includes(entity)) return false;
+      if (startDate && log.created_at.slice(0, 10) < startDate) return false;
+      if (endDate && log.created_at.slice(0, 10) > endDate) return false;
+      if (search) {
+        const haystack = [
+          log.action,
+          log.entity,
+          log.entity_id || '',
+          log.user?.username || '',
+          log.user?.email || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(search)) return false;
+      }
+      return true;
+    });
+    const start = (page - 1) * limit;
+
+    return HttpResponse.json({
+      success: true,
+      message: 'Daftar rekaman jejak audit sistem berhasil diambil',
+      data: filtered.slice(start, start + limit),
+      meta: {
+        page,
+        limit,
+        total: filtered.length,
+        totalPages: Math.ceil(filtered.length / limit),
+        hasNextPage: page < Math.ceil(filtered.length / limit),
+        hasPrevPage: page > 1,
+      },
+    });
+  }),
+
+  http.get(`${API}/admin/audit-logs/:id`, async ({ params }) => {
+    const found = mockAuditLogs.find((log) => log.id === params.id);
+    if (!found) {
+      return HttpResponse.json(
+        { success: false, message: 'Catatan jejak audit tidak ditemukan' },
+        { status: 404 }
+      );
+    }
+    return HttpResponse.json({
+      success: true,
+      message: 'Detail rekaman jejak audit berdasarkan ID berhasil diambil',
+      data: found,
     });
   }),
 ];
