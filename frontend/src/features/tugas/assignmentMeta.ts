@@ -131,3 +131,27 @@ export function formatFileSize(bytes: number): string {
   const mb = kb / 1024;
   return `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(mb)} MB`;
 }
+
+/**
+ * Petakan error unggah submission (Bab 6 Fase 3) menjadi pesan yang dapat
+ * ditindaklanjuti: 400 format/signature, 403 bukan peserta/deadline,
+ * 409 sudah dinilai, 413 ukuran. Pesan server dipertahankan sebagai detail.
+ */
+export function describeSubmissionError(error: unknown): string {
+  const status = (error as { status?: number } | null)?.status;
+  const serverMessage =
+    error instanceof Error && error.message ? error.message : 'Terjadi kesalahan tak terduga.';
+
+  if (status === 0) {
+    return 'Koneksi gagal. Periksa jaringan Anda dan coba lagi.';
+  }
+
+  switch (status) {
+    case 400:
+      return `Berkas ditolak server (format atau isi tidak valid): ${serverMessage}`;
+    case 413:
+      return `Berkas terlalu besar: ${serverMessage}`;
+    default:
+      return serverMessage;
+  }
+}

@@ -1,15 +1,16 @@
 /**
  * features/tugas/AssignmentDetailPage.tsx
  *
- * Detail Tugas — Fase 1 MVP 3. Data dari `GET /assignments/:id` (Bab 4):
+ * Detail Tugas — Fase 1 & 3 MVP 3. Data dari `GET /assignments/:id` (Bab 4):
  * - Mahasiswa: instruksi lengkap, bobot, deadline + countdown berbasis waktu
  *   server (G3-02), berkas soal (unduh, G3-06), aturan keterlambatan, dan
- *   status submission pribadi + skor/feedback bila sudah dinilai.
+ *   panel Pengumpulan Saya (`SubmissionUploadCard`, Fase 3): unggah/timpa
+ *   jawaban, status, skor & feedback.
  * - Dosen pengampu/Admin: ringkasan roster, tombol Sunting, Hapus
  *   (ConfirmDialog destruktif → DELETE /assignments/:id), dan Lihat Submission.
  *
- * Slot unggah jawaban (Fase 3), form sunting (Fase 2), dan roster (Fase 4)
- * ditambahkan pada fase masing-masing.
+ * Form sunting (Fase 2) dan roster (Fase 4) ditambahkan pada fase
+ * masing-masing.
  */
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -23,6 +24,7 @@ import { downloadAssignmentFile } from '../../services/endpoints/assignments';
 import { useAssignment, useDeleteAssignment } from './hooks/useAssignments';
 import DeadlineCountdown from './components/DeadlineCountdown';
 import SubmissionStatusBadge from './components/SubmissionStatusBadge';
+import SubmissionUploadCard from './components/SubmissionUploadCard';
 import {
   formatFileSize,
   parseApiDate,
@@ -289,58 +291,15 @@ export default function AssignmentDetailPage() {
               )}
             </section>
 
-            {/* ------------------------------------------------- mahasiswa: pengumpulan saya */}
-            {isStudent && (
-              <section
-                aria-label="Pengumpulan saya"
-                className="rounded-2xl border border-outline-variant/30 bg-surface-container p-space-lg"
-              >
-                <h2 className="font-title-md text-title-md text-on-surface font-semibold mb-2">
-                  Pengumpulan Saya
-                </h2>
-                {data.my_submission ? (
-                  <div className="flex flex-col gap-2 font-body-md text-body-md text-on-surface">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <SubmissionStatusBadge status={studentStatus ?? 'submitted'} />
-                      <span className="text-on-surface-variant">
-                        Dikumpulkan: {formatDateTimeWithZone(data.my_submission.submitted_at)}
-                      </span>
-                    </div>
-                    {data.my_submission.is_late && (
-                      <p className="text-warning-ink font-body-sm text-body-sm">
-                        Jawaban dikumpulkan setelah deadline.
-                      </p>
-                    )}
-                    {data.my_submission.score != null && (
-                      <p className="font-label-lg text-label-lg font-semibold text-on-surface">
-                        Skor: {formatNumber(data.my_submission.score)}
-                      </p>
-                    )}
-                    {data.my_submission.feedback && (
-                      <div>
-                        <p className="font-label-md text-label-md text-on-surface-variant mb-1">
-                          Feedback dosen:
-                        </p>
-                        <p className="font-body-md text-body-md text-on-surface whitespace-pre-line rounded-xl bg-surface-container-low p-3">
-                          {data.my_submission.feedback}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2 font-body-md text-body-md text-on-surface-variant">
-                    <p>Anda belum mengumpulkan jawaban untuk tugas ini.</p>
-                    <ul className="list-disc pl-5 space-y-1 font-body-sm text-body-sm">
-                      <li>Satu jawaban per tugas; mengunggah ulang sebelum dinilai akan menimpa berkas sebelumnya.</li>
-                      <li>
-                        {data.allow_late
-                          ? 'Pengumpulan setelah deadline diperbolehkan dan akan ditandai terlambat.'
-                          : 'Pengumpulan setelah deadline ditolak — pastikan terkumpul sebelum waktu deadline.'}
-                      </li>
-                    </ul>
-                  </div>
-                )}
-              </section>
+            {/* ------------------------------------------------- mahasiswa: pengumpulan saya (Fase 3: panel unggah + status) */}
+            {isStudent && data && (
+              <SubmissionUploadCard
+                assignmentId={data.id}
+                classId={classId}
+                dueDate={data.due_date}
+                allowLate={data.allow_late}
+                serverTime={serverTime}
+              />
             )}
 
             {/* ------------------------------------------------- dosen/admin: ringkasan roster */}

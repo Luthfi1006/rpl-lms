@@ -116,7 +116,19 @@ function mockDetail({ id = 'asg-1', role = 'mahasiswa' as Role, status = 200 } =
         );
       }
       return HttpResponse.json({ success: true, message: 'ok', data: payload });
-    })
+    }),
+    // Panel pengumpulan mahasiswa (Fase 3) menarik submission via endpoint terpisah.
+    http.get(`${API}/assignments/${id}/submission`, () =>
+      HttpResponse.json({
+        success: true,
+        message: 'ok',
+        data: role === 'mahasiswa' ? ((payload as { my_submission?: unknown }).my_submission ?? null) : null,
+      })
+    ),
+    // Kebijakan unggahan (fallback default aman untuk non-admin).
+    http.get(`${API}/admin/config`, () =>
+      HttpResponse.json({ success: false, message: 'Hanya Admin' }, { status: 403 })
+    )
   );
 }
 
@@ -293,7 +305,7 @@ describe('AssignmentDetailPage — mahasiswa', () => {
     renderAt('mahasiswa', `${LIST_PATH}/asg-1`);
 
     const section = await screen.findByRole('region', { name: /pengumpulan saya/i });
-    expect(within(section).getByText('Terkumpul')).toBeInTheDocument();
+    expect(await within(section).findByText('Terkumpul')).toBeInTheDocument();
     expect(within(section).getByText(/dikumpulkan:/i)).toBeInTheDocument();
     expect(within(section).queryByText(/skor:/i)).not.toBeInTheDocument();
   });
@@ -303,7 +315,7 @@ describe('AssignmentDetailPage — mahasiswa', () => {
     renderAt('mahasiswa', `${LIST_PATH}/asg-4`);
 
     const section = await screen.findByRole('region', { name: /pengumpulan saya/i });
-    expect(within(section).getByText('Dinilai')).toBeInTheDocument();
+    expect(await within(section).findByText('Dinilai')).toBeInTheDocument();
     expect(within(section).getByText('Skor: 87,5')).toBeInTheDocument();
     expect(
       within(section).getByText(/refactoring sudah rapi, perhatikan penamaan variabel/i)
@@ -315,7 +327,9 @@ describe('AssignmentDetailPage — mahasiswa', () => {
     renderAt('mahasiswa', `${LIST_PATH}/asg-6`);
 
     const section = await screen.findByRole('region', { name: /pengumpulan saya/i });
-    expect(within(section).getByText(/anda belum mengumpulkan jawaban/i)).toBeInTheDocument();
+    expect(
+      await within(section).findByText(/anda belum mengumpulkan jawaban/i)
+    ).toBeInTheDocument();
     expect(within(section).getByText(/satu jawaban per tugas/i)).toBeInTheDocument();
     expect(within(section).getByText(/pengumpulan setelah deadline diperbolehkan/i)).toBeInTheDocument();
   });
