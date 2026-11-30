@@ -32,7 +32,7 @@ Ruang lingkup sistem sengaja dipisahkan dari modul administrasi kampus (SIA, PMB
 | **Tugas & Penilaian** | Penerbitan tugas, validasi berkas submission, penilaian skor 0–100 + feedback | ✅ Backend |
 | **Timeline & Kuis Interaktif** | Timeline terpusat, bank soal PG/esai, attempt berbasis timer, roster lengkap & ekspor CSV | ✅ Backend |
 | **Notifikasi Internal** | Notifikasi tugas, kuis, presensi, nilai rilis, dan pengingat deadline | ✅ Backend |
-| **UTS/UAS & Rekap Nilai** | Gatekeeping kehadiran, rekap nilai akhir, ekspor, monitoring admin | ⬜ Belum (MVP 5) |
+| **UTS/UAS & Rekap Nilai** | Gatekeeping kehadiran, rekap nilai akhir, ekspor, monitoring admin | ✅ Backend |
 
 > **Catatan status frontend:** seluruh halaman sudah tersedia dan dapat dinavigasi, tetapi sebagian besar masih memakai data *fixture*/*mock* lokal. Login saat ini masih berupa *mock login* di sisi klien, dan hanya aksi logout yang memanggil API backend. Integrasi penuh ke endpoint backend adalah pekerjaan lanjutan.
 
@@ -61,8 +61,8 @@ Ruang lingkup sistem sengaja dipisahkan dari modul administrasi kampus (SIA, PMB
 rpl-lms/
 ├── backend/
 │   ├── prisma/
-│   │   ├── schema.prisma          # 24 model + 9 enum (MVP 1–4)
-│   │   ├── migrations/            # 7 artefak migrasi
+│   │   ├── schema.prisma          # 24 model + 10 enum (MVP 1–5)
+│   │   ├── migrations/            # 8 artefak migrasi
 │   │   └── seed.js                # Seeder idempoten
 │   ├── docs/
 │   │   └── openapi.yaml           # Dokumentasi OpenAPI 3.0
@@ -79,10 +79,11 @@ rpl-lms/
 │   │   ├── modules/               # auth, profile, users, courses, classes,
 │   │   │                          # enrollments, meetings, materials, attendance,
 │   │   │                          # assignments, submissions, timeline, quizzes,
-│   │   │                          # notifications, config, dashboard, audit-log
-│   │   └── utils/                 # apiResponse, errors, password, token, storage, ownership
+│   │   │                          # notifications, exams, monitoring, config,
+│   │   │                          # dashboard, audit-log
+│   │   └── utils/                 # apiResponse, errors, password, token, storage, ownership, csv
 │   ├── storage/private/           # Berkas privat: avatars, materials, submissions
-│   └── tests/                     # Suite pengujian backend (MVP 1–4)
+│   └── tests/                     # Suite pengujian backend (MVP 1–5)
 ├── frontend/
 │   ├── src/
 │   │   ├── components/            # AppShell, Sidebar, Header, widget dasbor
@@ -283,6 +284,10 @@ Suite yang tersedia mencakup:
 
 - MVP 1: ownership & upload material, audit entity, autentikasi/RBAC, master data, enrollment, audit trail, dan kontrak OpenAPI.
 - MVP 2: pertemuan, materi, presensi, auto-close sesi, serta rekapitulasi kehadiran.
+- MVP 3: tugas, submission, validasi berkas, penilaian 0–100, dan roster.
+- MVP 4: timeline, kuis interaktif, notifikasi internal, keamanan email/token reset.
+- MVP 5: eligibility & gatekeeping, manajemen UTS/UAS, pelaksanaan ujian, rekap nilai & progres, ekspor, monitoring Admin & ekspor audit.
+- Kontrak: `tests/phase6.test.js` memvalidasi `docs/openapi.yaml` (OpenAPI 1.5.0) terhadap seluruh operasi backend.
 
 ## Akun Bawaan Seeder
 
@@ -417,6 +422,35 @@ Sesi presensi memiliki `tolerance_minutes` (default 15 menit). Sesi yang melewat
 | `POST` | `/api/quiz-attempts/:attemptId/submit` | Kumpulkan percobaan (PG dinilai otomatis) | Mahasiswa (pemilik) |
 | `PUT` | `/api/quiz-attempts/:attemptId/grade` | Nilai soal esai (poin + feedback) | Dosen (pengampu), Admin |
 
+### UTS/UAS, Gatekeeping & Rekap Nilai (MVP 5)
+
+| Method | Endpoint | Deskripsi | Akses |
+| --- | --- | --- | --- |
+| `GET` | `/api/classes/:classId/exams` | Daftar UTS/UAS kelas (+ eligibility ringkas) | Mahasiswa (enrolled), Dosen, Admin |
+| `POST` | `/api/meetings/:meetingId/exams` | Buat ujian pada P-8 (UTS) / P-16 (UAS) | Dosen (pengampu), Admin |
+| `GET` | `/api/exams/:id` | Detail ujian (kunci jawaban tidak dikirim ke mahasiswa) | Mahasiswa, Dosen, Admin |
+| `PUT` | `/api/exams/:id` | Ubah metadata/jendela waktu/durasi ujian | Dosen (pengampu), Admin |
+| `DELETE` | `/api/exams/:id` | Hapus ujian (hanya bila belum ada attempt) | Dosen (pengampu), Admin |
+| `PATCH` | `/api/exams/:id/publish` | Publikasi/nonaktifkan ujian + notifikasi | Dosen (pengampu), Admin |
+| `POST` | `/api/exams/:id/questions` | Tambah butir soal ujian (PG/esai) | Dosen (pengampu), Admin |
+| `PUT` | `/api/exams/:id/questions/:questionId` | Ubah butir soal ujian | Dosen (pengampu), Admin |
+| `DELETE` | `/api/exams/:id/questions/:questionId` | Hapus butir soal ujian | Dosen (pengampu), Admin |
+| `GET` | `/api/classes/:classId/exams/:examId/eligibility` | Eligibility kehadiran untuk ujian | Mahasiswa (own), Dosen, Admin |
+| `POST` | `/api/exams/:id/attempts` | Mulai/lanjutkan attempt; `403` bila tidak eligible | Mahasiswa (enrolled) |
+| `GET` | `/api/exams/:id/attempts` | Roster/monitoring peserta (`NOT_STARTED`) + sisa waktu | Dosen (pengampu), Admin |
+| `GET` | `/api/exams/:id/attempts/export` | Ekspor roster ujian (CSV) | Dosen (pengampu), Admin |
+| `GET` | `/api/exam-attempts/:attemptId` | Detail attempt ujian & jawaban | Mahasiswa (pemilik), Dosen, Admin |
+| `PUT` | `/api/exam-attempts/:attemptId/answers` | Simpan jawaban parsial (autosave) | Mahasiswa (pemilik) |
+| `POST` | `/api/exam-attempts/:attemptId/submit` | Kumpulkan attempt ujian | Mahasiswa (pemilik) |
+| `PUT` | `/api/exam-attempts/:attemptId/grade` | Nilai soal esai ujian | Dosen (pengampu), Admin |
+| `GET` | `/api/classes/:classId/grade-recap` | Rekap komponen nilai + nilai akhir + eligibility | Mahasiswa (own), Dosen, Admin |
+| `GET` | `/api/classes/:classId/grade-recap/export` | Unduh rekap nilai (`csv`; `xlsx` → `400`) | Dosen (pengampu), Admin |
+| `GET` | `/api/classes/:classId/progress` | Progres aktivitas pembelajaran per mahasiswa | Mahasiswa (own), Dosen, Admin |
+| `GET` | `/api/admin/monitoring` | Agregat monitoring lintas kelas + at-risk + feed audit | Admin |
+| `GET` | `/api/admin/audit-logs/export` | Ekspor audit trail (`csv`) dengan filter list | Admin |
+
+> **Catatan gatekeeping:** eligibility dihitung di server dan diperiksa ulang setiap start/lanjutkan attempt. Bila data presensi tidak tersedia, sistem *fail-closed* (tidak eligible). Ambang dibaca dari `attendance.threshold_percentage` pada `system_configs` (default 70).
+
 ### Admin — Pengguna
 
 | Method | Endpoint | Deskripsi |
@@ -488,14 +522,14 @@ Dokumentasi OpenAPI lengkap: [`backend/docs/openapi.yaml`](backend/docs/openapi.
 | `File` | Metadata berkas privat: nama, path, mime, ukuran, pengunggah |
 | `SystemConfig` | Konfigurasi global key-value (validasi file & ambang kehadiran) |
 | `AuditLog` | Jejak audit: action, entity, old/new values, IP address |
-| `Quiz` | Kuis terikat pertemuan; `duration_minutes`, `open_at`, `close_at`, `is_published` |
+| `Quiz` | Kuis/UTS/UAS terikat pertemuan; `assessment_type` (`QUIZ`/`UTS`/`UAS`), `duration_minutes`, `open_at`, `close_at`, `is_published` |
 | `QuizQuestion` | Butir soal PG/esai; `points`, `answer_key`, `order_index` |
 | `QuizOption` | Opsi pilihan ganda; `is_correct` hanya dipakai server |
 | `QuizAttempt` | Percobaan mahasiswa; satu per `(quiz_id, student_id)`, `deadline_at`, `score`, `status` |
 | `QuizAnswer` | Jawaban per soal; `points_awarded` untuk PG otomatis dan esai manual |
 | `Notification` | Notifikasi internal per pengguna; `type`, `dedupe_key`, `is_read`, `link` |
 
-Enum: `UserRole`, `UserStatus`, `Semester`, `ExamType`, `AttendanceStatus`, `PresenceStatus`, `QuizQuestionType`, `QuizAttemptStatus`, `NotificationType`.
+Enum: `UserRole`, `UserStatus`, `Semester`, `ExamType`, `AttendanceStatus`, `PresenceStatus`, `QuizQuestionType`, `QuizAttemptStatus`, `NotificationType`, `AssessmentType`.
 
 ### Migrasi
 
@@ -506,6 +540,9 @@ Enum: `UserRole`, `UserStatus`, `Semester`, `ExamType`, `AttendanceStatus`, `Pre
 5. `20261128133547_add_password_reset_tokens` — token reset kata sandi.
 6. `20261128133909_add_system_configs` — konfigurasi global (validasi file & ambang kehadiran).
 7. `20261128134556_add_elearning_mvp4_quizzes_notifications` — kuis interaktif & notifikasi internal.
+8. `20261129035655_add_elearning_mvp5_exam_assessment_type` — `AssessmentType` (`QUIZ`/`UTS`/`UAS`) pada `Quiz` + `NotificationType.EXAM_PUBLISHED` (aditif, baris lama otomatis `QUIZ`).
+
+> Migrasi MVP 5 bersifat aditif dan tanpa tabel baru: rekap nilai, progres, dan monitoring dihitung dari tabel yang ada. Terapkan ke `rpl_lms` (operasional) dan `rpl_review` (uji) dengan `npx prisma migrate deploy`.
 
 ## Status Implementasi
 
@@ -515,7 +552,7 @@ Enum: `UserRole`, `UserStatus`, `Semester`, `ExamType`, `AttendanceStatus`, `Pre
 - ✅ **MVP 2** — 16 pertemuan terstruktur, distribusi materi terproteksi, sesi presensi, check-in mandiri, koreksi kehadiran, rekap persentase, auto-close sesi.
 - ✅ **MVP 3** — Tugas, validasi berkas submission, penilaian skor 0–100 & feedback, audit perubahan nilai.
 - ✅ **MVP 4** — Central Timeline, kuis interaktif (PG/esai, timer server, roster & CSV), notifikasi internal dengan deep-link, keamanan email/token reset.
-- ⬜ **MVP 5** — UTS/UAS, *gatekeeping* kehadiran ≥70%, rekap nilai akhir, ekspor, dan monitoring audit lanjutan.
+- ✅ **MVP 5** — UTS/UAS di atas mesin kuis, *gatekeeping* kehadiran *fail-closed*, rekap nilai & progres, ekspor CSV, monitoring Admin, dan ekspor audit lanjutan (OpenAPI 1.5.0).
 
 ### Frontend
 
@@ -536,7 +573,7 @@ Enum: `UserRole`, `UserStatus`, `Semester`, `ExamType`, `AttendanceStatus`, `Pre
 | **MVP 2** | Ruang Kelas & Materi, Presensi Digital — ✅ backend selesai; integrasi UI berjalan |
 | **MVP 3** | Tugas, Validasi File, Submission, Penilaian 0–100 — ✅ backend selesai |
 | **MVP 4** | Central Timeline, Kuis, Notifikasi — ✅ backend selesai |
-| **MVP 5** | UTS/UAS, Gatekeeping Presensi ≥70%, Rekap Nilai, Audit Lanjutan — ⬜ berikutnya |
+| **MVP 5** | UTS/UAS, Gatekeeping Presensi ≥70%, Rekap Nilai, Audit Lanjutan — ✅ backend selesai |
 
 ## Dokumen Referensi
 

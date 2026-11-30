@@ -3,7 +3,7 @@
 
 **Team Membangun Negeri — Rekayasa Perangkat Lunak 2026**  
 **Acuan:** [SRS.md](SRS.md) · [PRD.md](PRD.md) · [TEST_PLAN.md](TEST_PLAN.md) · [TEST_CASES.md](TEST_CASES.md) · [QA_TESTING_GUIDE.md](QA_TESTING_GUIDE.md)  
-**Versi:** 1.0 | **Tanggal:** 26 November 2026 | **Status:** Baseline Aktif  
+**Versi:** 1.1 | **Tanggal:** 1 Desember 2026 | **Status:** Baseline Aktif (MVP 1–5 backend selesai)  
 
 ---
 
@@ -43,7 +43,8 @@ Tujuan utama dokumen ini adalah memastikan **tidak ada kebutuhan sistem yang ter
 | **Timeline Pembelajaran** | FR-009 s.d. FR-012, BR-013 | Epic 3: Central Timeline | TC-006, mvp4-phase2 | ✅ Implemented (MVP 4) |
 | **Kuis Interaktif** | FR-025, FR-040, FR-041 | Epic 11: Kuis Pembelajaran | mvp4-phase3..4 | ✅ Implemented (MVP 4) |
 | **Notifikasi Internal** | FR-057 | Epic 12: Notifikasi Pembelajaran | mvp4-phase5 | ✅ Implemented (MVP 4) |
-| **Evaluasi UTS / UAS** | FR-026, FR-027, FR-042, FR-050, FR-056, BR-012 | Epic 11: Gatekeeping UTS/UAS | TC-018 s.d. TC-020 | ⛔ Blocked by Roadmap (MVP 5) |
+| **Evaluasi UTS / UAS** | FR-026, FR-027, FR-042, FR-050, FR-056, BR-012 | Epic 11: Gatekeeping UTS/UAS | TC-018 s.d. TC-020, mvp5-phase0..2 | ✅ Implemented (MVP 5) |
+| **Rekap Nilai, Progres & Monitoring** | FR-028, FR-043, FR-051, FR-055, FR-058 | Epic 9/13: Rekap Nilai & Monitoring | mvp5-phase3..4 | ✅ Implemented (MVP 5) |
 | **Keamanan & Audit Trail** | FR-052, FR-058, NFR-001 s.d. NFR-009, BR-015 | Epic 13: Keamanan & Audit Trail | TC-SECR-01 s.d. 03, TC-AUDT-01, SEC-01 s.d. 13, AUD-01 s.d. 15 | 🟡 Ready to Test |
 
 ---
@@ -77,9 +78,9 @@ Tujuan utama dokumen ini adalah memastikan **tidak ada kebutuhan sistem yang ter
 | **FR-023** | Mahasiswa mengisi presensi hanya apabila sesi presensi telah dibuka dosen | Mahasiswa | MVP 2 | TC-ATTN-01, ATT-03, ATT-04, TC-015, TC-016 | 🟡 Ready to Test |
 | **FR-024** | Mahasiswa memantau status kehadiran dan rekapitulasi presensi kelas | Mahasiswa | MVP 2 | TC-ATTN-02, ATT-08 | 🟡 Ready to Test |
 | **FR-025** | Mahasiswa mengerjakan kuis interaktif sesuai durasi dan jadwal | Mahasiswa | MVP 4 | mvp4-phase3..4 (R-01: skor dari total poin seluruh soal, esai kosong tetap dinilai; R-06: start paralel) | ✅ Implemented (MVP 4) |
-| **FR-026** | Gatekeeping akses UTS Pertemuan 8 dengan syarat kehadiran $\ge 70\%$ | Mahasiswa | MVP 5 | TC-018, TC-019 | ⛔ Blocked (MVP 5) |
-| **FR-027** | Gatekeeping akses UAS Pertemuan 16 dengan syarat kehadiran $\ge 70\%$ | Mahasiswa | MVP 5 | TC-020 | ⛔ Blocked (MVP 5) |
-| **FR-028** | Pemantauan progres pembelajaran (*course completion*) di kelas | Mahasiswa | MVP 5 | - | ⛔ Blocked (MVP 5) |
+| **FR-026** | Gatekeeping akses UTS Pertemuan 8 dengan syarat kehadiran $\ge 70\%$ | Mahasiswa | MVP 5 | TC-018, TC-019, mvp5-phase0..2 (T5-01..T5-04, T5-11..T5-14) | ✅ Implemented (MVP 5) |
+| **FR-027** | Gatekeeping akses UAS Pertemuan 16 dengan syarat kehadiran $\ge 70\%$ | Mahasiswa | MVP 5 | TC-020, mvp5-phase0..2 (T5-11..T5-14) | ✅ Implemented (MVP 5) |
+| **FR-028** | Pemantauan progres pembelajaran (*course completion*) di kelas | Mahasiswa | MVP 5 | mvp5-phase3 (T5-21: `GET /classes/:classId/progress`) | ✅ Implemented (MVP 5) |
 | **FR-029** | Dosen melihat daftar seluruh kelas yang diampunya pada dasbor | Dosen | MVP 1/2 | ENR-09, DASH-02 | 🟡 Ready to Test |
 | **FR-030** | Dosen mengelola isi dan struktur silabus Pertemuan 1 s.d. 16 | Dosen | MVP 2 | TC-CLSS-01, MTG-03, MTG-04 | 🟡 Ready to Test |
 | **FR-031** | Dosen mengunggah materi pembelajaran pada pertemuan yang ditentukan | Dosen | MVP 2 | TC-MATR-01, MAT-01..04, TC-008 | 🟡 Ready to Test |
@@ -93,23 +94,23 @@ Tujuan utama dokumen ini adalah memastikan **tidak ada kebutuhan sistem yang ter
 | **FR-039** | Dosen mengoreksi status kehadiran mahasiswa (Hadir, Sakit, Izin, Alpa) | Dosen | MVP 2 | ATT-06, ATT-07 | 🟡 Ready to Test |
 | **FR-040** | Dosen membuat instrumen kuis, bank soal, dan timer durasi | Dosen | MVP 4 | mvp4-phase3..4 (R-11: esai tanpa opsi; R-12: konflik `order_index` 409) | ✅ Implemented (MVP 4) |
 | **FR-041** | Dosen melihat dan mengunduh rekap hasil kuis mahasiswa | Dosen | MVP 4 | mvp4-phase3..4 (R-10: roster lengkap `NOT_STARTED` + CSV; R-08: `full_name` grader) | ✅ Implemented (MVP 4) |
-| **FR-042** | Dosen mengelola pelaksanaan evaluasi UTS (P-8) dan UAS (P-16) | Dosen | MVP 5 | TC-018..020 | ⛔ Blocked (MVP 5) |
-| **FR-043** | Dosen melihat rekapitulasi nilai akhir perkuliahan kelas | Dosen | MVP 5 | - | ⛔ Blocked (MVP 5) |
+| **FR-042** | Dosen mengelola pelaksanaan evaluasi UTS (P-8) dan UAS (P-16) | Dosen | MVP 5 | TC-018..020, mvp5-phase1..2 (T5-05..T5-10, T5-16) | ✅ Implemented (MVP 5) |
+| **FR-043** | Dosen melihat rekapitulasi nilai akhir perkuliahan kelas | Dosen | MVP 5 | mvp5-phase3 (T5-17..T5-20: `grade-recap` + ekspor CSV) | ✅ Implemented (MVP 5) |
 | **FR-044** | Admin mengelola master akun pengguna (CRUD Mahasiswa, Dosen, Admin) | Admin | MVP 1 | TC-USER-01, USR-01..25 | 🟡 Ready to Test |
 | **FR-045** | Admin mengelola master katalog mata kuliah (kode, nama, SKS) | Admin | MVP 1 | TC-CRSE-01, CRS-01..12 | 🟡 Ready to Test |
 | **FR-046** | Admin membuka kelas perkuliahan dan menetapkan dosen pengampu | Admin | MVP 1/2 | TC-CLSS-01, CLS-01..13 | 🟡 Ready to Test |
 | **FR-047** | Admin mendaftarkan (*enroll*) mahasiswa ke dalam kelas secara langsung | Admin | MVP 1 | TC-ENRL-01, ENR-01, TC-021 | 🟡 Ready to Test |
 | **FR-048** | Admin mencabut (*unenroll*) kepesertaan mahasiswa dari kelas | Admin | MVP 1 | TC-ENRL-01, ENR-04 | 🟡 Ready to Test |
 | **FR-049** | Admin mengonfigurasi batas berkas global (ekstensi & ukuran upload) | Admin | MVP 1 | SEC-07, PROF-08, MAT-02 | 🟡 Ready to Test |
-| **FR-050** | Admin mengonfigurasi ambang kehadiran kelayakan UTS/UAS | Admin | MVP 5 | - | ⛔ Blocked (MVP 5) |
-| **FR-051** | Admin memantau aktivitas pembelajaran seluruh kelas di sistem | Admin | MVP 1/2 | DASH-01, AUD-01..15 | 🟡 Ready to Test |
+| **FR-050** | Admin mengonfigurasi ambang kehadiran kelayakan UTS/UAS | Admin | MVP 5 | mvp5-phase0 (T5-04: ambang dinamis `GET/PUT /api/admin/config`) | ✅ Implemented (MVP 5) |
+| **FR-051** | Admin memantau aktivitas pembelajaran seluruh kelas di sistem | Admin | MVP 1/2 | DASH-01, AUD-01..15, mvp5-phase4 (T5-22/T5-23: `GET /api/admin/monitoring`) | ✅ Implemented (MVP 5) |
 | **FR-052** | Admin meninjau riwayat mutasi kritis melalui Jejak Audit (*Audit Log*) | Admin | MVP 1 | TC-AUDT-01, AUD-01..15 | 🟡 Ready to Test |
 | **FR-053** | Sistem menolak otomatis file dengan format di luar ekstensi yang diizinkan | Sistem | MVP 2/3 | TC-MATR-01, MAT-02, TC-010, mvp3-phase3 | ✅ Implemented |
 | **FR-054** | Sistem menolak otomatis file dengan ukuran melebihi limit konfigurasi | Sistem | MVP 2/3 | TC-MATR-01, MAT-03, TC-011, mvp3-phase3 | ✅ Implemented |
-| **FR-055** | Sistem mengalkulasi persentase kehadiran mahasiswa secara otomatis | Sistem | MVP 2 | TC-ATTN-02, ATT-08..10 | 🟡 Ready to Test |
-| **FR-056** | Penguncian otomatis tombol UTS/UAS bila kehadiran di bawah ambang batas | Sistem | MVP 5 | TC-019, TC-020 | ⛔ Blocked (MVP 5) |
+| **FR-055** | Sistem mengalkulasi persentase kehadiran mahasiswa secara otomatis | Sistem | MVP 2/5 | TC-ATTN-02, ATT-08..10, mvp5-phase0..3 (dipakai gatekeeping & rekap nilai) | ✅ Implemented (MVP 2, ditegakkan MVP 5) |
+| **FR-056** | Penguncian otomatis tombol UTS/UAS bila kehadiran di bawah ambang batas | Sistem | MVP 5 | TC-019, TC-020, mvp5-phase2 (T5-12/T5-13: `403` fail-closed) | ✅ Implemented (MVP 5) |
 | **FR-057** | Notifikasi internal perkuliahan (tugas baru, presensi buka, nilai rilis) | Sistem | MVP 4 | mvp4-phase5 (R-03: scope+throttle pengingat; R-05: dedupe regrade/koreksi; R-07: nama mata kuliah; R-09: deep-link) | ✅ Implemented (MVP 4) |
-| **FR-058** | Pencatatan otomatis ke tabel Audit Log pada setiap mutasi kritis | Sistem | MVP 1 | TC-AUDT-01, AUD-14, TC-024 | 🟡 Ready to Test |
+| **FR-058** | Pencatatan otomatis ke tabel Audit Log pada setiap mutasi kritis | Sistem | MVP 1/5 | TC-AUDT-01, AUD-14, TC-024, mvp5-phase1..4 (audit ujian + `GET /api/admin/audit-logs/export`) | ✅ Implemented (MVP 5) |
 
 ---
 
@@ -128,7 +129,7 @@ Tujuan utama dokumen ini adalah memastikan **tidak ada kebutuhan sistem yang ter
 | **BR-009** | Penyimpanan Terproteksi: berkas di private storage disajikan lewat streaming | Storage private, no static serve | TC-PROF-01, TC-MATR-02, SEC-09 | 🟡 Ready to Test |
 | **BR-010** | Syarat Buka Presensi: mahasiswa hanya bisa check-in saat sesi `OPEN` | Sesi status check | TC-ATTN-01, ATT-03, TC-015 | 🟡 Ready to Test |
 | **BR-011** | Penutupan Presensi: sesi `CLOSED` mengunci check-in mahasiswa | Guard session closed | TC-ATTN-01, ATT-04, TC-017 | 🟡 Ready to Test |
-| **BR-012** | Ambang Kehadiran Ujian: kehadiran $\ge 70\%$ untuk akses UTS/UAS | Gatekeeping validator | TC-018, TC-019, TC-020 | ⛔ Blocked (MVP 5) |
+| **BR-012** | Ambang Kehadiran Ujian: kehadiran $\ge 70\%$ untuk akses UTS/UAS | Gatekeeping validator (`examEligibility.service.js`, `attemptRules.js`) | TC-018, TC-019, TC-020, mvp5-phase0..2 | ✅ Implemented (MVP 5) |
 | **BR-013** | Kronologi Timeline: urutan berbasis waktu server resmi | Query sort by timestamp | TC-006, mvp4-phase2 | ✅ Implemented (MVP 4) |
 | **BR-014** | Profil Mandiri: pengguna bebas kelola data diri, kontak, avatar, password | Modul profile mandiri | TC-PROF-01, PROF-01..15 | 🟡 Ready to Test |
 | **BR-015** | Immutabilitas Audit Trail: log mutasi kritis tidak dapat diubah/dihapus | Read-only audit log table | TC-AUDT-01, AUD-14, TC-024 | 🟡 Ready to Test |
@@ -158,17 +159,20 @@ Tujuan utama dokumen ini adalah memastikan **tidak ada kebutuhan sistem yang ter
 +-------------------------------------------------------------------------------+
 |                            RTM COVERAGE SUMMARY                               |
 | Total Functional Requirements (FR)       : 58 Kebutuhan                       |
-|   - Siap Diuji (MVP 1 & MVP 2 In-Scope)  : 39 Kebutuhan (67.2%) -> 100% Ada TC |
-|   - Blocked by Roadmap (MVP 3, 4, 5)     : 19 Kebutuhan (32.8%) -> Status Aman|
+|   - Implemented (MVP 3, 4, 5)           : 31 Kebutuhan (53.4%) -> Ada suite   |
+|   - Ready to Test (MVP 1 & MVP 2)        : 27 Kebutuhan (46.6%) -> 100% Ada TC|
+|   - Blocked by Roadmap                   :  0 Kebutuhan ( 0.0%) -> Tuntas     |
 |                                                                               |
 | Total Business Rules (BR)                : 15 Aturan                          |
-|   - Siap Diuji (MVP 1 & MVP 2 In-Scope)  : 11 Aturan    (73.3%) -> 100% Ada TC |
-|   - Blocked by Roadmap (MVP 3, 4, 5)     :  4 Aturan    (26.7%) -> Status Aman|
+|   - Implemented (MVP 3, 4, 5)            :  3 Aturan    (20.0%) -> Ada suite  |
+|   - Ready to Test (MVP 1 & MVP 2)        : 12 Aturan    (80.0%) -> 100% Ada TC|
+|   - Blocked by Roadmap                   :  0 Aturan    ( 0.0%) -> Tuntas     |
 |                                                                               |
 | Total Non-Functional Requirements (NFR)  : 10 Persyaratan                     |
 |   - Siap Diuji Seluruhnya                : 10 Persyaratan (100%) -> 100% Ada TC|
 |                                                                               |
-| KESIMPULAN GAP: ZERO UNTESTED IN-SCOPE REQUIREMENTS (0 Celah Uji)             |
+| KESIMPULAN GAP: ZERO BLOCKED REQUIREMENTS (seluruh FR/BR sudah terimplementasi|
+| pada MVP 1-5; status "Ready to Test" menandakan siap dieksekusi QA manual)     |
 +-------------------------------------------------------------------------------+
 ```
 
