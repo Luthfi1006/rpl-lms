@@ -1,4 +1,4 @@
-﻿import prisma from '../../config/prisma.js';
+import prisma from '../../config/prisma.js';
 import { AppError } from '../../utils/errors.js';
 import { hashPassword, validatePasswordComplexity } from '../../utils/password.js';
 import { AuditLogService } from '../audit-log/audit-log.service.js';
@@ -280,7 +280,10 @@ export class UsersService {
             select: { nim: true, prodi: true, angkatan: true },
           },
           dosen: {
-            select: { nidn: true, nip: true, gelar_depan: true, gelar_belakang: true },
+            // `id` wajib disertakan: form Pembukaan Kelas memakai Dosen record
+            // id sebagai `lecturer_id` (ClassesService memvalidasi via
+            // prisma.dosen.findUnique({ where: { id } })), bukan User id.
+            select: { id: true, nidn: true, nip: true, gelar_depan: true, gelar_belakang: true },
           },
         },
       }),
