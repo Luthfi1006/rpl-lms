@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MeetingDetailPage — detail pertemuan (MVP 2 Fase 2/3/4; rute `/classes/:classId/meetings/:meetingId`).
  *
  * Layout 8/4. Kiri: deskripsi & capaian; kartu materi; panel presensi. Kanan: kontrol + ringkasan.

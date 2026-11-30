@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ClassListPage — daftar kelas (MVP 2 Fase 1; rute `/classes`).
  *
  * - Mahasiswa: kelas enrolled ("Kelas Saya"); Dosen: kelas diampu ("Kelas Diampu"); Admin: seluruh kelas.

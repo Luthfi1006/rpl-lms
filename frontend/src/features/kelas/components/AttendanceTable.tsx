@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AttendanceTable — daftar kehadiran pertemuan + koreksi (MVP 2 Fase 4, Layar 8 desain).
  *
  * Kolom: Mahasiswa, NIM, Status, Waktu Check-in, Catatan, Aksi.

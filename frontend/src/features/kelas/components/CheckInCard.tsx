@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CheckInCard — kartu presensi mahasiswa (MVP 2 Fase 4, Layar 7 desain).
  *
  * 3+1 state eksplisit:

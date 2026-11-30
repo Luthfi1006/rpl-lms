@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AttendanceStatusBadge — badge status kehadiran.
  *
  * Wajib ikon + label teks (tidak bergantung warna saja; WCAG 2.1 AA).

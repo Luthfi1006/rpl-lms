@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ProgressRing — cincin progres persentase (kehadiran pribadi / progres kelas).
  */
 

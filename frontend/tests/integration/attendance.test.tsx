@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FASE 4/5 — Presensi Digital + Rekap (MVP 2). Buka/tutup, check-in, koreksi, rekap.
  */
 import { describe, expect, it, beforeEach, vi } from 'vitest';

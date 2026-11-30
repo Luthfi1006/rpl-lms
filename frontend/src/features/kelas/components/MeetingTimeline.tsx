@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MeetingTimeline — siklus 16 pertemuan vertikal (MVP 2 Fase 2).
  * Tandai P8 UTS & P16 UAS; status materi, sesi presensi, publikasi; klik → detail.
  * Pertemuan yang belum dipublikasikan (mahasiswa) ditandai "Belum dibuka" tanpa konten;

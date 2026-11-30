@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MyAttendancePage — status presensi pribadi mahasiswa (MVP 2 Fase 4/5; rute `/classes/:classId/my-attendance`).
  *
  * `GET /api/classes/:classId/attendance-recap`; backend memfilter hanya baris mahasiswa.

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MaterialList — daftar materi per pertemuan (MVP 2 Fase 3).
  *
  * Menampilkan nama berkas, ukuran, tipe, waktu unggah, tombol unduh terproteksi.
@@ -89,7 +89,6 @@ export function MaterialList({ materials, canManage, onDownload, onEdit, onDelet
                 onClick={() => void onDownload(material)}
                 icon={<span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>}
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span>
                 Unduh Berkas
               </Button>
               {canManage && (

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MeetingTypeBadge — penandaan jenis pertemuan (DESIGN_INSTRUCTIONS_MVP2_UIUX).
  * P1–7 Pra-UTS (biru), P8 UTS (oranye), P9–15 Pasca-UTS (biru), P16 UAS (marun).
  */

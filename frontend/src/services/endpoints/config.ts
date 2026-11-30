@@ -37,8 +37,14 @@ export async function getUploadPolicy(): Promise<UploadPolicy> {
       };
     }
     return { ...DEFAULT_UPLOAD_POLICY };
-  } catch {
-    // Non-admin (403) atau kegagalan → default aman; server tetap memvalidasi.
+  } catch (error) {
+    // 403 (non-admin; GET /api/admin/config admin-only) → fallback senyap.
+    // Kegagalan LAIN (jaringan/500/…) → fallback aman + log/telemetry; server tetap memvalidasi final.
+    const status = (error as { status?: number })?.status;
+    if (status !== 403) {
+      // eslint-disable-next-line no-console
+      console.warn('[config] Gagal memuat kebijakan unggahan; memakai default aman.', error);
+    }
     return { ...DEFAULT_UPLOAD_POLICY };
   }
 }

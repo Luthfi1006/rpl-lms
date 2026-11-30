@@ -9,6 +9,7 @@
 
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import AppShell from '../../components/AppShell';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -16,11 +17,12 @@ import { SkeletonTable } from '../../components/ui/Skeleton';
 import { useLegacyNavigate } from '../../routes/legacy';
 import { useAuthStore } from '../../stores/authStore';
 import { useAttendanceRecap } from './hooks/useAttendance';
-import type { PresenceStatus } from '../../types/kelas';
+import { getSystemConfig } from '../../services/endpoints/config';
+import type { PresenceStatus, SystemConfig } from '../../types/kelas';
 
-/** Ambang informasi MVP 2 (keputusan gatekeeping final MVP 5). Default sistem 70%. */
-const THRESHOLD_PERCENTAGE = 70;
-const TOTAL_MEETINGS = 16;
+/** Ambang default; nilai aktual dari `GET /api/admin/config` `attendance.threshold_percentage` (admin-only; fallback 70). */
+const DEFAULT_THRESHOLD_PERCENTAGE = 70;
+const DEFAULT_TOTAL_MEETINGS = 16;
 
 const STATUS_ICON: Record<PresenceStatus, string> = { HADIR: 'check', SAKIT: 'thermometer', IZIN: 'description', ALPA: 'close' };
 const STATUS_BG: Record<PresenceStatus, string> = {
@@ -40,10 +42,21 @@ export default function AttendanceRecapPage() {
 
   const [search, setSearch] = useState('');
   const [fromMeeting, setFromMeeting] = useState(1);
-  const [toMeeting, setToMeeting] = useState(TOTAL_MEETINGS);
+  const [toMeeting, setToMeeting] = useState(DEFAULT_TOTAL_MEETINGS);
 
   const totalSessions = query.data?.total_sessions ?? 0;
-  const totalMeetings = query.data?.total_meetings ?? TOTAL_MEETINGS;
+  const totalMeetings = query.data?.total_meetings ?? DEFAULT_TOTAL_MEETINGS;
+
+  // Ambang informatif dari konfigurasi admin (GET /api/admin/config; admin-only → fallback 70 untuk dosen).
+  const configQuery = useQuery<SystemConfig | null>({
+    queryKey: ['system-config'],
+    queryFn: async () => {
+      try { return await getSystemConfig(); } catch { return null; }
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const thresholdPercentage = configQuery.data?.attendance?.threshold_percentage ?? DEFAULT_THRESHOLD_PERCENTAGE;
 
   const filtered = useMemo(() => {
     const list = query.data?.recap ?? [];
@@ -56,10 +69,10 @@ export default function AttendanceRecapPage() {
     const list = query.data?.recap ?? [];
     const count = list.length || 1;
     const avg = list.reduce((sum, s) => sum + s.percentage, 0) / count;
-    const above = list.filter((s) => s.percentage >= THRESHOLD_PERCENTAGE).length;
-    const below = list.filter((s) => s.percentage < THRESHOLD_PERCENTAGE).length;
+    const above = list.filter((s) => s.percentage >= thresholdPercentage).length;
+    const below = list.filter((s) => s.percentage < thresholdPercentage).length;
     return { avg, above, below };
-  }, [query.data]);
+  }, [query.data, thresholdPercentage]);
 
   // ===== Mahasiswa: kartu rekap pribadi =====
   if (!canManage) {
@@ -82,7 +95,7 @@ export default function AttendanceRecapPage() {
     );
   }
 
-  const meetingsShown = Array.from({ length: TOTAL_MEETINGS }, (_, i) => i + 1).filter((n) => n >= fromMeeting && n <= toMeeting);
+  const meetingsShown = Array.from({ length: totalMeetings }, (_, i) => i + 1).filter((n) => n >= fromMeeting && n <= toMeeting);
 
   return (
     <AppShell activeNavPath="/classes" onNavChange={legacyNavigate}>
@@ -114,8 +127,8 @@ export default function AttendanceRecapPage() {
             {/* KPI */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
               <Kpi label="Rata-rata Kehadiran Kelas" value={`${kpi.avg.toFixed(1)}%`} />
-              <Kpi label={`Mahasiswa ≥ ${THRESHOLD_PERCENTAGE}%`} value={`${kpi.above} / ${filtered.length}`} tone="success" />
-              <Kpi label={`Mahasiswa < ${THRESHOLD_PERCENTAGE}%`} value={`${kpi.below} / ${filtered.length}`} tone="danger" />
+              <Kpi label={`Mahasiswa ≥ ${thresholdPercentage}%`} value={`${kpi.above} / ${filtered.length}`} tone="success" />
+              <Kpi label={`Mahasiswa < ${thresholdPercentage}%`} value={`${kpi.below} / ${filtered.length}`} tone="danger" />
               <Kpi label="Sesi Terlaksana" value={`${totalSessions} / ${totalMeetings}`} />
             </div>
 
@@ -129,7 +142,7 @@ export default function AttendanceRecapPage() {
                 <input type="number" min={1} max={16} value={fromMeeting} onChange={(e) => setFromMeeting(Math.min(16, Math.max(1, Number(e.target.value) || 1)))} className="w-16 h-10 rounded-lg border border-outline-variant bg-surface px-2 text-sm" />
               </label>
               <label className="inline-flex items-center gap-1 text-xs text-on-surface-variant">Sampai P
-                <input type="number" min={1} max={16} value={toMeeting} onChange={(e) => setToMeeting(Math.min(16, Math.max(1, Number(e.target.value) || 16)))} className="w-16 h-10 rounded-lg border border-outline-variant bg-surface px-2 text-sm" />
+                <input type="number" min={1} max={totalMeetings} value={toMeeting} onChange={(e) => setToMeeting(Math.min(totalMeetings, Math.max(1, Number(e.target.value) || totalMeetings)))} className="w-16 h-10 rounded-lg border border-outline-variant bg-surface px-2 text-sm" />
               </label>
             </div>
 
@@ -143,13 +156,20 @@ export default function AttendanceRecapPage() {
                     {meetingsShown.map((n) => (
                       <th key={n} className={`px-1 py-2 text-center min-w-[32px] ${n === 8 ? 'bg-warning-soft' : n === 16 ? 'bg-danger-soft' : ''}`} title={n === 8 ? 'UTS' : n === 16 ? 'UAS' : `Pertemuan ${n}`}>P{n}</th>
                     ))}
-                    <th className="px-2 py-2 text-center sticky right-[88px] z-10 bg-surface-container-low">Hadir</th>
+                    <th className="px-2 py-2 text-center">Hadir</th>
+                    <th className="px-2 py-2 text-center">Sakit</th>
+                    <th className="px-2 py-2 text-center">Izin</th>
+                    <th className="px-2 py-2 text-center">Alpa</th>
                     <th className="px-2 py-2 text-center sticky right-0 z-10 bg-surface-container-low min-w-[88px]">%</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((s) => {
-                    const belowThreshold = s.percentage < THRESHOLD_PERCENTAGE;
+                    const belowThreshold = s.percentage < thresholdPercentage;
+                    // Total per status dihitung dari matrix (termasuk di luar rentang filter ditampilkan penuh).
+                    const sakit = s.matrix.filter((c) => c.status === 'SAKIT').length;
+                    const izin = s.matrix.filter((c) => c.status === 'IZIN').length;
+                    const alpa = s.matrix.filter((c) => c.status === 'ALPA').length;
                     return (
                       <tr key={s.student_id} className="hover:bg-surface-container-low">
                         <td className="sticky left-0 z-10 bg-surface px-2 py-1.5 font-medium text-on-surface truncate max-w-[200px]">{s.full_name ?? '—'}</td>
@@ -169,7 +189,10 @@ export default function AttendanceRecapPage() {
                             </td>
                           );
                         })}
-                        <td className="px-2 py-1.5 text-center font-mono sticky right-[88px] z-10 bg-surface">{s.total_hadir}</td>
+                        <td className="px-2 py-1.5 text-center font-mono">{s.total_hadir}</td>
+                        <td className="px-2 py-1.5 text-center font-mono text-warning-ink">{sakit}</td>
+                        <td className="px-2 py-1.5 text-center font-mono text-info-ink">{izin}</td>
+                        <td className="px-2 py-1.5 text-center font-mono text-danger-ink">{alpa}</td>
                         <td className={`px-2 py-1.5 text-center font-mono font-bold sticky right-0 z-10 bg-surface ${belowThreshold ? 'text-danger-ink' : 'text-success-ink'}`}>{s.percentage.toFixed(0)}%</td>
                       </tr>
                     );
@@ -188,7 +211,7 @@ export default function AttendanceRecapPage() {
             </div>
 
             <p className="mt-3 text-xs rounded-xl bg-info-soft text-info-ink border border-info-border p-3">
-              Ambang kehadiran {THRESHOLD_PERCENTAGE}% hanya informasi di MVP 2; penegakan gatekeeping akses ujian aktif di MVP 5.
+              Ambang kehadiran {thresholdPercentage}% hanya informasi di MVP 2; penegakan gatekeeping akses ujian aktif di MVP 5.
             </p>
           </>
         )}

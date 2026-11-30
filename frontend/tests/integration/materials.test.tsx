@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FASE 3 — Materi Pembelajaran (MVP 2). Upload/edit/hapus/unduh + validasi klien + 413/400.
  */
 import { describe, expect, it, beforeEach, vi } from 'vitest';
@@ -95,6 +95,17 @@ describe('MaterialList', () => {
     rerender(<MemoryRouter><MaterialList materials={[mockMaterial]} canManage onDownload={() => {}} onDelete={onDelete} onEdit={() => {}} /></MemoryRouter>);
     expect(screen.getByLabelText(/edit materi/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/hapus materi/i)).toBeInTheDocument();
+  });
+
+  it('review C — alur hapus materi dengan konfirmasi destruktif', async () => {
+    const onDelete = vi.fn();
+    const user = userEvent.setup();
+    render(<MemoryRouter><MaterialList materials={[mockMaterial]} canManage onDownload={() => {}} onDelete={onDelete} /></MemoryRouter>);
+    await user.click(screen.getByLabelText(/hapus materi/i));
+    expect(await screen.findByText(/hapus materi pembelajaran\?/i)).toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /ya, hapus materi/i }));
+    expect(onDelete).toHaveBeenCalledWith(mockMaterial);
   });
 
   it('unduhan materi memakai endpoint terproteksi blob', async () => {

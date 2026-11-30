@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MaterialUploadDialog — modal unggah materi (MVP 2 Fase 3, Layar 5 desain MVP2).
  *
  * - Drag-and-drop + pilih berkas

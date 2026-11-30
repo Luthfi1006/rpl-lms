@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MaterialEditDialog — edit judul/deskripsi materi (PUT /api/materials/:id).
  * Berkas itu sendiri tidak dapat diganti di endpoint ini (kontrak backend).
  */

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ClassCard — kartu kelas (MVP 2 Fase 1; Layar 1 desain MVP2).
  * Mahasiswa: progres pertemuan; Dosen/Admin: ringkasan operasional.
  * Data murni dari API; tidak ada status kelas yang diarang.

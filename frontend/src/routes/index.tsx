@@ -169,8 +169,11 @@ export function AppRoutes() {
           <Route path="/classes" element={<ClassListPage />} />
           <Route path="/classes/:classId" element={<ClassDetailPage />} />
           <Route path="/classes/:classId/meetings/:meetingId" element={<MeetingDetailPage />} />
-          <Route path="/classes/:classId/attendance" element={<AttendanceRecapPage />} />
-          <Route path="/classes/:classId/attendance-recap" element={<AttendanceRecapPage />} />
+          {/* Rekap kehadiran kelas — dosen/admin (guard peran); mahasiswa pakai /my-attendance */}
+          <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route path="/classes/:classId/attendance" element={<AttendanceRecapPage />} />
+            <Route path="/classes/:classId/attendance-recap" element={<AttendanceRecapPage />} />
+          </Route>
           <Route path="/classes/:classId/my-attendance" element={<MyAttendancePage />} />
 
           {/* Rute admin — guard peran */}

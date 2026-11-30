@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ClassDetailPage — Ruang Kelas (MVP 2 Fase 2; rute `/classes/:classId`).
  *
  * Header kelas (MK, kode, SKS, dosen, tahun/semester, kapasitas, progress).

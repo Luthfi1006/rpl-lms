@@ -1,4 +1,4 @@
-﻿/**
+/**
  * useKelasToast — notifikasi keberhasilan/kegagalan lokal halaman (MVP 2).
  *
  * Tidak menggantikan toast AppShell; menyediakan `role="status"`/`aria-live`

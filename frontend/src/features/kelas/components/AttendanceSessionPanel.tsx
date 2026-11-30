@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AttendanceSessionPanel — kontrol sesi presensi (Dosen/Admin; MVP 2 Fase 4, Layar 3 desain).
  *
  * State machine strict: NOT_OPENED -> OPEN -> CLOSED (+ Buka Ulang).
