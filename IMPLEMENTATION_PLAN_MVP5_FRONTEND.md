@@ -66,10 +66,10 @@ SETELAH FASE : npm run typecheck && npm run test && npm run build → centang [x
 |---|---|---|---|
 | Ambang kehadiran (`attendance.threshold_percentage`, 0–100, default 70) | ✅ Tersedia | `constants/config.js`, `GET/PUT /admin/config` | Fase 1 dapat dikerjakan |
 | Audit log list/detail + filter | ✅ Tersedia | `GET /admin/audit-logs`, `GET /admin/audit-logs/:id` | Fase 2 dapat dikerjakan |
-| Rekap kehadiran per kelas | ✅ Tersedia | `GET /classes/:classId/attendance-recap` | Sebagian Fase 4 dapat dikerjakan |
+| Rekap kehadiran per kelas | ✅ Tersedia | `GET /classes/:classId/attendance-recap` | Fase 4 (komponen presensi juga tersedia via `grade-recap`) |
 | Meeting UTS/UAS (`is_exam`, `exam_type`) | ✅ Data model tersedia | `Meeting.is_exam`, `ExamType` | UI dapat menandai P-8/P-16 |
 | Endpoint ujian (buat/soal/attempt/gatekeeping) | ✅ Tersedia | OpenAPI **v1.5.0** §4265–4835; `backend/tests/mvp5-phase2/3/4.test.js` | Fase 3 dapat dikerjakan |
-| Endpoint rekap nilai & ekspor | ❌ Belum ada | Tidak ada di OpenAPI 1.4.1 | Fase 4 **⏸️** sebagian |
+| Endpoint rekap nilai & ekspor | ✅ Tersedia | OpenAPI **v1.5.0** §4611–4686; `backend/tests/mvp5-phase3.test.js` | Fase 4 dapat dikerjakan |
 | Monitoring aktivitas lintas kelas (FR-051) | ❌ Belum ada | `/dashboard` hanya agregat admin | Fase 5 **⏸️** |
 
 **Aturan:** jangan memakai endpoint yang tidak ada di OpenAPI. Bila backend MVP 5 belum selesai, hentikan fase terkait dan laporkan, bukan membuat data palsu.
@@ -236,14 +236,14 @@ frontend/src/
 | 1 — Ambang Kehadiran | **P1** | MVP 1 Fase 4 (halaman config) | MVP 2–4 | Dapat dikerjakan lebih awal |
 | 2 — Audit Trail | **P1** | MVP 1 Fase 2 (shell) | MVP 2–4 | Tidak menunggu ujian/rekap |
 | 3 — Ujian & Gatekeeping | **P1** | MVP 4 Fase 5 + backend MVP 5 | — | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0) |
-| 4 — Rekap Nilai & Ekspor | **⏸ P1** | Backend rekap nilai | Fase 5 | Bagian kehadiran (P2) dapat mulai setelah MVP 2 Fase 5 |
+| 4 — Rekap Nilai & Ekspor | **P1** | Backend rekap nilai | Fase 5 | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0) |
 | 5 — Monitoring Admin | **⏸ P2** | Backend monitoring | — | Dapat ditunda |
 | 6 — Hardening & Rilis | **P2** | Fase aktif MVP 5 | — | Gerbang akhir program |
 
 **Aturan:**
 - **Fase 1–2 tidak terblokir** dan sengaja diprioritaskan lebih awal agar bisa berjalan paralel dengan MVP 2–4.
-- **Fase 4–5 tetap `⏸️`** sampai endpoint tersedia; jangan membuat mock yang diklaim selesai.
-- **Fase 4 memiliki bagian modular:** kolom kehadiran dapat dibangun sekarang dari `attendance-recap`; kolom nilai menunggu backend.
+- **Fase 5 tetap `⏸️`** sampai endpoint monitoring tersedia; jangan membuat mock yang diklaim selesai.
+- **Fase 4 selesai** setelah endpoint `grade-recap` masuk OpenAPI v1.5.0; nilai akhir & bobot tetap sepenuhnya dari backend.
 - **Fase 6** hanya menutup fase yang benar-benar aktif; jangan menandai rilis bila masih ada fase `⏸️` yang menjadi syarat MVP 5.
 
 ### Fase 1 — Konfigurasi Ambang Kehadiran (✅, dapat dikerjakan sekarang)
@@ -288,15 +288,14 @@ frontend/src/
 
 ---
 
-### Fase 4 — Rekap Nilai & Kehadiran + Ekspor (⏸️ sebagian terblokir)
+### Fase 4 — Rekap Nilai & Kehadiran + Ekspor (✅ selesai 2026-12-01)
 
-- [ ] Integrasikan `GET /classes/:classId/attendance-recap` untuk kolom kehadiran (dapat dikerjakan sekarang).
-- [ ] **Prasyarat rekap nilai:** endpoint `grade-recap` tersedia.
-- [ ] `GradeRecapTable`: NIM, nama, komponen tugas/kuis/presensi/UTS/UAS, nilai akhir, status kelayakan.
-- [ ] Filter tahun/semester/kelas/pencarian; tampilan mahasiswa hanya baris sendiri.
-- [ ] Ekspor `.xlsx`/`.csv` via blob; tampilkan progres & error.
-- [ ] Jangan menghitung nilai akhir di klien; tampilkan `—` bila backend belum mengirim.
-- [ ] Test: render per peran, filter, ekspor, data tidak lengkap.
+- [x] **Prasyarat rekap nilai:** endpoint `grade-recap` tersedia di OpenAPI v1.5.0 + backend teruji (`backend/tests/mvp5-phase3.test.js`). *(Integrasi `GET /classes/:classId/attendance-recap` tidak diperlukan terpisah: rekap nilai sudah memuat komponen presensi & eligibility dari backend.)*
+- [x] `GradeRecapTable`: NIM, nama, komponen tugas/kuis/presensi/UTS/UAS, nilai akhir, status kelayakan.
+- [x] Filter tahun/semester/kelas/pencarian; tampilan mahasiswa hanya baris sendiri. *(Tahun/semester/kelas bersifat tetap per kelas — backend menolak filter yang tidak cocok dengan 400 — sehingga ditampilkan sebagai info, bukan filter bebas; pencarian mahasiswa di klien.)*
+- [x] Ekspor `.xlsx`/`.csv` via blob; tampilkan progres & error. *(CSV aktif; `format=xlsx` memunculkan pesan 400 backend selama `exceljs` belum disetujui — Keputusan 8.)*
+- [x] Jangan menghitung nilai akhir di klien; tampilkan `—` bila backend belum mengirim.
+- [x] Test: render per peran, filter, ekspor, data tidak lengkap. *(+ kontrak Zod `types/nilai.schema.ts`, unit `gradeMeta`, 403+retry, empty state, payload melanggar kontrak fail-closed.)*
 
 **DoD fase:** rekap nilai dan kehadiran tersaji sesuai data backend serta dapat diekspor.
 
@@ -393,7 +392,7 @@ frontend/src/
 | 1 — Ambang Kehadiran | P1 | ✅ | 2026-12-01 | 2026-12-01 | `admin.attendanceThreshold` (7 tes) + `admin.config` (6 tes) hijau | Integrasi API riil `GET/PUT /admin/config` |
 | 2 — Audit Trail | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (493 test) | Terintegrasi `GET /admin/audit-logs[/:id]` + ekspor CSV (FR-058); pesan error body blob diekstrak di `services/http.ts` |
 | 3 — Ujian & Gatekeeping | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (53 file, 536 test) | Terintegrasi `GET /classes/:id/exams`, detail, eligibility, `POST /exams/:id/attempts` (403/400/409), attempt CRUD, roster + penilaian esai, ekspor CSV; kontrak Zod `types/ujian.schema.ts` |
-| 4 — Rekap Nilai & Ekspor | ⏸ P1 | ⏸️ | — | — | — | Kehadiran bisa; nilai menunggu backend |
+| 4 — Rekap Nilai & Ekspor | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (55 file, 558 test) | Terintegrasi `GET /classes/:id/grade-recap` + ekspor CSV/XLSX blob; kontrak Zod `types/nilai.schema.ts`; nilai akhir & bobot sepenuhnya dari backend (`—` bila null) |
 | 5 — Monitoring Admin | ⏸ P2 | ⏸️ | — | — | — | Menunggu endpoint monitoring |
 | 6 — Hardening & Rilis | P2 | ⬜ | — | — | — | — |
 
@@ -405,6 +404,7 @@ frontend/src/
 | 2026-12-01 | 2 | Audit trail terintegrasi: verifikasi ulang integrasi `GET /admin/audit-logs[/:id]` (dikerjakan sejak MVP 1 Fase 5), tambah tombol Ekspor CSV (`GET /admin/audit-logs/export`, FR-058) dengan filter aktif, pesan error body blob diekstrak di `services/http.ts`, MSW handler ekspor, serta test filter tanggal/ekspor sukses/ekspor 400 | `frontend/src/features/admin/JejakAudit.tsx`, `frontend/src/services/endpoints/audit.ts`, `frontend/src/services/http.ts`, `frontend/tests/integration/admin.audit.test.tsx` | `npm run typecheck` ✅ · `npm run test` ✅ (49 file, 493 test) · `npm run build` ✅ | `cc965c7` |
 | 2026-12-01 | 1 — Ambang Kehadiran | `AttendanceThresholdCard` mandiri: nilai efektif dari `GET /admin/config`, validasi 0–100, konfirmasi sebelum/sesudah, `PUT` parsial, pemetaan 400/403, invalidasi cache config | `AttendanceThresholdCard.tsx`, `KonfigurasiSistem.tsx`, `lib/validation.ts`, `tests/integration/admin.attendanceThreshold.test.tsx` | `npm run typecheck` ✓ · `npm run build` ✓ · `vitest admin.attendanceThreshold + admin.config` 13/13 ✓ · suite penuh 491/493 (2 tes skeleton kuis flaky, sudah gagal sebelum perubahan) | 00a4806 (PR #119) |
 | 2026-12-01 | 3 | Ujian UTS/UAS & gatekeeping end-to-end: daftar/detail/eligibility, `EligibilityGate` fail-closed dengan `aria-live`, pengerjaan memakai ulang `AttemptWorkspace` kuis (timer/autosave/submit), monitoring roster + penilaian esai, ekspor CSV, setup ujian dosen (`ExamEditorPage`), penanganan 403/400/409 dari `error.data`; tambah skema Zod `types/ujian.schema.ts` + test kontrak | `frontend/src/features/ujian/`, `frontend/src/services/endpoints/exams.ts`, `frontend/src/types/ujian.ts`, `frontend/src/types/ujian.schema.ts`, `frontend/src/features/kuis/components/AttemptWorkspace.tsx`, `frontend/src/routes/index.tsx`, `frontend/tests/integration/exam*.test.tsx`, `frontend/tests/unit/examMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (53 file, 536 test) · `npm run build` ✅ | `f9b3a80` |
+| 2026-12-01 | 4 | Rekap nilai & kehadiran + ekspor end-to-end: `GradeRecapPage` di `/classes/:classId/grade-recap` (tabel `GradeRecapTable` + kartu nilai pribadi mahasiswa dengan `aria-live` kelayakan), komponen nilai `null` → `—` (tidak dihitung di klien), badge kelayakan UTS/UAS dari backend, pencarian mahasiswa, ekspor CSV/XLSX via blob dengan progres & pesan error backend (xlsx 400 selama `exceljs` belum disetujui), tautan "Rekap Nilai" di navigasi cepat kelas; skema Zod `types/nilai.schema.ts` + test kontrak/unit/integrasi; `fetchFileBlob`/`downloadFile` kini menerima config axios (params filter) | `frontend/src/features/nilai/`, `frontend/src/services/endpoints/gradeRecap.ts`, `frontend/src/services/download.ts`, `frontend/src/types/nilai.ts`, `frontend/src/types/nilai.schema.ts`, `frontend/src/routes/index.tsx`, `frontend/src/features/kelas/ClassDetailPage.tsx`, `frontend/tests/integration/gradeRecap.test.tsx`, `frontend/tests/integration/contracts.test.ts`, `frontend/tests/unit/gradeMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (55 file, 558 test) · `npm run build` ✅ | `c812f3f` |
 
 **Format baris baru:**
 

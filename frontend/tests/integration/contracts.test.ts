@@ -36,6 +36,11 @@ import {
   examSummarySchema,
 } from '@/types/ujian.schema';
 import {
+  gradeRecapItemSchema,
+  gradeRecapResultSchema,
+  gradeRecapSchema,
+} from '@/types/nilai.schema';
+import {
   eligibilityPayload,
   examAttemptPayload,
   examDetailPayload,
@@ -44,6 +49,13 @@ import {
   examRosterPayload,
   examSummaryRow,
 } from '../mocks/examFixtures';
+import {
+  completeStudentRow,
+  gradeRecapEnvelope,
+  gradeRecapPayload,
+  gradeRecapStudentPayload,
+  partialStudentRow,
+} from '../mocks/gradeRecapFixtures';
 import {
   envelope,
   makeAttendanceSession,
@@ -251,6 +263,33 @@ describe('Kontrak ujian UTS/UAS (Fase 3 MVP 5)', () => {
         score: 90,
       }).success
     ).toBe(false);
+  });
+});
+
+describe('Kontrak rekap nilai (Fase 4 MVP 5)', () => {
+  it('payload rekap dosen/Admin memenuhi gradeRecapResultSchema', () => {
+    const payload = gradeRecapEnvelope();
+    expect(gradeRecapResultSchema.safeParse({ recap: payload.data, meta: payload.meta }).success).toBe(true);
+  });
+
+  it('payload rekap mahasiswa (satu baris, BR-003) memenuhi gradeRecapResultSchema', () => {
+    expect(gradeRecapSchema.safeParse(gradeRecapStudentPayload).success).toBe(true);
+  });
+
+  it('komponen null, final_score null, dan eligibility null diterima (data belum tersedia)', () => {
+    expect(gradeRecapItemSchema.safeParse(partialStudentRow).success).toBe(true);
+    expect(gradeRecapItemSchema.safeParse(completeStudentRow).success).toBe(true);
+  });
+
+  it('semester di luar enum ganjil/genap ditolak', () => {
+    expect(
+      gradeRecapSchema.safeParse({ ...gradeRecapPayload, semester: 'antara' }).success
+    ).toBe(false);
+  });
+
+  it('baris tanpa komponen ditolak', () => {
+    const { components: _components, ...withoutComponents } = completeStudentRow;
+    expect(gradeRecapItemSchema.safeParse(withoutComponents).success).toBe(false);
   });
 });
 

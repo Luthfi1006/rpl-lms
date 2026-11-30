@@ -170,6 +170,14 @@ export default function ClassDetailPage() {
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">school</span>
             Ujian UTS/UAS
           </Link>
+          <span className="text-outline" aria-hidden="true">•</span>
+          <Link
+            to={`/classes/${classId}/grade-recap`}
+            className="inline-flex items-center gap-1.5 font-label-md text-label-md text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">grading</span>
+            Rekap Nilai
+          </Link>
         </nav>
 
         {/* Timeline 16 pertemuan */}
