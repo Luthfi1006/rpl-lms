@@ -1617,14 +1617,69 @@ components:
           type: string
           format: date-time
           nullable: true
+        graded_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Waktu percobaan dinyatakan GRADED; null selama masih SUBMITTED/IN_PROGRESS.
         score:
           type: number
           nullable: true
+        student:
+          type: object
+          nullable: true
+          description: Hanya dikirim pada respons dosen pengampu/Admin.
+          properties:
+            id:
+              type: string
+              format: uuid
+            nim:
+              type: string
+            full_name:
+              type: string
         remaining_seconds:
           type: integer
         server_time:
           type: string
           format: date-time
+
+    ExamStudentQuestion:
+      type: object
+      description: |
+        Soal ujian versi mahasiswa. Kunci jawaban (`answer_key`/`is_correct`)
+        tidak pernah disertakan, termasuk setelah submission (§9.3).
+      properties:
+        id:
+          type: string
+          format: uuid
+        question_text:
+          type: string
+        type:
+          type: string
+          enum: [MULTIPLE_CHOICE, ESSAY]
+        points:
+          type: number
+        order_index:
+          type: integer
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              option_text:
+                type: string
+              order_index:
+                type: integer
+
+    ExamGraderQuestion:
+      description: |
+        Soal ujian versi dosen pengampu/Admin, termasuk kunci jawaban untuk
+        penilaian dan monitoring.
+      allOf:
+        - $ref: '#/components/schemas/QuizQuestion'
 
     ExamAttemptResponse:
       allOf:
@@ -1638,13 +1693,23 @@ components:
                   $ref: '#/components/schemas/ExamAttempt'
                 questions:
                   type: array
+                  description: |
+                    Mahasiswa menerima ExamStudentQuestion (tanpa kunci jawaban);
+                    dosen pengampu/Admin menerima ExamGraderQuestion.
                   items:
-                    $ref: '#/components/schemas/QuizQuestion'
+                    oneOf:
+                      - $ref: '#/components/schemas/ExamStudentQuestion'
+                      - $ref: '#/components/schemas/ExamGraderQuestion'
                 answers:
                   type: array
                   items:
                     type: object
                     properties:
+                      id:
+                        type: string
+                        format: uuid
+                        nullable: true
+                        description: Hanya tersedia pada respons dosen/Admin.
                       question_id:
                         type: string
                         format: uuid
@@ -1655,8 +1720,6 @@ components:
                       answer_text:
                         type: string
                         nullable: true
-                      is_correct:
-                        type: boolean
                       points_awarded:
                         type: number
                         nullable: true

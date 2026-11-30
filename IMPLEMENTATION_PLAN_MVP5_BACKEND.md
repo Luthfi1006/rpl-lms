@@ -6,14 +6,20 @@
 
 Dokumen ini adalah rencana eksekusi sisi **Backend** untuk **MVP 5** sesuai [SRS.md](SRS.md) (*FR-026, FR-027, FR-028, FR-042, FR-043, FR-049–FR-052, FR-055, FR-056, FR-058; BR-012; Bab 27*) dan [PRD.md](PRD.md) (*Bab 2, 3, 5, 7*). Dokumen ini melengkapi [IMPLEMENTATION_PLAN_MVP5_FRONTEND.md](IMPLEMENTATION_PLAN_MVP5_FRONTEND.md), yang sebelumnya menandai fase ujian/gatekeeping/rekap sebagai **terblokir backend**.
 
-> **Status dokumen:** **rencana saja — belum ada implementasi.** Seluruh butir pada Bab 5 masih `⬜`. Endpoint yang diusulkan di Bab 3 **belum ada** di `backend/docs/openapi.yaml` (masih **1.4.1**) sampai fase terkait selesai dan kontrak diperbarui.
+> **Status dokumen:** **Fase 0–2 sudah diimplementasikan dan terverifikasi**; Fase 3–5 masih `⬜`. `backend/docs/openapi.yaml` sudah **1.5.0** dan memuat seluruh operasi Fase 0–2.
 
-**Baseline terverifikasi saat dokumen dibuat (2026-11-28):**
+**Baseline awal dokumen (2026-11-28):**
 
 - `npm test` → **327/327 lulus**, 59 suite, 0 gagal, 0 skip.
 - `npx prisma validate` → valid; `prisma migrate status` → *"Database schema is up to date!"* (7 migrasi, tanpa drift).
 - OpenAPI **1.4.1**; `tests/phase6.test.js` hijau.
 - PR #80, #81, #82 sudah merge ke `main`. MVP 4 backend dinyatakan selesai.
+
+**Verifikasi terkini (2026-11-30, setelah PR #99 merge):**
+
+- `npm test` → **350/350 lulus**, 62 suite, 0 gagal, 0 skip.
+- `npx prisma validate` → valid; `prisma migrate status` → 8 migrasi, tanpa drift.
+- OpenAPI **1.5.0**; `tests/phase6.test.js` hijau. Kontrak attempt ujian kini memisahkan `ExamStudentQuestion` (tanpa kunci) dan `ExamGraderQuestion` (dengan kunci).
 
 Dokumen ini **melanjutkan** [IMPLEMENTATION_PLAN_MVP4_BACKEND.md](IMPLEMENTATION_PLAN_MVP4_BACKEND.md) dan mempertahankan seluruh konvensi backend yang berlaku:
 
@@ -664,7 +670,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 |---|---|---|---|---|---|
 | 0 — Skema & Eligibility | ✅ | 2026-11-29 | 2026-11-29 | `npm test` 339/339 lulus (12/12 phase0) | Skema aditif, migrasi tanpa drift, ambang dinamis di seluruh jalur, revisi review PR #87 |
 | 1 — Manajemen Ujian | ✅ | 2026-11-29 | 2026-11-30 | `mvp5-phase1.test.js` 5/5; `npm test` 344/344 lulus | Review PR #90 ditutup: isolasi `assessment_type`, kontrak OpenAPI, guard mutasi/duplikasi, validasi opsi, dan regresi; commit 2f9310c |
-| 2 — Gatekeeping & Pelaksanaan | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase2.test.js` 5/5; `npm test` 349/349 lulus | Endpoint eligibility, start/lanjutkan 403 fail-closed, autosave/submit, auto-submit deadline, grading esai R-01, roster/CSV, audit log exams, OpenAPI 1.5.0; temuan review PR #99 ditutup |
+| 2 — Gatekeeping & Pelaksanaan | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase2.test.js` 6/6; `npm test` 350/350 lulus | Endpoint eligibility, start/lanjutkan 403 fail-closed, autosave/submit, auto-submit deadline, grading esai R-01, roster/CSV, audit log exams, OpenAPI 1.5.0; temuan review PR #99 ditutup + kontrak `graded_at`/kunci jawaban diselaraskan |
 | 3 — Rekap Nilai, Progres & Ekspor | ⬜ | — | — | — | — |
 | 4 — Monitoring Admin & Audit | ⬜ | — | — | — | — |
 | 5 — Regresi, Kontrak & Handoff | ⬜ | — | — | — | — |
@@ -681,6 +687,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | 2026-11-30 | 1 | Menyelaraskan dokumentasi pasca-merge PR #94: urutan §9.1/§9.2, Keputusan 10 memakai `ExamService` mandiri, catatan revert `mvp4-phase2.test.js`, konstanta `EXAM_ASSESSMENT_TYPES` pada eligibility, dan tes isolasi endpoint attempt ujian. | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md`, `examEligibility.service.js`, `mvp5-phase1.test.js` | `mvp5-phase1.test.js` 5/5 lulus; `npm test` 344/344 lulus, 61 suite, 0 gagal | `ea178f3` |
 | 2026-11-30 | 2 | Implementasi Fase 2 (Gatekeeping & Pelaksanaan Ujian): endpoint eligibility, start/continue attempt dengan 403 fail-closed dan payload eligibility, autosave, submit, lazy auto-submit saat deadline terlewat, penilaian esai (R-01), monitoring roster (NOT_STARTED + sisa waktu) + ekspor CSV, isolasi assessment_type, audit log START/SUBMIT/AUTO_SUBMIT/GRADE_EXAM_ATTEMPT, kontrak OpenAPI, dan pengujian integrasi penuh. | `examAttempt.service.js`, `examAttempt.dto.js`, `examAttempt.controller.js`, `examAttempt.routes.js`, `exam.routes.js`, `app.js`, `errors.js`, `apiResponse.js`, `error.middleware.js`, `openapi.yaml`, `openapi.js`, `mvp5-phase2.test.js` | `mvp5-phase2.test.js` 4/4 lulus; `npm test` 348/348 lulus, 62 suite, 0 gagal | `152b06c` |
 | 2026-11-30 | 2 | Menutup temuan review PR #99: `graded_at` pada ujian PG otomatis, larangan total kebocoran `is_correct`/`answer_key` ke mahasiswa, audit lazy auto-submit yang idempoten, finalisasi lazy pada roster/ekspor/penilaian dosen, delegasi aturan inti ke `attemptRules.js`, BOM UTF-8 CSV, serta tes RBAC/parity. | `examAttempt.service.js`, `examAttempt.controller.js`, `examAttempt.dto.js`, `exam.routes.js`, `attemptRules.js`, `quizAttempt.service.js`, `mvp5-phase2.test.js` | `mvp5-phase2.test.js` 5/5 lulus; `npm test` 349/349 lulus, 62 suite, 0 gagal | `290bedf` |
+| 2026-11-30 | 2 | Menutup temuan sisa pasca-merge PR #99: `graded_at` dan `student` pada skema `ExamAttempt`, pemisahan `ExamStudentQuestion` (tanpa kunci) vs `ExamGraderQuestion`, penghapusan `is_correct` dari respons attempt, tes submit PG langsung, perbaikan indentasi serializer, dan finalisasi roster memakai attempt terbaru. | `openapi.yaml`, `examAttempt.service.js`, `mvp5-phase2.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase2.test.js` 6/6 lulus; `npm test` 350/350 lulus, 62 suite, 0 gagal | `4ba9713` |
 
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
@@ -724,6 +731,7 @@ Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesa
 
 - `ExamAttemptService` diimplementasikan sebagai service terdedikasi di atas tabel `Quiz`/`QuizAttempt`/`QuizAnswer` (selaras dengan `ExamService` pada Fase 1) untuk menjaga isolasi penuh `assessment_type in (UTS, UAS)`, menyisipkan gatekeeping fail-closed sebelum membuat/melanjutkan attempt, serta mencatat audit pada `AUDIT_ENTITIES.EXAMS` (`START_EXAM_ATTEMPT`, `SUBMIT_EXAM_ATTEMPT`, `AUTO_SUBMIT_EXAM_ATTEMPT`, `GRADE_EXAM_ATTEMPT`) tanpa mengubah perilaku kuis MVP 4. Aturan penilaian inti (poin pilihan ganda, skor 0-100, status SUBMITTED/GRADED, deadline, dan stempel pengumpulan) tidak diduplikasi: kuis dan ujian sama-sama memakai `attemptRules.js` sebagai satu sumber kebenaran.
 - `AppError`, `apiResponse.error`, dan `errorHandler` diperluas secara aditif dengan field opsional `data` agar respons `403` gatekeeping dapat mengembalikan objek `eligibility` lengkap sesuai kontrak §3.4.
+- Kunci jawaban **tidak pernah** dikirim ke mahasiswa — `answer_key` maupun `is_correct` tetap disaring setelah submit. Kontrak OpenAPI membedakan `ExamStudentQuestion` (tanpa kunci) dan `ExamGraderQuestion` (dengan kunci untuk dosen/Admin), serta mendokumentasikan `graded_at` dan `student` pada `ExamAttempt`. Ujian pilihan ganda yang selesai otomatis langsung berstatus `GRADED` dengan `graded_at` terisi.
 
 1. **Endpoint ujian baru** — `/api/classes/:classId/exams`, `/api/exams/:id`, `/api/exams/:id/publish`, `/api/exams/:id/questions`, `/api/exams/:id/attempts`, `/api/exam-attempts/:attemptId`. Pola meniru kuis MVP 4 sehingga komponentimer/navigator/autosave dapat dipakai ulang.
 2. **Eligibility** — `GET /api/classes/:classId/exams/:examId/eligibility` mengembalikan `eligible`, `attendance_percentage`, `threshold_percentage`, `attended`, `total_sessions`, `sessions_needed`, `shortfall_percentage`, dan `reason`. Frontend **tidak** menghitung sendiri dan wajib fail-closed bila request gagal. *Catatan deviasi/signature:* `getExamEligibility({ user, classId, examId, studentId })` mewajibkan `studentId` untuk Dosen/Admin (`400` bila kosong), sedangkan untuk Mahasiswa target otomatis diambil dari record diri sendiri.
