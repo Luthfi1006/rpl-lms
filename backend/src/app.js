@@ -49,6 +49,7 @@ import {
   classExamRoutes,
   examRoutes,
 } from './modules/exams/exam.routes.js';
+import { examAttemptRoutes } from './modules/exams/examAttempt.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { attachAuditHelper } from './middlewares/audit.middleware.js';
 import { generalLimiter, authLimiter } from './middlewares/rateLimit.middleware.js';
@@ -137,6 +138,8 @@ app.get('/api', (req, res) => {
         notifications: '/api/notifications',
         quizzes: '/api/quizzes',
         quiz_attempts: '/api/quiz-attempts',
+        exams: '/api/exams',
+        exam_attempts: '/api/exam-attempts',
       },
     },
   });
@@ -181,6 +184,7 @@ app.use('/api/quiz-attempts', quizAttemptRoutes);
 app.use('/api/meetings', meetingExamRoutes);
 app.use('/api/classes', classExamRoutes);
 app.use('/api/exams', examRoutes);
+app.use('/api/exam-attempts', examAttemptRoutes);
 
 // 404 Handler untuk rute tak terdefinisi
 app.use((req, res) => {

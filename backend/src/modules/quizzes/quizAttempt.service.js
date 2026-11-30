@@ -8,8 +8,13 @@ import {
   QUIZ_QUESTION_TYPES,
   QUIZ_ATTEMPT_STATUS,
   ASSESSMENT_TYPE,
-  roundQuizScore,
 } from '../../constants/quiz.js';
+import {
+  computeMultipleChoicePoints,
+  computeAttemptOutcome,
+  computeAttemptDeadline,
+  resolveSubmissionTimestamp,
+} from './attemptRules.js';
 
 const quizAttemptInclude = {
   quiz: {
@@ -103,23 +108,10 @@ export class QuizAttemptService {
    * @returns {{awarded: number, total: number}} dalam poin mentah
    */
   static #computeMultipleChoicePoints(attempt) {
-    let awarded = 0;
-    let total = 0;
-
-    for (const question of attempt.quiz.questions) {
-      total += Number(question.points);
-      if (question.type !== QUIZ_QUESTION_TYPES.MULTIPLE_CHOICE) continue;
-
-      const answer = attempt.answers.find((entry) => entry.question_id === question.id);
-      if (!answer?.selected_option_id) continue;
-
-      const selected = question.options.find((option) => option.id === answer.selected_option_id);
-      if (selected?.is_correct) {
-        awarded += Number(question.points);
-      }
-    }
-
-    return { awarded, total };
+    return computeMultipleChoicePoints({
+      questions: attempt.quiz.questions,
+      answers: attempt.answers,
+    });
   }
 
   /**
@@ -132,15 +124,14 @@ export class QuizAttemptService {
    */
   static async #finalizeSubmission(attempt, submittedAt) {
     const { awarded, total } = this.#computeMultipleChoicePoints(attempt);
-    const hasEssay = attempt.quiz.questions.some(
-      (question) => question.type === QUIZ_QUESTION_TYPES.ESSAY
-    );
-
     // Skor dihitung dari himpunan SOAL penuh (R-01): soal yang tidak dijawab
     // tetap terhitung dalam penyebut, sehingga mengosongkan soal tidak
     // menginflasi skor.
-    const score = total > 0 ? roundQuizScore((awarded / total) * 100) : 0;
-    const status = hasEssay ? QUIZ_ATTEMPT_STATUS.SUBMITTED : QUIZ_ATTEMPT_STATUS.GRADED;
+    const { score, status } = computeAttemptOutcome({
+      questions: attempt.quiz.questions,
+      awarded,
+      total,
+    });
 
     return prisma.$transaction(async (tx) => {
       // Nilai setiap jawaban pilihan ganda: poin penuh bila benar, nol bila salah.
@@ -251,9 +242,11 @@ export class QuizAttemptService {
       return { attempt: refreshed, created: false };
     }
 
-    const deadline = new Date(
-      Math.min(now.getTime() + quiz.duration_minutes * 60 * 1000, quiz.close_at.getTime())
-    );
+    const deadline = computeAttemptDeadline({
+      now,
+      durationMinutes: quiz.duration_minutes,
+      closeAt: quiz.close_at,
+    });
 
     let attempt;
     try {
@@ -386,8 +379,10 @@ export class QuizAttemptService {
 
     const now = new Date();
     // Auto-submit setelah deadline memakai deadline_at sebagai stempel waktu.
-    const submittedAt = now <= attempt.deadline_at ? now : attempt.deadline_at;
-    const wasAutoSubmitted = now > attempt.deadline_at;
+    const { submittedAt, isLate: wasAutoSubmitted } = resolveSubmissionTimestamp({
+      now,
+      deadlineAt: attempt.deadline_at,
+    });
 
     attempt = await this.#finalizeSubmission(attempt, submittedAt);
 

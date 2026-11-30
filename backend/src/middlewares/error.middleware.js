@@ -11,6 +11,7 @@ export function errorHandler(err, req, res, next) {
       message: err.message,
       errors: err.errors,
       code: err.code,
+      data: err.data,
     });
   }
 

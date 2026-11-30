@@ -22,6 +22,8 @@ export const BODYLESS_MUTATIONS = new Set([
   'post /attendance/{sessionId}/check-in',
   'post /quizzes/{id}/attempts',
   'post /quiz-attempts/{attemptId}/submit',
+  'post /exams/{id}/attempts',
+  'post /exam-attempts/{attemptId}/submit',
   'patch /notifications/read-all',
   'patch /notifications/{id}/read',
 ]);
@@ -45,6 +47,7 @@ export const BINARY_SUCCESS_RESPONSES = new Map([
   ['get /submissions/{id}/download', 'application/octet-stream'],
   ['get /profile/avatar', 'image/png'],
   ['get /quizzes/{id}/attempts/export', 'text/csv'],
+  ['get /exams/{id}/attempts/export', 'text/csv'],
 ]);
 
 /**
@@ -156,6 +159,14 @@ export const REQUIRED_OPERATIONS = Object.freeze([
   ['/exams/{id}/questions', 'post'],
   ['/exams/{id}/questions/{questionId}', 'put'],
   ['/exams/{id}/questions/{questionId}', 'delete'],
+  ['/classes/{classId}/exams/{examId}/eligibility', 'get'],
+  ['/exams/{id}/attempts', 'get'],
+  ['/exams/{id}/attempts', 'post'],
+  ['/exams/{id}/attempts/export', 'get'],
+  ['/exam-attempts/{attemptId}', 'get'],
+  ['/exam-attempts/{attemptId}/answers', 'put'],
+  ['/exam-attempts/{attemptId}/submit', 'post'],
+  ['/exam-attempts/{attemptId}/grade', 'put'],
   ['/notifications', 'get'],
   ['/notifications/unread-count', 'get'],
   ['/notifications/read-all', 'patch'],
