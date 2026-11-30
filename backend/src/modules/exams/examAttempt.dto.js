@@ -6,9 +6,6 @@ export const examAttemptParamSchema = {
   params: z.object({ attemptId: uuid('ID percobaan ujian') }),
 };
 
-export const examAttemptExamParamSchema = {
-  params: z.object({ id: uuid('ID ujian') }),
-};
 
 export const examEligibilityParamSchema = {
   params: z.object({

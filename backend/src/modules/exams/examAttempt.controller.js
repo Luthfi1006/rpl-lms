@@ -75,7 +75,7 @@ export class ExamAttemptController {
 
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      return res.status(200).send(csv);
+      return res.status(200).send(Buffer.from(csv, 'utf8'));
     } catch (error) {
       return next(error);
     }

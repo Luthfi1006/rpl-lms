@@ -12,6 +12,12 @@ import {
 } from '../../constants/quiz.js';
 import { computeEligibility, ExamEligibilityService } from './examEligibility.service.js';
 import { ConfigService } from '../config/config.service.js';
+import {
+  computeMultipleChoicePoints,
+  computeAttemptOutcome,
+  computeAttemptDeadline,
+  resolveSubmissionTimestamp,
+} from '../quizzes/attemptRules.js';
 
 /**
  * Mesin pengerjaan ujian UTS/UAS (MVP 5 Fase 2).
@@ -76,10 +82,11 @@ function buildLockedMessage(eligibility) {
 }
 
 /**
- * Sanitizer soal untuk mahasiswa. Kunci jawaban hanya dikirim SETELAH
- * submission (FR-041).
+ * Sanitizer soal untuk mahasiswa: kunci jawaban (`answer_key` / `is_correct`)
+ * TIDAK PERNAH dikirim ke mahasiswa, termasuk setelah submission
+ * (§10.6; temuan review PR #99 P1-2).
  */
-function sanitizeQuestion(question, { revealAnswers = false } = {}) {
+function sanitizeQuestion(question) {
   return {
     id: question.id,
     question_text: question.question_text,
@@ -90,9 +97,6 @@ function sanitizeQuestion(question, { revealAnswers = false } = {}) {
       id: option.id,
       option_text: option.option_text,
       order_index: option.order_index,
-      ...(revealAnswers && question.type === QUIZ_QUESTION_TYPES.MULTIPLE_CHOICE
-        ? { is_correct: option.is_correct }
-        : {}),
     })),
   };
 }
@@ -155,24 +159,12 @@ export class ExamAttemptService {
   }
 
   static #computeMultipleChoicePoints(attempt) {
-    let awarded = 0;
-    let total = 0;
-
-    for (const question of attempt.quiz.questions) {
-      total += Number(question.points);
-      if (question.type !== QUIZ_QUESTION_TYPES.MULTIPLE_CHOICE) continue;
-
-      const answer = attempt.answers.find((entry) => entry.question_id === question.id);
-      if (!answer?.selected_option_id) continue;
-
-      const selected = question.options.find((option) => option.id === answer.selected_option_id);
-      if (selected?.is_correct) {
-        awarded += Number(question.points);
-      }
-    }
-
-    return { awarded, total };
+    return computeMultipleChoicePoints({
+      questions: attempt.quiz.questions,
+      answers: attempt.answers,
+    });
   }
+
   /**
    * Kumpulkan percobaan ujian: nilai otomatis pilihan ganda, tetapkan status,
    * dan kunci dari pengerjaan lanjutan. Skor dihitung dari himpunan SOAL penuh
@@ -180,14 +172,31 @@ export class ExamAttemptService {
    */
   static async #finalizeSubmission(attempt, submittedAt) {
     const { awarded, total } = this.#computeMultipleChoicePoints(attempt);
-    const hasEssay = attempt.quiz.questions.some(
-      (question) => question.type === QUIZ_QUESTION_TYPES.ESSAY
-    );
-
-    const score = total > 0 ? roundQuizScore((awarded / total) * 100) : 0;
-    const status = hasEssay ? QUIZ_ATTEMPT_STATUS.SUBMITTED : QUIZ_ATTEMPT_STATUS.GRADED;
+    const { score, status } = computeAttemptOutcome({
+      questions: attempt.quiz.questions,
+      awarded,
+      total,
+    });
 
     return prisma.$transaction(async (tx) => {
+      const transition = await tx.quizAttempt.updateMany({
+        where: { id: attempt.id, status: QUIZ_ATTEMPT_STATUS.IN_PROGRESS },
+        data: {
+          status,
+          submitted_at: submittedAt,
+          score,
+          ...(status === QUIZ_ATTEMPT_STATUS.GRADED ? { graded_at: submittedAt } : {}),
+        },
+      });
+
+      if (transition.count === 0) {
+        const latest = await tx.quizAttempt.findUnique({
+          where: { id: attempt.id },
+          include: examAttemptInclude,
+        });
+        return { attempt: latest, transitioned: false };
+      }
+
       for (const question of attempt.quiz.questions) {
         const answer = attempt.answers.find((entry) => entry.question_id === question.id);
         if (!answer) {
@@ -222,25 +231,49 @@ export class ExamAttemptService {
         }
       }
 
-      return tx.quizAttempt.update({
+      const finalized = await tx.quizAttempt.findUnique({
         where: { id: attempt.id },
-        data: {
-          status,
-          submitted_at: submittedAt,
-          score,
-        },
         include: examAttemptInclude,
       });
+      return { attempt: finalized, transitioned: true };
     });
   }
 
-  /** Auto-submit lazy: hanya berjalan saat percobaan diakses setelah deadline. */
-  static async #autoSubmitIfExpired(attempt) {
+  /**
+   * Auto-submit lazy: bila percobaan masih berjalan tetapi deadline_at sudah
+   * lewat, finalisasi dengan submitted_at = deadline_at dan catat audit
+   * AUTO_SUBMIT_EXAM_ATTEMPT tepat sekali (idempoten, temuan review P1-3).
+   * Dipanggil dari jalur mahasiswa maupun dosen (roster/penilaian, P1-4).
+   */
+  static async #autoSubmitIfExpired(attempt, { ipAddress = null, userAgent = null } = {}) {
     const now = new Date();
     if (attempt.status !== QUIZ_ATTEMPT_STATUS.IN_PROGRESS) return attempt;
     if (now <= attempt.deadline_at) return attempt;
 
-    return this.#finalizeSubmission(attempt, attempt.deadline_at);
+    const { attempt: finalized, transitioned } = await this.#finalizeSubmission(
+      attempt,
+      attempt.deadline_at
+    );
+
+    if (transitioned) {
+      await AuditLogService.record({
+        userId: attempt.student.user.id,
+        action: EXAM_AUDIT_ACTIONS.AUTO_SUBMIT_EXAM_ATTEMPT,
+        entity: AUDIT_ENTITIES.EXAMS,
+        entityId: attempt.quiz_id,
+        newValues: {
+          attempt_id: attempt.id,
+          submitted_at: attempt.deadline_at.toISOString(),
+          score: finalized.score != null ? Number(finalized.score) : null,
+          status: finalized.status,
+          trigger: 'lazy_deadline',
+        },
+        ipAddress,
+        userAgent,
+      });
+    }
+
+    return finalized;
   }
 
   /**
@@ -292,7 +325,7 @@ export class ExamAttemptService {
 
       // Auto-submit lazy lebih dulu: attempt yang sudah lewat deadline tidak
       // "dilanjutkan", sehingga jawabannya 409 (bukan 403 gatekeeping).
-      const refreshed = await this.#autoSubmitIfExpired(currentAttempt);
+      const refreshed = await this.#autoSubmitIfExpired(currentAttempt, { ipAddress, userAgent });
       if (refreshed.status !== QUIZ_ATTEMPT_STATUS.IN_PROGRESS) {
         throw new AppError('Ujian telah diselesaikan dan tidak dapat dikerjakan ulang', 409);
       }
@@ -306,9 +339,11 @@ export class ExamAttemptService {
     // Gatekeeping fail-closed sebelum attempt baru dibuat.
     await this.#assertEligibleForExam({ exam, studentId: enrollment.student_id });
 
-    const deadline = new Date(
-      Math.min(now.getTime() + exam.duration_minutes * 60 * 1000, exam.close_at.getTime())
-    );
+    const deadline = computeAttemptDeadline({
+      now,
+      durationMinutes: exam.duration_minutes,
+      closeAt: exam.close_at,
+    });
 
     let attempt;
     try {
@@ -337,7 +372,7 @@ export class ExamAttemptService {
       if (rival.status !== QUIZ_ATTEMPT_STATUS.IN_PROGRESS) {
         throw new AppError('Ujian telah diselesaikan dan tidak dapat dikerjakan ulang', 409);
       }
-      const refreshed = await this.#autoSubmitIfExpired(rival);
+      const refreshed = await this.#autoSubmitIfExpired(rival, { ipAddress, userAgent });
       if (refreshed.status !== QUIZ_ATTEMPT_STATUS.IN_PROGRESS) {
         throw new AppError('Ujian telah diselesaikan dan tidak dapat dikerjakan ulang', 409);
       }
@@ -380,6 +415,7 @@ export class ExamAttemptService {
     }
 
     ensureCanManageClass(attempt.quiz.meeting.class, user);
+    attempt = await this.#autoSubmitIfExpired(attempt);
     return this.serializeAttemptForGrader(attempt);
   }
 
@@ -455,10 +491,15 @@ export class ExamAttemptService {
     }
 
     const now = new Date();
-    const submittedAt = now <= attempt.deadline_at ? now : attempt.deadline_at;
-    const wasAutoSubmitted = now > attempt.deadline_at;
+    const { submittedAt, isLate: wasAutoSubmitted } = resolveSubmissionTimestamp({
+      now,
+      deadlineAt: attempt.deadline_at,
+    });
 
-    const finalized = await this.#finalizeSubmission(attempt, submittedAt);
+    const { attempt: finalized, transitioned } = await this.#finalizeSubmission(attempt, submittedAt);
+    if (!transitioned) {
+      throw new AppError('Ujian telah diselesaikan dan tidak dapat dikumpulkan ulang', 409);
+    }
 
     await AuditLogService.record({
       userId: user.id,
@@ -486,17 +527,9 @@ export class ExamAttemptService {
    * soal kosong tetap masuk penyebut; esai kosong dinilai 0 secara eksplisit.
    */
   static async gradeAttempt({ attemptId, payload, user, ipAddress, userAgent }) {
-    const attempt = await prisma.quizAttempt.findUnique({
+    let attempt = await prisma.quizAttempt.findUnique({
       where: { id: attemptId },
-      include: {
-        quiz: {
-          include: {
-            meeting: { include: { class: { include: { lecturer: true } } } },
-            questions: true,
-          },
-        },
-        answers: true,
-      },
+      include: examAttemptInclude,
     });
     if (!attempt || !EXAM_ASSESSMENT_TYPES.includes(attempt.quiz.assessment_type)) {
       throw new AppError('Percobaan ujian tidak ditemukan', 404);
@@ -504,6 +537,7 @@ export class ExamAttemptService {
 
     ensureCanManageClass(attempt.quiz.meeting.class, user);
 
+    attempt = await this.#autoSubmitIfExpired(attempt, { ipAddress, userAgent });
     if (attempt.status === QUIZ_ATTEMPT_STATUS.IN_PROGRESS) {
       throw new AppError('Percobaan ujian masih berlangsung dan belum dapat dinilai', 400);
     }
@@ -620,18 +654,7 @@ export class ExamAttemptService {
       prisma.quizAttempt.findMany({
         where: { quiz_id: examId },
         orderBy: { started_at: 'asc' },
-        include: {
-          student: {
-            include: {
-              user: {
-                select: {
-                  username: true,
-                  profile: { select: { full_name: true } },
-                },
-              },
-            },
-          },
-        },
+        include: examAttemptInclude,
       }),
       prisma.enrollment.findMany({
         where: { class_id: exam.meeting.class_id },
@@ -684,7 +707,6 @@ export class ExamAttemptService {
     const totalSessions = sessions.length;
     const now = new Date();
     const totalPoints = exam.questions.reduce((sum, question) => sum + Number(question.points), 0);
-    const attemptsByStudentId = new Map(attempts.map((attempt) => [attempt.student_id, attempt]));
 
     const eligibilityOf = (studentId) =>
       computeEligibility({
@@ -716,6 +738,12 @@ export class ExamAttemptService {
       };
     };
 
+    // Auto-submit expired attempts before building roster
+    const attemptsUpdated = [];
+    for (const attempt of attempts) {
+      attemptsUpdated.push(await this.#autoSubmitIfExpired(attempt));
+    }
+    const attemptsByStudentId = new Map(attemptsUpdated.map((attempt) => [attempt.student_id, attempt]));
     const roster = enrollments.map((enrollment) => {
       const attempt = attemptsByStudentId.get(enrollment.student_id);
       if (!attempt) {
@@ -758,7 +786,7 @@ export class ExamAttemptService {
       threshold_percentage: threshold,
       total_enrolled: enrollments.length,
       total_started: attempts.length,
-      total_students: attempts.length,
+      total_students: enrollments.length,
       server_time: now.toISOString(),
       roster,
     };
@@ -805,7 +833,7 @@ export class ExamAttemptService {
 
     return {
       filename: `hasil-ujian-${roster.exam.id}.csv`,
-      csv: [header.join(','), ...rows].join('\n'),
+      csv: '\uFEFF' + [header.join(','), ...rows].join('\n'),
     };
   }
 
@@ -813,9 +841,7 @@ export class ExamAttemptService {
   static serializeAttemptForStudent(attempt) {
     const now = new Date();
     const isSubmitted = attempt.status !== QUIZ_ATTEMPT_STATUS.IN_PROGRESS;
-    const revealAnswers = isSubmitted;
-
-    const answersByQuestionId = new Map(
+        const answersByQuestionId = new Map(
       (attempt.answers ?? []).map((answer) => [answer.question_id, answer])
     );
 
@@ -829,6 +855,7 @@ export class ExamAttemptService {
         started_at: attempt.started_at.toISOString(),
         deadline_at: attempt.deadline_at.toISOString(),
         submitted_at: attempt.submitted_at ? attempt.submitted_at.toISOString() : null,
+        graded_at: attempt.graded_at ? attempt.graded_at.toISOString() : null,
         score: attempt.score != null ? Number(attempt.score) : null,
         remaining_seconds:
           !isSubmitted && attempt.deadline_at > now
@@ -836,9 +863,7 @@ export class ExamAttemptService {
             : 0,
         server_time: now.toISOString(),
       },
-      questions: attempt.quiz.questions.map((question) =>
-        sanitizeQuestion(question, { revealAnswers })
-      ),
+      questions: attempt.quiz.questions.map((question) => sanitizeQuestion(question)),
       answers: attempt.quiz.questions.map((question) => {
         const answer = answersByQuestionId.get(question.id);
         return {
@@ -847,12 +872,6 @@ export class ExamAttemptService {
           answer_text: answer?.answer_text ?? null,
           ...(isSubmitted && question.type === QUIZ_QUESTION_TYPES.MULTIPLE_CHOICE
             ? {
-                is_correct: answer?.selected_option_id
-                  ? Boolean(
-                      question.options.find((option) => option.id === answer.selected_option_id)
-                        ?.is_correct
-                    )
-                  : false,
                 points_awarded:
                   answer?.points_awarded != null ? Number(answer.points_awarded) : null,
               }
@@ -892,6 +911,7 @@ export class ExamAttemptService {
         started_at: attempt.started_at.toISOString(),
         deadline_at: attempt.deadline_at.toISOString(),
         submitted_at: attempt.submitted_at ? attempt.submitted_at.toISOString() : null,
+        graded_at: attempt.graded_at ? attempt.graded_at.toISOString() : null,
         score: attempt.score != null ? Number(attempt.score) : null,
         remaining_seconds:
           !isSubmitted && attempt.deadline_at > now

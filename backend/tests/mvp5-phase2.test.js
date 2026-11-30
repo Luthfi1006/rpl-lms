@@ -250,10 +250,19 @@ describe('Fase 2 MVP 5: Gatekeeping & Pelaksanaan Ujian', () => {
     assert.equal(dosenWithParam.status, 200);
     assert.equal((await dosenWithParam.json()).data.student_id, student.id);
 
-    // 5. Seed 10 sesi sebelum P-8 (hadir 7/10 = 70.00% -> tepat batas)
-    await seedSessions(testClass.meetings, [1, 2, 3, 4, 5, 6, 7, 1, 2, 3].slice(0, 7), 7);
-    // Catatan: 1 class cuma bisa 1 session per meeting_number (meeting_id unique).
-    // Gunakan pertemuan 1..7 (total 7 sesi) dan hadir 5/7 = 71.43%.
+    // 5. Seed 7 sesi reguler (P-1..P-7) dengan 7 HADIR -> 100% eligible.
+    await seedSessions(testClass.meetings, [1, 2, 3, 4, 5, 6, 7], 7);
+    const fullAttendance = await request(
+      `/api/classes/${testClass.id}/exams/${exam.id}/eligibility`,
+      { token: studentToken }
+    );
+    assert.equal(fullAttendance.status, 200);
+    const fullAttendanceBody = (await fullAttendance.json()).data;
+    assert.equal(fullAttendanceBody.attended, 7);
+    assert.equal(fullAttendanceBody.total_sessions, 7);
+    assert.equal(fullAttendanceBody.attendance_percentage, 100);
+    assert.equal(fullAttendanceBody.eligible, true);
+    assert.equal(fullAttendanceBody.reason, null);
   });
 
   test('Gatekeeping 403 fail-closed (0 sesi, < 70%, >= 70%), perubahan ambang Admin, dan start paralel (P2002)', async () => {
@@ -454,7 +463,9 @@ describe('Fase 2 MVP 5: Gatekeeping & Pelaksanaan Ujian', () => {
     const submitted = (await submitRes.json()).data;
     assert.equal(submitted.attempt.status, 'SUBMITTED');
     assert.equal(submitted.attempt.score, 40); // 40/100 PG benar
-    assert.equal(submitted.questions[0].options[0].is_correct !== undefined, true);
+    assert.equal(submitted.questions[0].options[0].is_correct, undefined, 'Kunci jawaban tidak boleh dikirim ke mahasiswa');
+    assert.equal('answer_key' in submitted.questions[0], false, 'answer_key tidak boleh dikirim ke mahasiswa');
+    assert.equal(submitted.attempt.graded_at, null, 'Status SUBMITTED (ada esai) belum memiliki graded_at');
 
     // Submit ulang -> 409
     const resubmit = await request(`/api/exam-attempts/${attemptId}/submit`, {
@@ -510,6 +521,10 @@ describe('Fase 2 MVP 5: Gatekeeping & Pelaksanaan Ujian', () => {
     assert.equal(gradeFinalBody.fully_graded, true);
     assert.equal(gradeFinalBody.score, 65);
 
+    // graded_at terisi pada attempt GRADED dan muncul di roster.
+    const gradedAttempt = await prisma.quizAttempt.findUnique({ where: { id: attemptId } });
+    assert.ok(gradedAttempt.graded_at, 'graded_at wajib terisi saat status GRADED');
+
     // Roster & Monitoring memuat student (GRADED, eligible: true) dan student2 (NOT_STARTED, eligible: false)
     const rosterRes = await request(`/api/exams/${exam.id}/attempts`, { token: lecturerToken });
     assert.equal(rosterRes.status, 200);
@@ -546,6 +561,244 @@ describe('Fase 2 MVP 5: Gatekeeping & Pelaksanaan Ujian', () => {
       });
       assert.ok(log, `Audit ${action} wajib tercatat`);
     }
+
+    await setThresholdViaApi(70);
+  });
+
+  test('P1/P2: proteksi RBAC, finalisasi lazy oleh dosen, graded_at, audit auto-submit idempoten, dan BOM CSV', async () => {
+    const testClass = await createTestClass('rev', { enrollStudent2: true });
+    const utsMeeting = testClass.meetings.find((m) => m.meeting_number === 8);
+    const uasMeeting = testClass.meetings.find((m) => m.meeting_number === 16);
+
+    // Kehadiran 100% (5/5) agar fokus pada perilaku attempt, bukan gatekeeping.
+    await seedSessions(testClass.meetings, [1, 2, 3, 4, 5], 5);
+
+    const { exam: mcExam, questions: mcQuestions } = await createPublishedExam(
+      utsMeeting.id,
+      'UTS PG Otomatis',
+      [
+        {
+          question_text: '1 + 1 = ?',
+          type: 'MULTIPLE_CHOICE',
+          points: 100,
+          options: [
+            { option_text: '2', is_correct: true },
+            { option_text: '3', is_correct: false },
+          ],
+        },
+      ]
+    );
+
+    // Mahasiswa di luar kelas tidak boleh memulai ujian (403).
+    const outsideStart = await request(`/api/exams/${mcExam.id}/attempts`, {
+      method: 'POST',
+      token: student2Token,
+    });
+    assert.equal(outsideStart.status, 403);
+
+    // Mulai attempt valid dan pastikan kunci jawaban tidak dikirim.
+    const startRes = await request(`/api/exams/${mcExam.id}/attempts`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(startRes.status, 201);
+    const startBody = (await startRes.json()).data;
+    const attemptId = startBody.attempt.id;
+    assert.equal(startBody.questions[0].options[0].is_correct, undefined);
+    assert.equal('answer_key' in startBody.questions[0], false);
+
+    // Simulasi mahasiswa menutup browser: deadline lewat tanpa submit manual.
+    const pastDeadline = new Date(Date.now() - 5000);
+    await prisma.quizAttempt.update({
+      where: { id: attemptId },
+      data: { deadline_at: pastDeadline },
+    });
+
+    // Dosen membuka roster -> attempt kedaluwarsa difinalisasi lazy menjadi GRADED.
+    const rosterRes = await request(`/api/exams/${mcExam.id}/attempts`, {
+      token: lecturerToken,
+    });
+    assert.equal(rosterRes.status, 200);
+    const rosterData = (await rosterRes.json()).data;
+    const gradedRow = rosterData.roster.find((row) => row.student_id === student.id);
+    assert.equal(gradedRow.status, 'GRADED');
+    assert.ok(gradedRow.graded_at, 'graded_at wajib terisi pada ujian PG otomatis');
+    assert.equal(gradedRow.remaining_seconds, 0);
+
+    // Audit auto-submit lazy tercatat tepat sekali (idempoten).
+    const autoAuditCount = await prisma.auditLog.count({
+      where: {
+        entity: 'exams',
+        action: 'AUTO_SUBMIT_EXAM_ATTEMPT',
+        entity_id: mcExam.id,
+      },
+    });
+    assert.equal(autoAuditCount, 1, 'Audit auto-submit lazy harus tepat satu');
+
+    // Membuka attempt lagi tidak menggandakan audit.
+    const reopen = await request(`/api/exam-attempts/${attemptId}`, { token: studentToken });
+    assert.equal(reopen.status, 200);
+    const reopenBody = (await reopen.json()).data;
+    assert.equal(reopenBody.attempt.status, 'GRADED');
+    assert.ok(reopenBody.attempt.graded_at, 'graded_at wajib ada di respons mahasiswa');
+    assert.equal(reopenBody.questions[0].options[0].is_correct, undefined);
+    assert.equal('answer_key' in reopenBody.questions[0], false);
+
+    const autoAuditCountAfter = await prisma.auditLog.count({
+      where: {
+        entity: 'exams',
+        action: 'AUTO_SUBMIT_EXAM_ATTEMPT',
+        entity_id: mcExam.id,
+      },
+    });
+    assert.equal(autoAuditCountAfter, 1, 'Auto-submit lazy harus idempoten');
+
+    // CSV memuat BOM UTF-8 dan kolom "dinilai" terisi.
+    const csvRes = await request(`/api/exams/${mcExam.id}/attempts/export`, {
+      token: lecturerToken,
+    });
+    assert.equal(csvRes.status, 200);
+    const csvBytes = Buffer.from(await csvRes.arrayBuffer());
+    assert.deepEqual(
+      [...csvBytes.subarray(0, 3)],
+      [0xef, 0xbb, 0xbf],
+      'CSV wajib diawali BOM UTF-8'
+    );
+    const csvText = csvBytes.subarray(3).toString('utf8');
+    assert.match(csvText, /2024001001.*YA.*GRADED/);
+    assert.match(csvText, /\d{4}-\d{2}-\d{2}T/, 'Kolom dinilai harus berisi timestamp graded_at');
+
+    // Dosen non-pengampu ditolak pada roster, detail attempt, dan grading.
+    const otherRoster = await request(`/api/exams/${mcExam.id}/attempts`, {
+      token: otherLecturerToken,
+    });
+    assert.equal(otherRoster.status, 403);
+    const otherDetail = await request(`/api/exam-attempts/${attemptId}`, {
+      token: otherLecturerToken,
+    });
+    assert.equal(otherDetail.status, 403);
+    const otherGrade = await request(`/api/exam-attempts/${attemptId}/grade`, {
+      method: 'PUT',
+      token: otherLecturerToken,
+      body: { answers: [{ answer_id: attemptId, points_awarded: 0 }] },
+    });
+    assert.equal(otherGrade.status, 403);
+
+    // --- UAS esai: dosen dapat memfinalisasi attempt kedaluwarsa lalu menilai ---
+    const { exam: essayExam, questions: essayQuestions } = await createPublishedExam(
+      uasMeeting.id,
+      'UAS Esai Kedaluwarsa',
+      [
+        {
+          question_text: 'Jelaskan HTTP 403.',
+          type: 'ESSAY',
+          points: 100,
+          answer_key: 'Forbidden',
+        },
+      ]
+    );
+
+    const essayStart = await request(`/api/exams/${essayExam.id}/attempts`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(essayStart.status, 201);
+    const essayStartBody = (await essayStart.json()).data;
+    const essayAttemptId = essayStartBody.attempt.id;
+    assert.equal('answer_key' in essayStartBody.questions[0], false);
+
+    await prisma.quizAttempt.update({
+      where: { id: essayAttemptId },
+      data: { deadline_at: new Date(Date.now() - 5000) },
+    });
+
+    // Dosen menilai langsung: attempt IN_PROGRESS kedaluwarsa difinalisasi lazy -> SUBMITTED.
+    const essayRoster = await request(`/api/exams/${essayExam.id}/attempts`, {
+      token: lecturerToken,
+    });
+    assert.equal(essayRoster.status, 200);
+    const essayRow = (await essayRoster.json()).data.roster.find(
+      (row) => row.student_id === student.id
+    );
+    assert.equal(essayRow.status, 'SUBMITTED');
+    assert.equal(essayRow.graded_at, null);
+
+    const essayDetail = await request(`/api/exam-attempts/${essayAttemptId}`, {
+      token: lecturerToken,
+    });
+    assert.equal(essayDetail.status, 200);
+    const essayAnswer = (await essayDetail.json()).data.answers.find(
+      (answer) => answer.question_id === essayQuestions[0].id
+    );
+    assert.ok(essayAnswer?.id, 'Esai kosong harus punya baris jawaban setelah finalisasi lazy');
+
+    const essayGrade = await request(`/api/exam-attempts/${essayAttemptId}/grade`, {
+      method: 'PUT',
+      token: lecturerToken,
+      body: { answers: [{ answer_id: essayAnswer.id, points_awarded: 70, feedback: 'Baik' }] },
+    });
+    assert.equal(essayGrade.status, 200);
+    const essayGradeBody = (await essayGrade.json()).data;
+    assert.equal(essayGradeBody.status, 'GRADED');
+    assert.equal(essayGradeBody.score, 70);
+
+    // --- Autosave setelah ambang dinaikkan Admin -> 403 fail-closed ---
+    await setThresholdViaApi(60);
+    const autosaveClass = await createTestClass('rev-autosave');
+    const autosaveMeeting = autosaveClass.meetings.find((m) => m.meeting_number === 8);
+    await seedSessions(autosaveClass.meetings, [1, 2, 3], 2); // 66.67%
+    const { exam: autosaveExam, questions: autosaveQuestions } = await createPublishedExam(
+      autosaveMeeting.id,
+      'UTS Autosave Lock',
+      [
+        {
+          question_text: 'Soal autosave',
+          type: 'MULTIPLE_CHOICE',
+          points: 10,
+          options: [
+            { option_text: 'A', is_correct: true },
+            { option_text: 'B', is_correct: false },
+          ],
+        },
+      ]
+    );
+
+    const autosaveStart = await request(`/api/exams/${autosaveExam.id}/attempts`, {
+      method: 'POST',
+      token: studentToken,
+    });
+    assert.equal(autosaveStart.status, 201);
+    const autosaveAttemptId = (await autosaveStart.json()).data.attempt.id;
+
+    // Selama ambang 60%, attempt IN_PROGRESS tampil di roster dengan sisa waktu.
+    const inProgressRoster = await request(`/api/exams/${autosaveExam.id}/attempts`, {
+      token: lecturerToken,
+    });
+    assert.equal(inProgressRoster.status, 200);
+    const inProgressRow = (await inProgressRoster.json()).data.roster.find(
+      (row) => row.student_id === student.id
+    );
+    assert.equal(inProgressRow.status, 'IN_PROGRESS');
+    assert.ok(inProgressRow.remaining_seconds > 0, 'remaining_seconds wajib > 0 saat IN_PROGRESS');
+
+    await setThresholdViaApi(80);
+    const lockedAutosave = await request(`/api/exam-attempts/${autosaveAttemptId}/answers`, {
+      method: 'PUT',
+      token: studentToken,
+      body: {
+        answers: [
+          {
+            question_id: autosaveQuestions[0].id,
+            selected_option_id: autosaveQuestions[0].options[0].id,
+          },
+        ],
+      },
+    });
+    assert.equal(lockedAutosave.status, 403);
+    const lockedAutosaveBody = await lockedAutosave.json();
+    assert.match(lockedAutosaveBody.message, /Akses ujian terkunci/);
+    assert.equal(lockedAutosaveBody.data.eligible, false);
+    assert.equal(lockedAutosaveBody.data.threshold_percentage, 80);
 
     await setThresholdViaApi(70);
   });
