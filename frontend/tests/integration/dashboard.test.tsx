@@ -254,7 +254,7 @@ describe('Dashboard Mahasiswa (GET /api/dashboard, role mahasiswa)', () => {
     server.use(http.get(`${API}/dashboard`, () => new Promise(() => { /* pending */ })));
     const { container } = renderComponent(<MahasiswaDashboard />);
 
-    await waitFor(() => expect(container.querySelector('.animate-pulse')).toBeInTheDocument());
+    await waitFor(() => expect(container.querySelector('.skeleton-shimmer')).toBeInTheDocument());
     expect(screen.queryByText(/gagal memuat dasbor/i)).not.toBeInTheDocument();
   });
 
@@ -471,7 +471,7 @@ describe('Dashboard Admin (GET /api/dashboard, role admin)', () => {
     server.use(http.get(`${API}/dashboard`, () => new Promise(() => { /* pending */ })));
     const { container } = renderComponent(<AdminDashboard />);
 
-    await waitFor(() => expect(container.querySelector('.animate-pulse')).toBeInTheDocument());
+    await waitFor(() => expect(container.querySelector('.skeleton-shimmer')).toBeInTheDocument());
     expect(screen.queryByText(/gagal memuat dasbor/i)).not.toBeInTheDocument();
   });
 });

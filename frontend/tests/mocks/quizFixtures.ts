@@ -240,3 +240,99 @@ export function startAttemptPayload({ quizId = QUIZ_ID, id = 'att-1' } = {}) {
     created: true,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Fase 5 — pengerjaan kuis
+// ---------------------------------------------------------------------------
+
+export const ATTEMPT_ID = 'att-1';
+
+/** Soal versi mahasiswa setelah submit: opsi memuat `is_correct`. */
+function revealedQuestions() {
+  return DOSEN_QUESTIONS.map(({ answer_key: _answerKey, ...question }) => ({
+    ...question,
+    options: question.options.map((option) => ({ ...option })),
+  }));
+}
+
+interface AttemptAnswerInput {
+  question_id: string;
+  selected_option_id?: string | null;
+  answer_text?: string | null;
+  points_awarded?: number | null;
+  feedback?: string | null;
+}
+
+interface AttemptFixtureOptions {
+  attemptId?: string;
+  quizId?: string;
+  status?: 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED';
+  remainingSeconds?: number;
+  score?: number | null;
+  submittedAt?: string | null;
+  deadlineOffsetMs?: number;
+  answers?: AttemptAnswerInput[];
+}
+
+/**
+ * Detail percobaan (`GET /quiz-attempts/:attemptId` & respons simpan/submit)
+ * sesuai `quizAttempt.service.js`:
+ * - `IN_PROGRESS`: soal tersanitasi, jawaban tanpa nilai.
+ * - `SUBMITTED`/`GRADED`: kunci opsi PG dibuka, poin & feedback tersedia.
+ */
+export function attemptDetailPayload({
+  attemptId = ATTEMPT_ID,
+  quizId = QUIZ_ID,
+  status = 'IN_PROGRESS',
+  remainingSeconds = 90 * 60,
+  score = null,
+  submittedAt = null,
+  deadlineOffsetMs = 90 * MINUTE,
+  answers = [],
+}: AttemptFixtureOptions = {}) {
+  const submitted = status !== 'IN_PROGRESS';
+  const answersByQuestion = new Map(answers.map((answer) => [answer.question_id, answer]));
+
+  return {
+    attempt: {
+      id: attemptId,
+      quiz_id: quizId,
+      status,
+      started_at: iso(-5 * MINUTE),
+      deadline_at: iso(deadlineOffsetMs),
+      submitted_at: submitted ? (submittedAt ?? iso(0)) : null,
+      score,
+      remaining_seconds: submitted ? 0 : remainingSeconds,
+      server_time: iso(0),
+    },
+    questions: submitted ? revealedQuestions() : sanitizeQuestions(DOSEN_QUESTIONS),
+    answers: DOSEN_QUESTIONS.map((question) => {
+      const answer = answersByQuestion.get(question.id);
+      const base = {
+        question_id: question.id,
+        selected_option_id: answer?.selected_option_id ?? null,
+        answer_text: answer?.answer_text ?? null,
+      };
+
+      if (!submitted) return base;
+
+      if (question.type === 'MULTIPLE_CHOICE') {
+        const selected = question.options.find(
+          (option) => option.id === base.selected_option_id
+        );
+        return {
+          ...base,
+          is_correct: Boolean(selected?.is_correct),
+          points_awarded:
+            answer?.points_awarded ?? (selected?.is_correct ? question.points : 0),
+        };
+      }
+
+      return {
+        ...base,
+        points_awarded: answer?.points_awarded ?? null,
+        feedback: answer?.feedback ?? null,
+      };
+    }),
+  };
+}

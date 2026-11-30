@@ -63,6 +63,16 @@ export default function AppShell({
     return () => mql.removeEventListener('change', handleChange);
   }, []);
 
+  // Escape menutup drawer mobile (navigasi keyboard).
+  useEffect(() => {
+    if (!isMobile || !sidebarOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobile, sidebarOpen]);
+
   const showToast = (message) => {
     if (toastTimeoutRef.current) {
       clearTimeout(toastTimeoutRef.current);
@@ -114,6 +124,14 @@ export default function AppShell({
 
   return (
     <div className="bg-background font-body-md text-on-surface antialiased min-h-screen flex flex-col">
+      {/* Skip link: lompat langsung ke konten utama via keyboard. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-label-md focus:text-on-primary"
+      >
+        Lewati ke konten utama
+      </a>
+
       {/* Toast Alert Notification */}
       {toastMessage && (
         <div
@@ -125,8 +143,9 @@ export default function AppShell({
           <span className="font-label-md text-sm">{toastMessage}</span>
           <button
             type="button"
+            aria-label="Tutup notifikasi"
             onClick={() => setToastMessage(null)}
-            className="ml-2 text-on-surface-variant hover:text-on-surface p-0.5 rounded"
+            className="ml-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded"
           >
             <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
@@ -136,6 +155,7 @@ export default function AppShell({
       {/* Reusable Header */}
       <Header
         onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+        sidebarOpen={sidebarOpen}
         activeRole={sessionRole}
         onRoleChange={noopRoleChange}
         onOpenChangePassword={() => setChangePasswordOpen(true)}
@@ -170,7 +190,11 @@ export default function AppShell({
 
       {/* Konten Utama */}
       <div className={mainWrapClass}>
-        <main className="w-full pt-16 px-gutter bg-background min-h-screen">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="w-full pt-16 px-gutter bg-background min-h-screen focus:outline-none"
+        >
           <div className="flex flex-col w-full pb-space-xl">
             {children}
           </div>

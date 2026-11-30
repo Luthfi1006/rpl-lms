@@ -24,6 +24,7 @@ import type { ApiEnvelope } from '../../types/api';
 import type {
   CreateQuestionPayload,
   CreateQuizPayload,
+  QuizAttemptDetail,
   QuizDetail,
   QuizDetailResult,
   QuizListItem,
@@ -31,6 +32,7 @@ import type {
   QuizMutationResult,
   QuizMutationResultEnvelope,
   QuizQuestion,
+  SaveQuizAnswersPayload,
   StartQuizAttemptResult,
   UpdateQuestionPayload,
   UpdateQuizPayload,
@@ -69,6 +71,48 @@ export async function deleteQuiz(quizId: string): Promise<void> {
  */
 export async function startQuizAttempt(quizId: string): Promise<StartQuizAttemptResult> {
   const res = await http.post<ApiEnvelope<StartQuizAttemptResult>>(`/quizzes/${quizId}/attempts`);
+  return res.data.data;
+}
+
+// ---------------------------------------------------------------------------
+// Pengerjaan kuis (Fase 5 — FR-040, FR-041)
+// ---------------------------------------------------------------------------
+
+/**
+ * Detail percobaan (`GET /quiz-attempts/:attemptId`). Mahasiswa pemilik
+ * menerima soal tersanitasi; auto-submit lazy dijalankan backend bila
+ * deadline sudah lewat sehingga status bisa berubah menjadi `SUBMITTED`.
+ */
+export async function getQuizAttempt(attemptId: string): Promise<QuizAttemptDetail> {
+  const res = await http.get<ApiEnvelope<QuizAttemptDetail>>(`/quiz-attempts/${attemptId}`);
+  return res.data.data;
+}
+
+/**
+ * Simpan jawaban bertahap (parsial, minimal satu). Backend menolak 409 bila
+ * percobaan sudah selesai dan 400 bila waktu habis/soal tidak valid.
+ */
+export async function saveQuizAnswers(
+  attemptId: string,
+  payload: SaveQuizAnswersPayload
+): Promise<QuizAttemptDetail> {
+  const res = await http.put<ApiEnvelope<QuizAttemptDetail>>(
+    `/quiz-attempts/${attemptId}/answers`,
+    payload
+  );
+  return res.data.data;
+}
+
+/**
+ * Kumpulkan percobaan (`POST /quiz-attempts/:attemptId/submit`). Penilaian
+ * pilihan ganda otomatis; esai membuat status `SUBMITTED` (menunggu
+ * penilaian), tanpa esai langsung `GRADED`. Auto-submit terlambat memakai
+ * `deadline_at` sebagai stempel waktu.
+ */
+export async function submitQuizAttempt(attemptId: string): Promise<QuizAttemptDetail> {
+  const res = await http.post<ApiEnvelope<QuizAttemptDetail>>(
+    `/quiz-attempts/${attemptId}/submit`
+  );
   return res.data.data;
 }
 

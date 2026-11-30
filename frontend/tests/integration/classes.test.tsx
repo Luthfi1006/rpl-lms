@@ -421,7 +421,7 @@ describe('ClassListPage — error & loading', () => {
     server.use(http.get(`${API}/classes`, () => new Promise(() => { /* pending */ })));
     const { container } = renderClassesRoute('mahasiswa');
 
-    await waitFor(() => expect(container.querySelectorAll('.animate-pulse').length).toBeGreaterThanOrEqual(6));
+    await waitFor(() => expect(container.querySelectorAll('.skeleton-shimmer').length).toBeGreaterThanOrEqual(6));
     expect(screen.queryByText(/gagal memuat daftar kelas/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/IF301/)).not.toBeInTheDocument();
   });

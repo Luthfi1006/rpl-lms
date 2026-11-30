@@ -112,13 +112,53 @@ export interface QuizDetailResult {
 }
 
 /**
+ * Jawaban tersimpan pada sebuah percobaan (`answers[]` respons
+ * `GET|PUT|POST /quiz-attempts/...`). Setelah dikumpulkan backend juga
+ * mengirim `is_correct` (PG), `points_awarded`, dan `feedback` (esai).
+ * Selama `IN_PROGRESS` hanya `selected_option_id`/`answer_text` yang ada.
+ */
+export interface QuizAttemptAnswer {
+  question_id: string;
+  selected_option_id: string | null;
+  answer_text: string | null;
+  is_correct?: boolean;
+  points_awarded?: number | null;
+  feedback?: string | null;
+}
+
+/**
+ * Respons detail percobaan (`GET /quiz-attempts/:attemptId`,
+ * `PUT .../answers`, `POST .../submit`): `QuizAttemptResponse` OpenAPI
+ * v1.4.1. Soal mahasiswa tersanitasi sebelum submit; sesudah submit memuat
+ * `is_correct` opsi PG agar hasil dapat ditinjau.
+ */
+export interface QuizAttemptDetail {
+  attempt: QuizAttempt;
+  questions: QuizQuestion[];
+  answers: QuizAttemptAnswer[];
+}
+
+/**
  * Respons `POST /quizzes/:id/attempts` (mulai/lanjutkan percobaan):
  * backend mengembalikan 201 (percobaan baru) atau 200 (melanjutkan
  * percobaan `IN_PROGRESS`); 409 bila percobaan telah selesai.
  */
-export interface StartQuizAttemptResult {
-  attempt: QuizAttempt;
+export interface StartQuizAttemptResult extends QuizAttemptDetail {
   created: boolean;
+}
+
+/** Satu entri payload simpan jawaban (parsial, minimal satu). */
+export interface SaveQuizAnswerInput {
+  question_id: string;
+  /** PG: opsi terpilih; esai tidak mengirim field ini. */
+  selected_option_id?: string | null;
+  /** Esai: teks jawaban (≤ 10.000 karakter); PG tidak mengirim field ini. */
+  answer_text?: string | null;
+}
+
+/** Payload `PUT /quiz-attempts/:attemptId/answers` (`SaveQuizAnswersRequest`). */
+export interface SaveQuizAnswersPayload {
+  answers: SaveQuizAnswerInput[];
 }
 
 // ---------------------------------------------------------------------------

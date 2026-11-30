@@ -31,6 +31,8 @@ import { server } from '../mocks/server';
 import { CLASS_ID, classDetailPayload, buildMeetings } from '../mocks/classFixtures';
 import {
   QUIZ_ID,
+  ATTEMPT_ID,
+  attemptDetailPayload,
   mahasiswaQuizRows,
   dosenQuizRows,
   quizDetailPayload,
@@ -311,7 +313,14 @@ describe('QuizDetailPage — mahasiswa', () => {
           message: 'Percobaan kuis dimulai. Perhatikan batas waktu pengerjaan.',
           data: startAttemptPayload({ quizId: QUIZ_ID }),
         });
-      })
+      }),
+      http.get(`${API}/quiz-attempts/${ATTEMPT_ID}`, () =>
+        HttpResponse.json({
+          success: true,
+          message: 'Detail percobaan kuis berhasil diambil',
+          data: attemptDetailPayload({ attemptId: ATTEMPT_ID }),
+        })
+      )
     );
     mockDetail({ id: QUIZ_ID, role: 'mahasiswa' });
     renderAt('mahasiswa', `${LIST_PATH}/${QUIZ_ID}`);
@@ -320,8 +329,9 @@ describe('QuizDetailPage — mahasiswa', () => {
 
     await waitFor(() => expect(startCalled).toBe(true));
     expect(
-      await screen.findByText(/halaman pengerjaan kuis belum tersedia/i)
+      await screen.findByText(/ibu kota provinsi jawa barat/i)
     ).toBeInTheDocument();
+    expect(screen.getByRole('timer')).toBeInTheDocument();
   });
 
   it('409: kuis telah diselesaikan ditampilkan sebagai pesan, tetap di halaman', async () => {

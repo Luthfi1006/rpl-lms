@@ -42,6 +42,7 @@ import {
 } from '../../components/ui';
 import { useToast } from '../hooks/useToast';
 import Toast from '../components/Toast';
+import { useCompactView } from '../../hooks/useMediaQuery';
 import { HttpApiError } from '../../types/api';
 import type { AdminCourse } from '../../types/admin';
 
@@ -52,6 +53,8 @@ interface MasterMataKuliahProps {
 
 export default function MasterMataKuliah({ onNavigate }: MasterMataKuliahProps) {
   const [toastMessage, showToast] = useToast(3500) as [string | null, (msg: string | null) => void];
+  // < 768px: tabel dirender sebagai kartu.
+  const isCompact = useCompactView();
 
   // Filter & Pagination State
   const [page, setPage] = useState(1);
@@ -319,6 +322,52 @@ export default function MasterMataKuliah({ onNavigate }: MasterMataKuliahProps) 
             />
           ) : (
             <div className="space-y-4">
+              {isCompact && (
+                <ul className="space-y-3" aria-label="Daftar mata kuliah">
+                  {courses.map((course) => (
+                    <li
+                      key={course.id}
+                      className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-mono font-bold text-sm bg-surface-container px-2.5 py-1 rounded-md text-primary">
+                          {course.code}
+                        </span>
+                        {course.is_active ? (
+                          <Badge variant="success">Aktif</Badge>
+                        ) : (
+                          <Badge variant="neutral">Nonaktif</Badge>
+                        )}
+                      </div>
+                      <p className="mt-2 font-semibold text-on-surface">{course.name}</p>
+                      <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                        {course.credits} SKS
+                      </p>
+                      {course.description && (
+                        <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                          {course.description}
+                        </p>
+                      )}
+                      <div className="mt-3 flex flex-wrap gap-1 border-t border-outline-variant/30 pt-2">
+                        <Button variant="text" size="sm" onClick={() => handleOpenEdit(course)}>
+                          Sunting
+                        </Button>
+                        {course.is_active && (
+                          <Button
+                            variant="text"
+                            size="sm"
+                            className="text-error hover:bg-error/10"
+                            onClick={() => setDeactivatingCourse(course)}
+                          >
+                            Nonaktifkan
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className={isCompact ? 'hidden' : undefined}>
               <Table>
                 <THead>
                   <TR>
@@ -379,6 +428,7 @@ export default function MasterMataKuliah({ onNavigate }: MasterMataKuliahProps) 
                   ))}
                 </TBody>
               </Table>
+              </div>
 
               {meta && totalPages > 1 && (
                 <Pagination

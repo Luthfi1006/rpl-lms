@@ -6,6 +6,7 @@ import ThemeToggle from './ThemeToggle';
 
 function Header({
   onToggleSidebar,
+  sidebarOpen = false,
   activeRole = 'mahasiswa',
   onRoleChange,
   onOpenChangePassword,
@@ -96,8 +97,10 @@ function Header({
         {/* Left: Menu + Logo + Semester Badge + Search */}
         <div className="flex items-center gap-space-xs sm:gap-space-md min-w-0">
           <button
-            aria-label="Toggle Sidebar"
-            className="p-space-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors shrink-0"
+            aria-label={sidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-expanded={sidebarOpen}
+            aria-controls="app-sidebar"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             type="button"
             onClick={onToggleSidebar}
           >
@@ -159,7 +162,7 @@ function Header({
               aria-haspopup="menu"
               aria-expanded={profileDropdownOpen}
               aria-label="Menu Profil Pengguna"
-              className="flex items-center gap-space-xs sm:gap-space-sm pl-space-xs sm:pl-space-sm border-l border-outline-variant/40 hover:bg-surface-container-high rounded-lg py-1 pr-space-xs transition-colors"
+              className="flex items-center gap-space-xs sm:gap-space-sm pl-space-xs sm:pl-space-sm border-l border-outline-variant/40 hover:bg-surface-container-high rounded-lg py-1 pr-space-xs transition-colors min-h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               type="button"
               onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
             >

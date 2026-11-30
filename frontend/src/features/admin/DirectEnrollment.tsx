@@ -45,10 +45,11 @@ import {
   useUnenrollStudent,
 } from '../../hooks/queries/useEnrollments';
 import { enrollmentsApi } from '../../services/endpoints/enrollments';
-import { HttpApiError } from '../../types/api';
 import type { EnrollmentItem } from '../../types/enrollment';
 import { resolveStudentName } from '../../types/enrollment';
 import { formatDateTime } from '../../lib/format';
+import { useCompactView } from '../../hooks/useMediaQuery';
+import { getErrorMessage } from '../../lib/errors';
 
 interface DirectEnrollmentProps {
   onNavigate?: (path: string) => void;
@@ -57,12 +58,6 @@ interface DirectEnrollmentProps {
 
 const ENROLLED_PAGE_SIZE = 6;
 const AVAILABLE_PAGE_SIZE = 8;
-
-function getErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof HttpApiError) return err.message;
-  if (err instanceof Error) return err.message;
-  return fallback;
-}
 
 function StudentIdentity({ student }: { student: EnrollmentItem['student'] }) {
   return (
@@ -79,6 +74,8 @@ export default function DirectEnrollment({ onNavigate }: DirectEnrollmentProps) 
     (message: string | null) => void,
   ];
   const queryClient = useQueryClient();
+  // < 768px: tabel panel dirender sebagai kartu.
+  const isCompact = useCompactView();
 
   // -------------------------------------------------------------------------
   // State: kelas terpilih, pencarian, pagination, multi-select
@@ -472,6 +469,39 @@ export default function DirectEnrollment({ onNavigate }: DirectEnrollmentProps) 
             )}
 
             {!enrolledQuery.isLoading && !enrolledQuery.isError && enrolledItems.length > 0 && (
+              <>
+                {isCompact && (
+                  <ul className="divide-y divide-outline-variant/30" aria-label="Mahasiswa terdaftar">
+                    {enrolledItems.map((enrollment) => (
+                      <li key={enrollment.id} className="p-space-md space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <StudentIdentity student={enrollment.student} />
+                          <span className="font-mono text-caption text-secondary shrink-0">
+                            {enrollment.student.nim}
+                          </span>
+                        </div>
+                        <p className="font-body-sm text-body-sm text-on-surface-variant">
+                          {enrollment.student.prodi || '—'}
+                          {enrollment.student.angkatan ? ` • Angkatan ${enrollment.student.angkatan}` : ''}
+                        </p>
+                        <p className="font-caption text-caption text-outline">
+                          Terdaftar: {enrollment.enrolled_at ? formatDateTime(enrollment.enrolled_at) : '—'}
+                        </p>
+                        <Button
+                          variant="text"
+                          size="sm"
+                          className="text-error"
+                          onClick={() => setUnenrollTarget(enrollment)}
+                          aria-label={`Cabut kepesertaan ${resolveStudentName(enrollment.student)}`}
+                        >
+                          <span className="material-symbols-outlined text-[18px]">person_remove</span>
+                          Unenroll
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className={isCompact ? 'hidden' : undefined}>
               <Table>
                 <THead>
                   <TR className="hover:bg-transparent">
@@ -514,6 +544,8 @@ export default function DirectEnrollment({ onNavigate }: DirectEnrollmentProps) 
                   ))}
                 </TBody>
               </Table>
+                </div>
+              </>
             )}
           </div>
 
@@ -625,6 +657,40 @@ export default function DirectEnrollment({ onNavigate }: DirectEnrollmentProps) 
             )}
 
             {!availableQuery.isLoading && !availableQuery.isError && availableItems.length > 0 && (
+              <>
+                {isCompact && (
+                  <ul className="divide-y divide-outline-variant/30" aria-label="Mahasiswa tersedia">
+                    {availableItems.map((student) => {
+                      const checked = selectedIds.includes(student.id);
+                      return (
+                        <li
+                          key={student.id}
+                          className={`flex items-start gap-3 p-space-md ${checked ? 'bg-primary-container/10' : ''}`}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={`Pilih ${resolveStudentName(student)}`}
+                            checked={checked}
+                            onChange={() => toggleStudent(student.id)}
+                            className="mt-1 h-5 w-5 accent-primary"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => toggleStudent(student.id)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <StudentIdentity student={student} />
+                            <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                              {student.nim} • {student.prodi || '—'}
+                              {student.angkatan ? ` • Angkatan ${student.angkatan}` : ''}
+                            </p>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <div className={isCompact ? 'hidden' : undefined}>
               <Table>
                 <THead>
                   <TR className="hover:bg-transparent">
@@ -675,6 +741,8 @@ export default function DirectEnrollment({ onNavigate }: DirectEnrollmentProps) 
                   })}
                 </TBody>
               </Table>
+                </div>
+              </>
             )}
           </div>
 
