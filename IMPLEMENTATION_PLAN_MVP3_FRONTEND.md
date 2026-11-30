@@ -217,15 +217,15 @@ frontend/src/
 - **Fase 4** membutuhkan submission riil untuk uji end-to-end; bila Fase 3 belum selesai, gunakan data seed lewat API (bukan fixture permanen).
 - **Fase 5** dicicil; jangan menunda seluruh aksesibilitas/responsif ke akhir.
 
-### Fase 1 — Daftar & Detail Tugas (⬜)
+### Fase 1 — Daftar & Detail Tugas (✅)
 
-- [ ] Tambah rute tugas (Bab 3.1) + tautan dari `MeetingDetailPage`.
-- [ ] `AssignmentListPage`: kartu/tabel tugas (judul, bobot, deadline, status pengumpulan, skor bila ada), filter status, urut deadline.
-- [ ] `AssignmentDetailPage`: instruksi lengkap, bobot, deadline + countdown berbasis waktu server, file soal (unduh), aturan keterlambatan.
-- [ ] Mahasiswa: status submission pribadi + skor/feedback bila sudah dinilai.
-- [ ] Dosen/Admin: tombol edit, hapus, dan "Lihat Submission".
-- [ ] Empty state & skeleton; 404 bila tugas tidak ditemukan/tidak berhak.
-- [ ] Test: render per peran, status badge, countdown, 404.
+- [x] Tambah rute tugas (Bab 3.1) + tautan dari `MeetingDetailPage`.
+- [x] `AssignmentListPage`: kartu/tabel tugas (judul, bobot, deadline, status pengumpulan, skor bila ada), filter status, urut deadline.
+- [x] `AssignmentDetailPage`: instruksi lengkap, bobot, deadline + countdown berbasis waktu server, file soal (unduh), aturan keterlambatan.
+- [x] Mahasiswa: status submission pribadi + skor/feedback bila sudah dinilai.
+- [x] Dosen/Admin: tombol edit, hapus, dan "Lihat Submission".
+- [x] Empty state & skeleton; 404 bila tugas tidak ditemukan/tidak berhak.
+- [x] Test: render per peran, status badge, countdown, 404.
 
 **DoD fase:** daftar dan detail tugas sepenuhnya dari API untuk ketiga peran.
 
@@ -338,7 +338,7 @@ frontend/src/
 
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
-| 1 — Daftar & Detail Tugas | P1 | ⬜ | — | — | — | — |
+| 1 — Daftar & Detail Tugas | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 108✅ / build ✅ | Countdown & status keterlambatan berbasis waktu server (header `Date` respons API, G3-02); rute form/roster sementara halaman pending (Fase 2/4) |
 | 2 — Pembuatan & Pengelolaan Tugas | P1 | ⬜ | — | — | — | Paralel dengan Fase 3 |
 | 3 — Pengumpulan Tugas | P1 | ⬜ | — | — | — | Paralel dengan Fase 2 |
 | 4 — Pemeriksaan & Penilaian | P1 | ⬜ | — | — | — | Butuh submission riil/seed |
@@ -349,6 +349,7 @@ frontend/src/
 | Tanggal | Fase | Ringkasan | File utama | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 3 dibuat | `IMPLEMENTATION_PLAN_MVP3_FRONTEND.md` | — | — |
+| 2026-11-30 | 1 | Daftar & Detail Tugas dari API untuk 3 peran: `AssignmentListPage` (kartu tugas, filter status mahasiswa, urut deadline, skeleton/empty/error), `AssignmentDetailPage` (instruksi, bobot, countdown berbasis waktu server via header `Date`, unduh file soal via blob, aturan keterlambatan, status submission + skor/feedback mahasiswa, ringkasan roster + Sunting/Hapus/Lihat Submission dosen), `SubmissionStatusBadge` (5 status Bab 3.3), hapus tugas via `DELETE /assignments/:id` + ConfirmDialog, rute MVP 3 Bab 3.1 + tautan dari `MeetingDetailPage`, rute form/roster sementara pending | `features/tugas/AssignmentListPage.tsx`, `AssignmentDetailPage.tsx`, `AssignmentRoutePending.tsx`, `assignmentMeta.ts`, `components/AssignmentCard.tsx`, `components/DeadlineCountdown.tsx`, `components/SubmissionStatusBadge.tsx`, `hooks/useAssignments.ts`, `services/endpoints/assignments.ts`, `types/tugas.ts`, `routes/index.tsx`, `features/kelas/MeetingDetailPage.tsx` | `npm run typecheck` ✅; `npm run test` 108 passed ✅; `npm run build` ✅ | belum commit |
 
 **Format baris baru:**
 
