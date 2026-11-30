@@ -309,15 +309,15 @@ frontend/src/
 
 ---
 
-### Fase 2 — Widget Dasbor & Notifikasi (⬜)
+### Fase 2 — Widget Dasbor & Notifikasi (✅)
 
-- [ ] Ganti `AssignmentWidget` hardcoded dengan data `timeline_preview`/tugas terdekat.
-- [ ] Widget timeline pada dasbor mahasiswa & dosen; tautan "Lihat semua" → `/timeline`.
-- [ ] Widget presensi memakai data API; fallback `—` bila tidak tersedia.
-- [ ] Lonceng Header: unread count, dropdown 10 terbaru, tandai dibaca, polling 60 detik.
-- [ ] Halaman `/notifications`: filter `is_read`/`type`, pagination, read-all.
-- [ ] Klik notifikasi → tandai dibaca → navigasi `link`; fallback `/notifications`.
-- [ ] Test: unread count, baca satu/semua, deep-link, fallback link null.
+- [x] Ganti `AssignmentWidget` hardcoded dengan data `timeline_preview`/tugas terdekat.
+- [x] Widget timeline pada dasbor mahasiswa & dosen; tautan "Lihat semua" → `/timeline`.
+- [x] Widget presensi memakai data API; fallback `—` bila tidak tersedia.
+- [x] Lonceng Header: unread count, dropdown 10 terbaru, tandai dibaca, polling 60 detik.
+- [x] Halaman `/notifications`: filter `is_read`/`type`, pagination, read-all.
+- [x] Klik notifikasi → tandai dibaca → navigasi `link`; fallback `/notifications`.
+- [x] Test: unread count, baca satu/semua, deep-link, fallback link null.
 
 **DoD fase:** dasbor dan lonceng tidak lagi statis; notifikasi dapat ditindaklanjuti.
 
@@ -452,7 +452,7 @@ frontend/src/
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
 | 1 — Central Timeline | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-01; slug legacy `/central-timeline` diarahkan ke `/timeline`; perbaikan bug `toIsoOffset` |
-| 2 — Widget & Notifikasi | P1 | ⬜ | — | — | — | Modular; menutup G4-03, G4-05 |
+| 2 — Widget & Notifikasi | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-03, G4-05; widget agenda dari `timeline_preview`, presensi via rekap kelas utama, lonceng polling 60 dtk, halaman `/notifications` |
 | 3 — Daftar & Detail Kuis | P0 | ⬜ | — | — | — | Fondasi kuis; menutup G4-02 |
 | 4 — Editor Kuis & Bank Soal | P1 | ⬜ | — | — | — | Paralel dengan Fase 5 |
 | 5 — Pengerjaan Kuis | P0 | ⬜ | — | — | — | Timer server-side; prasyarat MVP 5 |
@@ -465,6 +465,7 @@ frontend/src/
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 4 dibuat (menutup gap review UI MVP 4) | `IMPLEMENTATION_PLAN_MVP4_FRONTEND.md` | — | — |
 | 2026-11-30 | 1 | Central Timeline terintegrasi: halaman `/timeline` dari `GET /timeline` (filter preset/jenis/kelas tersinkron query string, pengelompokan per tanggal, badge status server, deep-link + fallback kelas, skeleton/empty/error), `lib/serverTime.ts`, hapus timeline statis legacy, perbaikan bug `toIsoOffset` | `frontend/src/features/timeline/TimelinePage.tsx` | `npm run typecheck` ✓, `npm run test` 235/235 ✓, `npm run build` ✓ | bd41b3b |
+| 2026-11-30 | 2 | Widget dasbor & notifikasi: widget agenda/tugas/presensi dari `timeline_preview` + rekap kelas utama (fallback `—`), lonceng Header unread count (polling 60 dtk) + dropdown 10 terbaru + tandai dibaca, halaman `/notifications` (filter is_read/type, pagination, read-all, deep-link + fallback), hapus widget statis legacy | `frontend/src/features/notifications/NotificationsPage.tsx` | `npm run typecheck` ✓, `npm run test` 260/260 ✓, `npm run build` ✓ | 7cc7f8a |
 
 **Format baris baru:**
 
