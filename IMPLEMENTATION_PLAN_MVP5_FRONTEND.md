@@ -238,7 +238,7 @@ frontend/src/
 | 3 — Ujian & Gatekeeping | **P1** | MVP 4 Fase 5 + backend MVP 5 | — | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0) |
 | 4 — Rekap Nilai & Ekspor | **P1** | Backend rekap nilai | Fase 5 | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0) |
 | 5 — Monitoring Admin | **P2** | Backend monitoring | — | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0 §3531) |
-| 6 — Hardening & Rilis | **P2** | Fase aktif MVP 5 | — | Gerbang akhir program |
+| 6 — Hardening & Rilis | **P2** | Fase 1–5 selesai | — | ✅ Selesai 2026-12-01 (audit & hardening + sinkronisasi RTM) |
 
 **Aturan:**
 - **Fase 1–2 tidak terblokir** dan sengaja diprioritaskan lebih awal agar bisa berjalan paralel dengan MVP 2–4.
@@ -313,17 +313,17 @@ frontend/src/
 
 ---
 
-### Fase 6 — Hardening & Rilis (⬜)
+### Fase 6 — Hardening & Rilis (✅ selesai 2026-12-01)
 
-- [ ] Skeleton, empty, error state pada seluruh halaman MVP 5 yang aktif.
-- [ ] Audit responsif 375/768/1440 (tabel rekap → kartu; gatekeeping jelas di mobile).
-- [ ] Audit aksesibilitas: status eligible diumumkan (`aria-live`), tabel rekap dapat dinavigasi keyboard.
-- [ ] Audit keamanan UI: tidak ada data mahasiswa lain untuk peran mahasiswa; tidak ada token/hash di diff.
-- [ ] Hapus fixture MVP 5 yang tidak dipakai.
-- [ ] `npm run typecheck`, `npm run test`, `npm run build` hijau.
-- [ ] Sinkronkan status RTM hanya untuk halaman yang benar-benar terintegrasi API.
+- [x] Skeleton, empty, error state pada seluruh halaman MVP 5 yang aktif. *(Audit: lengkap di ExamList/Detail/Attempt/Monitor/Eligibility/Editor, GradeRecap, Monitoring, AttendanceThreshold; ditambah pesan hasil pencarian rekap kosong.)*
+- [x] Audit responsif 375/768/1440 (tabel rekap → kartu; gatekeeping jelas di mobile). *(`GradeRecapTable`, tabel kelas `MonitoringPage`, dan `ExamAttemptRoster` kini memakai `useCompactView` — satu render, pola JejakAudit; roster sebelumnya menggandakan DOM.)*
+- [x] Audit aksesibilitas: status eligible diumumkan (`aria-live`), tabel rekap dapat dinavigasi keyboard. *(+ `aria-live` alasan tombol Mulai Ujian, `aria-describedby` error field editor ujian, detail kelayakan rekap sebagai teks sr-only bukan hanya tooltip, `aria-live` status kelengkapan komponen.)*
+- [x] Audit keamanan UI: tidak ada data mahasiswa lain untuk peran mahasiswa; tidak ada token/hash di diff. *(+ hardening: query attempt ujian kini di-gating per peran sehingga dosen/Admin tidak menyentuh endpoint attempt mahasiswa; guard peran in-komponen `ExamEditorPage` sebagai defense-in-depth.)*
+- [x] Hapus fixture MVP 5 yang tidak dipakai. *(Audit: fitur ujian/nilai/monitoring/ambang 100% API-driven tanpa fixture; `features/shell/fixtures.js` hanya nav config. Halaman legacy MVP 2 ber-fixture di luar cakupan MVP 5.)*
+- [x] `npm run typecheck`, `npm run test`, `npm run build` hijau.
+- [x] Sinkronkan status RTM hanya untuk halaman yang benar-benar terintegrasi API. *(FR-052, BR-015, NFR-009 → ✅ Implemented berdasar suite otomatis; FR-043 diperjelas ekspor CSV/XLSX; FR-051 stage MVP 1/2/5; ringkasan cakupan dihitung ulang.)*
 
-**DoD fase:** frontend MVP 5 siap demo tanpa mock dan status dokumen jujur.
+**DoD fase:** frontend MVP 5 siap demo tanpa mock dan status dokumen jujur. *(Tercapai — plus hardening: invalidasi cache `useDeleteExam` memakai `invalidateExamDependants`, error sintetis eligibility di-hoist.)*
 
 ---
 
@@ -394,7 +394,7 @@ frontend/src/
 | 3 — Ujian & Gatekeeping | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (53 file, 536 test) | Terintegrasi `GET /classes/:id/exams`, detail, eligibility, `POST /exams/:id/attempts` (403/400/409), attempt CRUD, roster + penilaian esai, ekspor CSV; kontrak Zod `types/ujian.schema.ts` |
 | 4 — Rekap Nilai & Ekspor | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (55 file, 558 test) | Terintegrasi `GET /classes/:id/grade-recap` + ekspor CSV/XLSX blob; kontrak Zod `types/nilai.schema.ts`; nilai akhir & bobot sepenuhnya dari backend (`—` bila null) |
 | 5 — Monitoring Admin | P2 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (57 file, 579 test) | Terintegrasi `GET /admin/monitoring` (FR-051): ringkasan metrik, tabel kelas terpaginasi, feed aktivitas; rasio `null` → `—`; kontrak Zod `types/monitoring.schema.ts` |
-| 6 — Hardening & Rilis | P2 | ⬜ | — | — | — | — |
+| 6 — Hardening & Rilis | P2 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (57 file, 579 test) | Audit state UI/responsif/a11y/keamanan seluruh halaman MVP 5; tabel rekap & monitoring → kartu (`useCompactView`); hardening query attempt + guard editor; RTM disinkronkan (FR-052/BR-015/NFR-009 ✅) |
 
 ### 10.2 Log Progress
 
@@ -406,6 +406,7 @@ frontend/src/
 | 2026-12-01 | 3 | Ujian UTS/UAS & gatekeeping end-to-end: daftar/detail/eligibility, `EligibilityGate` fail-closed dengan `aria-live`, pengerjaan memakai ulang `AttemptWorkspace` kuis (timer/autosave/submit), monitoring roster + penilaian esai, ekspor CSV, setup ujian dosen (`ExamEditorPage`), penanganan 403/400/409 dari `error.data`; tambah skema Zod `types/ujian.schema.ts` + test kontrak | `frontend/src/features/ujian/`, `frontend/src/services/endpoints/exams.ts`, `frontend/src/types/ujian.ts`, `frontend/src/types/ujian.schema.ts`, `frontend/src/features/kuis/components/AttemptWorkspace.tsx`, `frontend/src/routes/index.tsx`, `frontend/tests/integration/exam*.test.tsx`, `frontend/tests/unit/examMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (53 file, 536 test) · `npm run build` ✅ | `f9b3a80` |
 | 2026-12-01 | 4 | Rekap nilai & kehadiran + ekspor end-to-end: `GradeRecapPage` di `/classes/:classId/grade-recap` (tabel `GradeRecapTable` + kartu nilai pribadi mahasiswa dengan `aria-live` kelayakan), komponen nilai `null` → `—` (tidak dihitung di klien), badge kelayakan UTS/UAS dari backend, pencarian mahasiswa, ekspor CSV/XLSX via blob dengan progres & pesan error backend (xlsx 400 selama `exceljs` belum disetujui), tautan "Rekap Nilai" di navigasi cepat kelas; skema Zod `types/nilai.schema.ts` + test kontrak/unit/integrasi; `fetchFileBlob`/`downloadFile` kini menerima config axios (params filter) | `frontend/src/features/nilai/`, `frontend/src/services/endpoints/gradeRecap.ts`, `frontend/src/services/download.ts`, `frontend/src/types/nilai.ts`, `frontend/src/types/nilai.schema.ts`, `frontend/src/routes/index.tsx`, `frontend/src/features/kelas/ClassDetailPage.tsx`, `frontend/tests/integration/gradeRecap.test.tsx`, `frontend/tests/integration/contracts.test.ts`, `frontend/tests/unit/gradeMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (55 file, 558 test) · `npm run build` ✅ | `790bd0f` |
 | 2026-12-01 | 5 | Monitoring aktivitas admin end-to-end: `MonitoringPage` di `/admin/monitoring` (menu sidebar "Monitoring") — KPI ringkasan lintas kelas (kelas, mahasiswa/dosen, tugas/kuis/ujian terbit, rasio submission/kuis/ujian, rata-rata kehadiran, mahasiswa berisiko), tabel kelas terpaginasi server-side dengan tautan detail kelas, feed aktivitas terbaru dari audit log, filter tahun akademik (`YYYY/YYYY`, validasi klien) & semester, rasio `null` → `—` (tidak dihitung klien), tautan cepat Jejak Audit; skema Zod `types/monitoring.schema.ts` + test kontrak/unit/integrasi (render metrik, filter, 400/403+retry, empty state, paginasi, fail-closed kontrak) | `frontend/src/features/admin/monitoring/`, `frontend/src/services/endpoints/monitoring.ts`, `frontend/src/types/monitoring.ts`, `frontend/src/types/monitoring.schema.ts`, `frontend/src/routes/index.tsx`, `frontend/src/routes/legacy.tsx`, `frontend/src/features/shell/fixtures.js`, `frontend/tests/integration/admin.monitoring.test.tsx`, `frontend/tests/integration/contracts.test.ts`, `frontend/tests/unit/monitoringMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (57 file, 579 test) · `npm run build` ✅ | `d627a49` (PR #125) |
+| 2026-12-01 | 6 | Hardening & rilis MVP 5: audit menyeluruh (state UI, responsif 375/768/1440, aksesibilitas, keamanan, fixture) atas seluruh halaman MVP 5 — tabel `GradeRecapTable` & tabel kelas `MonitoringPage` kini punya versi kartu via `useCompactView` (satu render, pola JejakAudit), `ExamAttemptRoster` dimigrasi ke `useCompactView` (sebelumnya menggandakan DOM) + label aria diseragamkan; aksesibilitas: `aria-live` alasan tombol Mulai Ujian + `aria-describedby`, `id`+`aria-describedby` error field editor ujian (instruksi/durasi/dibuka/ditutup), detail kelayakan rekap sebagai teks sr-only (bukan hanya tooltip), `aria-live` status kelengkapan komponen nilai, pesan hasil pencarian rekap kosong; keamanan: query attempt ujian di-gating per peran (dosen/Admin tak menyentuh endpoint attempt mahasiswa), guard peran in-komponen `ExamEditorPage`; hardening cache: `useDeleteExam` memakai `invalidateExamDependants`, skeleton monitoring 8→11 KPI, `placeholderData` antar-paginasi, error sintetis eligibility di-hoist; RTM disinkronkan: FR-052/BR-015/NFR-009 → ✅ Implemented, FR-043 diperjelas CSV/XLSX, FR-051 stage MVP 1/2/5, ringkasan cakupan dihitung ulang (32 FR, 4 BR, 1 NFR implemented) | `frontend/src/features/nilai/components/GradeRecapTable.tsx`, `frontend/src/features/nilai/GradeRecapPage.tsx`, `frontend/src/features/nilai/components/GradeComponentBreakdown.tsx`, `frontend/src/features/admin/monitoring/MonitoringPage.tsx`, `frontend/src/features/admin/monitoring/hooks/useMonitoring.ts`, `frontend/src/features/ujian/ExamAttemptPage.tsx`, `frontend/src/features/ujian/ExamDetailPage.tsx`, `frontend/src/features/ujian/ExamEditorPage.tsx`, `frontend/src/features/ujian/ExamEligibilityPage.tsx`, `frontend/src/features/ujian/components/ExamAttemptRoster.tsx`, `frontend/src/features/ujian/hooks/useExamEditor.ts`, `RTM.md` | `npm run typecheck` ✅ · `npm run test` ✅ (57 file, 579 test) · `npm run build` ✅ | belum commit |
 
 **Format baris baru:**
 

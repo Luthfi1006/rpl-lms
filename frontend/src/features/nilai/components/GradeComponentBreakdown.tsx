@@ -48,6 +48,7 @@ export default function GradeComponentBreakdown({
           <p className="font-mono text-xl font-bold text-on-surface">{formatScore(finalScore)}</p>
         </div>
         <span
+          aria-live="polite"
           className={`text-xs font-medium ${isComplete ? 'text-success-ink' : 'text-on-surface-variant'}`}
         >
           {isComplete

@@ -5,10 +5,12 @@
  * (dari backend), persentase kehadiran, sisa waktu, skor, waktu kumpul, dan
  * aksi penilaian esai. Mahasiswa belum memulai tetap tampil (`NOT_STARTED`).
  *
- * Responsif: pada layar < md data yang sama dirender sebagai kartu.
+ * Responsif (Fase 6): `useCompactView` memilih satu render saja — tabel pada
+ * ≥ 768px, kartu `dl` di bawahnya (pola JejakAudit; tidak menggandakan DOM).
  */
 import { Badge, Table, TBody, TD, TH, THead, TR } from '../../../components/ui';
 import { formatDateTime, formatNumber } from '../../../lib/format';
+import { useCompactView } from '../../../hooks/useMediaQuery';
 import type { ExamRosterEntry } from '../../../types/ujian';
 import { formatClock } from '../../kuis/lib/quizAttempt';
 import { QUIZ_ROSTER_STATUS_META } from '../../kuis/lib/quizGrading';
@@ -84,56 +86,11 @@ export default function ExamAttemptRoster({
   gradingAttemptId = null,
   onGrade,
 }: ExamAttemptRosterProps) {
-  return (
-    <>
-      {/* ------------------------------------------------- tabel (md ke atas) */}
-      <div className="hidden md:block">
-        <Table aria-label="Roster peserta ujian">
-          <THead>
-            <TR>
-              <TH>NIM</TH>
-              <TH>Nama</TH>
-              <TH>Status</TH>
-              <TH>Kelayakan</TH>
-              <TH>Sisa waktu</TH>
-              <TH>Skor</TH>
-              <TH>Dikumpulkan</TH>
-              <TH>Aksi</TH>
-            </TR>
-          </THead>
-          <TBody>
-            {entries.map((entry) => {
-              const meta = QUIZ_ROSTER_STATUS_META[entry.status];
-              return (
-                <TR key={entry.student_id}>
-                  <TD className="whitespace-nowrap font-label-md text-label-md">{entry.nim}</TD>
-                  <TD className="font-medium">{entry.full_name ?? '—'}</TD>
-                  <TD>
-                    <Badge variant={meta.variant}>{meta.label}</Badge>
-                  </TD>
-                  <TD>
-                    <EligibilityCell entry={entry} />
-                  </TD>
-                  <TD className="whitespace-nowrap tabular-nums">
-                    {remainingText(entry)}
-                  </TD>
-                  <TD className="whitespace-nowrap">{scoreText(entry)}</TD>
-                  <TD className="whitespace-nowrap">
-                    {formatMoment(entry.submitted_at)}
-                  </TD>
-                  <TD>{renderGradeAction(entry, gradingAttemptId, onGrade)}</TD>
-                </TR>
-              );
-            })}
-          </TBody>
-        </Table>
-      </div>
+  const isCompact = useCompactView();
 
-      {/* ------------------------------------------------- kartu (di bawah md) */}
-      <ul
-        aria-label="Roster peserta ujian (tampilan mobile)"
-        className="flex flex-col gap-3 md:hidden"
-      >
+  if (isCompact) {
+    return (
+      <ul aria-label="Roster peserta ujian" className="flex flex-col gap-3">
         {entries.map((entry) => {
           const meta = QUIZ_ROSTER_STATUS_META[entry.status];
           return (
@@ -173,13 +130,49 @@ export default function ExamAttemptRoster({
                   <dd className="text-on-surface">{formatMoment(entry.submitted_at)}</dd>
                 </div>
               </dl>
-              <div className="mt-3">
-                {renderGradeAction(entry, gradingAttemptId, onGrade)}
-              </div>
+              <div className="mt-3">{renderGradeAction(entry, gradingAttemptId, onGrade)}</div>
             </li>
           );
         })}
       </ul>
-    </>
+    );
+  }
+
+  return (
+    <Table aria-label="Roster peserta ujian">
+      <THead>
+        <TR>
+          <TH>NIM</TH>
+          <TH>Nama</TH>
+          <TH>Status</TH>
+          <TH>Kelayakan</TH>
+          <TH>Sisa waktu</TH>
+          <TH>Skor</TH>
+          <TH>Dikumpulkan</TH>
+          <TH>Aksi</TH>
+        </TR>
+      </THead>
+      <TBody>
+        {entries.map((entry) => {
+          const meta = QUIZ_ROSTER_STATUS_META[entry.status];
+          return (
+            <TR key={entry.student_id}>
+              <TD className="whitespace-nowrap font-label-md text-label-md">{entry.nim}</TD>
+              <TD className="font-medium">{entry.full_name ?? '—'}</TD>
+              <TD>
+                <Badge variant={meta.variant}>{meta.label}</Badge>
+              </TD>
+              <TD>
+                <EligibilityCell entry={entry} />
+              </TD>
+              <TD className="whitespace-nowrap tabular-nums">{remainingText(entry)}</TD>
+              <TD className="whitespace-nowrap">{scoreText(entry)}</TD>
+              <TD className="whitespace-nowrap">{formatMoment(entry.submitted_at)}</TD>
+              <TD>{renderGradeAction(entry, gradingAttemptId, onGrade)}</TD>
+            </TR>
+          );
+        })}
+      </TBody>
+    </Table>
   );
 }

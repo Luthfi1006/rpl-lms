@@ -33,6 +33,7 @@ import {
   TR,
 } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/errors';
+import { useCompactView } from '../../../hooks/useMediaQuery';
 import {
   formatAuditActionLabel,
   formatAuditEntityLabel,
@@ -170,7 +171,7 @@ export default function MonitoringPage(_props: MonitoringPageProps) {
       {query.isLoading ? (
         <div className="flex flex-col gap-4" aria-busy="true" aria-label="Memuat monitoring">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {Array.from({ length: 8 }).map((_, i) => (
+            {Array.from({ length: 11 }).map((_, i) => (
               <Skeleton key={i} className="h-20 rounded-xl" />
             ))}
           </div>
@@ -229,7 +230,7 @@ function MonitoringSummary({ summary }: { summary: AdminMonitoringSummary }) {
   );
 }
 
-/** Tabel kelas terpaginasi; nama kelas menaut ke detail kelas. */
+/** Tabel kelas terpaginasi; nama kelas menaut ke detail kelas. Layar < 768px dirender sebagai kartu (Fase 6). */
 function ClassesSection({
   classes,
   meta,
@@ -239,6 +240,8 @@ function ClassesSection({
   meta: { page: number; total_pages: number; total: number } | null;
   onPageChange: (page: number) => void;
 }) {
+  const isCompact = useCompactView();
+
   return (
     <section aria-labelledby="monitoring-classes-heading" className="mb-6">
       <h2
@@ -255,55 +258,114 @@ function ClassesSection({
         />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-2xl border border-outline-variant/30">
-            <Table>
-              <THead>
-                <TR>
-                  <TH scope="col">Mata Kuliah</TH>
-                  <TH scope="col">Kelas</TH>
-                  <TH scope="col">Periode</TH>
-                  <TH scope="col">Dosen</TH>
-                  <TH scope="col" className="text-right">Terdaftar</TH>
-                  <TH scope="col" className="text-right">Submission</TH>
-                  <TH scope="col" className="text-right">Kuis</TH>
-                  <TH scope="col" className="text-right">Ujian</TH>
-                  <TH scope="col" className="text-right">Kehadiran</TH>
-                  <TH scope="col" className="text-right">Berisiko</TH>
-                </TR>
-              </THead>
-              <TBody>
-                {classes.map((row) => (
-                  <TR key={row.class_id}>
-                    <TD>
-                      <Link
-                        to={`/classes/${row.class_id}`}
-                        className="font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                      >
-                        {row.course} — {row.course_name}
-                      </Link>
-                    </TD>
-                    <TD>{row.class_name}</TD>
-                    <TD>
-                      {row.academic_year} · {row.semester === 'ganjil' ? 'Ganjil' : 'Genap'}
-                    </TD>
-                    <TD>{row.lecturer ?? '—'}</TD>
-                    <TD className="text-right">{formatCount(row.enrolled)}</TD>
-                    <TD className="text-right">{formatRate(row.submission_rate)}</TD>
-                    <TD className="text-right">{formatRate(row.quiz_completion_rate)}</TD>
-                    <TD className="text-right">{formatRate(row.exam_completion_rate)}</TD>
-                    <TD className="text-right">{formatRate(row.average_attendance)}</TD>
-                    <TD className="text-right">
-                      {row.at_risk > 0 ? (
-                        <Badge variant="warning">{formatCount(row.at_risk)}</Badge>
-                      ) : (
-                        <span className="text-on-surface-variant">0</span>
-                      )}
-                    </TD>
+          {isCompact ? (
+            <ul aria-label="Daftar kelas" className="flex flex-col gap-3">
+              {classes.map((row) => (
+                <li
+                  key={row.class_id}
+                  className="rounded-xl border border-outline-variant/40 bg-surface-container p-3"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <Link
+                      to={`/classes/${row.class_id}`}
+                      className="font-label-lg text-label-lg font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {row.course} — {row.course_name}
+                    </Link>
+                    <span className="font-body-sm text-body-sm text-on-surface-variant">
+                      {row.class_name}
+                    </span>
+                  </div>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                    {row.academic_year} · {row.semester === 'ganjil' ? 'Ganjil' : 'Genap'} ·{' '}
+                    {row.lecturer ?? '—'}
+                  </p>
+                  <dl className="mt-2 grid grid-cols-3 gap-2 font-body-sm text-body-sm">
+                    <div>
+                      <dt className="text-on-surface-variant">Terdaftar</dt>
+                      <dd className="text-on-surface">{formatCount(row.enrolled)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-on-surface-variant">Kehadiran</dt>
+                      <dd className="text-on-surface">{formatRate(row.average_attendance)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-on-surface-variant">Berisiko</dt>
+                      <dd className="text-on-surface">
+                        {row.at_risk > 0 ? (
+                          <Badge variant="warning">{formatCount(row.at_risk)}</Badge>
+                        ) : (
+                          '0'
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-on-surface-variant">Submission</dt>
+                      <dd className="text-on-surface">{formatRate(row.submission_rate)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-on-surface-variant">Kuis</dt>
+                      <dd className="text-on-surface">{formatRate(row.quiz_completion_rate)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-on-surface-variant">Ujian</dt>
+                      <dd className="text-on-surface">{formatRate(row.exam_completion_rate)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-outline-variant/30">
+              <Table>
+                <THead>
+                  <TR>
+                    <TH scope="col">Mata Kuliah</TH>
+                    <TH scope="col">Kelas</TH>
+                    <TH scope="col">Periode</TH>
+                    <TH scope="col">Dosen</TH>
+                    <TH scope="col" className="text-right">Terdaftar</TH>
+                    <TH scope="col" className="text-right">Submission</TH>
+                    <TH scope="col" className="text-right">Kuis</TH>
+                    <TH scope="col" className="text-right">Ujian</TH>
+                    <TH scope="col" className="text-right">Kehadiran</TH>
+                    <TH scope="col" className="text-right">Berisiko</TH>
                   </TR>
-                ))}
-              </TBody>
-            </Table>
-          </div>
+                </THead>
+                <TBody>
+                  {classes.map((row) => (
+                    <TR key={row.class_id}>
+                      <TD>
+                        <Link
+                          to={`/classes/${row.class_id}`}
+                          className="font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                          {row.course} — {row.course_name}
+                        </Link>
+                      </TD>
+                      <TD>{row.class_name}</TD>
+                      <TD>
+                        {row.academic_year} · {row.semester === 'ganjil' ? 'Ganjil' : 'Genap'}
+                      </TD>
+                      <TD>{row.lecturer ?? '—'}</TD>
+                      <TD className="text-right">{formatCount(row.enrolled)}</TD>
+                      <TD className="text-right">{formatRate(row.submission_rate)}</TD>
+                      <TD className="text-right">{formatRate(row.quiz_completion_rate)}</TD>
+                      <TD className="text-right">{formatRate(row.exam_completion_rate)}</TD>
+                      <TD className="text-right">{formatRate(row.average_attendance)}</TD>
+                      <TD className="text-right">
+                        {row.at_risk > 0 ? (
+                          <Badge variant="warning">{formatCount(row.at_risk)}</Badge>
+                        ) : (
+                          <span className="text-on-surface-variant">0</span>
+                        )}
+                      </TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            </div>
+          )}
           {meta && (
             <Pagination
               page={meta.page}
