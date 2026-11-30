@@ -58,6 +58,7 @@ import ExamAttemptPage from '../features/ujian/ExamAttemptPage';
 import ExamMonitorPage from '../features/ujian/ExamMonitorPage';
 import ExamEligibilityPage from '../features/ujian/ExamEligibilityPage';
 import ExamEditorPage from '../features/ujian/ExamEditorPage';
+import GradeRecapPage from '../features/nilai/GradeRecapPage';
 import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
 import { useAuthStore } from '../stores/authStore';
 
@@ -286,6 +287,11 @@ export function AppRoutes() {
               element={<ExamMonitorPage />}
             />
           </Route>
+
+          {/* Rute MVP 5 — Rekap Nilai & Kehadiran (Fase 4).
+              Semua peran; mahasiswa hanya menerima barisnya sendiri
+              (BR-003, ditegakkan backend). Ekspor dibatasi dosen/Admin. */}
+          <Route path="/classes/:classId/grade-recap" element={<GradeRecapPage />} />
 
           {/* Rute legacy MVP 2–5 (sementara, dihapus saat migrasi) */}
           {LEGACY_PAGES.map(({ key, component }) => (

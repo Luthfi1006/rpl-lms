@@ -10,19 +10,28 @@
  */
 
 import { downloadFile as httpDownloadFile } from './http';
+import type { AxiosRequestConfig } from 'axios';
 
 export type { PaginationMeta } from '../types/api';
 
-export async function downloadFile(path: string, fallbackName = 'unduhan'): Promise<{ filename: string }> {
-  const { blob, filename } = await httpDownloadFile(path);
+export async function downloadFile(
+  path: string,
+  fallbackName = 'unduhan',
+  config: AxiosRequestConfig = {}
+): Promise<{ filename: string }> {
+  const { blob, filename } = await httpDownloadFile(path, config);
   const resolvedName = filename && filename !== 'unduhan' ? filename : fallbackName;
   triggerBrowserDownload(blob, resolvedName);
   return { filename: resolvedName };
 }
 
 /** Unduh versi mentah (tanpa memicu anchor) — berguna untuk test/tautan fallback. */
-export async function fetchFileBlob(path: string, fallbackName = 'unduhan'): Promise<{ blob: Blob; filename: string }> {
-  const { blob, filename } = await httpDownloadFile(path);
+export async function fetchFileBlob(
+  path: string,
+  fallbackName = 'unduhan',
+  config: AxiosRequestConfig = {}
+): Promise<{ blob: Blob; filename: string }> {
+  const { blob, filename } = await httpDownloadFile(path, config);
   return { blob, filename: filename && filename !== 'unduhan' ? filename : fallbackName };
 }
 
