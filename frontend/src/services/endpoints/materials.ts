@@ -15,6 +15,7 @@ import { http } from '../http';
 import { normalizeApiError } from '../http';
 import { buildMultipartBody, newMultipartBoundary } from '../multipart';
 import type { Material } from '../../types/kelas';
+import { materialSchema, parseContract } from '../../types/kelas.schema';
 
 export interface UploadMaterialPayload {
   title: string;
@@ -55,7 +56,7 @@ export async function uploadMaterial(meetingId: string, payload: UploadMaterialP
         }
       },
     });
-    return response.data.data;
+    return parseContract(materialSchema, response.data.data, 'POST /meetings/:meetingId/materials');
   } catch (error) {
     throw normalizeApiError(error);
   }
@@ -63,7 +64,7 @@ export async function uploadMaterial(meetingId: string, payload: UploadMaterialP
 
 export async function updateMaterial(materialId: string, payload: UpdateMaterialPayload): Promise<Material> {
   const { data } = await requestData<Material>({ method: 'PUT', url: `/materials/${materialId}`, data: payload });
-  return data;
+  return parseContract(materialSchema, data, 'PUT /materials/:id');
 }
 
 export async function deleteMaterial(materialId: string): Promise<void> {

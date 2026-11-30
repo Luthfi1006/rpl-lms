@@ -14,6 +14,7 @@
 import { http } from '../http';
 import type { ApiEnvelope } from '../../types/api';
 import type { Meeting, UpdateMeetingPayload } from '../../types/kelas';
+import { meetingListSchema, meetingSchema, parseContract } from '../../types/kelas.schema';
 
 /** Baris mentah backend sebelum normalisasi. */
 interface RawMeeting extends Omit<Meeting, 'material_count'> {
@@ -31,15 +32,16 @@ export function normalizeMeeting(row: RawMeeting): Meeting {
 
 export async function getMeetings(classId: string): Promise<Meeting[]> {
   const res = await http.get<ApiEnvelope<RawMeeting[]>>(`/classes/${classId}/meetings`);
-  return (res.data.data ?? []).map(normalizeMeeting);
+  const meetings = (res.data.data ?? []).map(normalizeMeeting);
+  return parseContract(meetingListSchema, meetings, 'GET /classes/:classId/meetings');
 }
 
 export async function getMeeting(meetingId: string): Promise<Meeting> {
   const res = await http.get<ApiEnvelope<RawMeeting>>(`/meetings/${meetingId}`);
-  return normalizeMeeting(res.data.data);
+  return parseContract(meetingSchema, normalizeMeeting(res.data.data), 'GET /meetings/:id');
 }
 
 export async function updateMeeting(meetingId: string, payload: UpdateMeetingPayload): Promise<Meeting> {
   const res = await http.put<ApiEnvelope<RawMeeting>>(`/meetings/${meetingId}`, payload);
-  return normalizeMeeting(res.data.data);
+  return parseContract(meetingSchema, normalizeMeeting(res.data.data), 'PUT /meetings/:id');
 }

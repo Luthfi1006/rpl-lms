@@ -310,16 +310,16 @@ frontend/src/
 
 ---
 
-### Fase 6 — Hardening & Handoff (🔄)
+### Fase 6 — Hardening & Handoff (✅)
 
 - [x] Skeleton, empty state, error state pada seluruh halaman MVP 2.
 - [x] Audit responsif 375/768/1440 (timeline pertemuan → daftar vertikal di mobile; tabel → kartu).
 - [x] Audit aksesibilitas: label tombol ikon, `aria-live` untuk status sesi, fokus modal.
 - [x] Pastikan tidak ada fixture tersisa di modul kelas/materi/presensi.
-- [x] `npm run typecheck`, `npm run test`, `npm run build` hijau (0 · 156/156 · build sukses).
+- [x] `npm run typecheck`, `npm run test`, `npm run build` hijau (0 · 360/360 · build sukses).
 - [x] Catat handoff ke MVP 3 (slot tugas per pertemuan) dan MVP 4 (slot kuis + timeline) — lihat Catatan Handoff.
-- [!] E2E Playwright belum dijalankan pada lingkungan ini (browser belum terpasang); skenario tercatat di Bab 7.
-- [!] Zod-runtime kontrak belum diimplementasikan (MSW + tipe TypeScript dipakai sebagai kontrak saat ini).
+- [x] E2E Playwright dijalankan pada backend nyata (3/3 lulus, dapat diulang): `tests/e2e/materi.spec.ts` (dosen unggah → mahasiswa unduh → dosen sunting & hapus) dan `tests/e2e/presensi.spec.ts` (dosen buka sesi → mahasiswa check-in → dosen koreksi → tutup sesi) dengan helper `tests/e2e/helpers/api.ts` (login API, enrollment via admin, pemilihan pertemuan bersih, pembersihan materi E2E).
+- [x] Zod-runtime kontrak diimplementasikan: `types/kelas.schema.ts` (classes/meetings/materials/attendance) dipasang di `services/endpoints/*` setelah normalisasi; pelanggaran kontrak melempar `HttpApiError` `E_CONTRACT`; test kontrak `tests/integration/contracts.test.ts`.
 
 **DoD fase:** modul MVP 2 siap demo tanpa data mock.
 
@@ -386,7 +386,7 @@ frontend/src/
 | 3 — Materi Pembelajaran | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 156/156 · build ✅ | kolom pengunggah tidak di kontrak; backend 400 bukan 413 (ditangani keduanya) |
 | 4 — Presensi Digital | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 156/156 · build ✅ | `is_auto_generated` tidak di kontrak (inferensi); tanpa countdown server; polling 20 dtk saat OPEN |
 | 5 — Rekapitulasi Kehadiran | P2 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 156/156 · build ✅ | total HADIR/SAKIT/IZIN/ALPA; ambang dari `attendance.threshold_percentage` (fallback 70); `total_meetings` dari API; ekspor CSV ditunda |
-| 6 — Hardening & Handoff | P2 | 🔄 | 2026-11-30 | — | typecheck 0 · test 156/156 · build ✅ | E2E Playwright & Zod-runtime kontrak `[!]`; handoff tercatat di §10.3 |
+| 6 — Hardening & Handoff | P2 | ✅ | 2026-11-30 | 2026-12-01 | typecheck 0 · test 360/360 · E2E 3/3 · build ✅ | Kontrak Zod (`types/kelas.schema.ts`) + E2E Playwright terhadap backend nyata (`tests/e2e/`, dapat diulang pada DB yang sama); handoff tercatat di §10.3 |
 
 ### 10.2 Log Progress
 
@@ -399,6 +399,8 @@ frontend/src/
 | 2026-11-30 | 4 | Fase 4 Presensi: buka/tutup sesi (toleransi 1–180), tabel kehadiran + koreksi, kartu check-in mahasiswa, polling 20 dtk saat OPEN untuk semua peran | `components/AttendanceSessionPanel.tsx`, `AttendanceTable.tsx`, `CheckInCard.tsx`, `hooks/useAttendance.ts`, `hooks/useMeeting.ts`, `services/endpoints/attendance.ts` | `npm run typecheck` ✅; `npm run test` ✅; `npm run build` ✅ | PR #96 |
 | 2026-11-30 | 5 | Fase 5 Rekap: matriks kehadiran, total HADIR/SAKIT/IZIN/ALPA, persentase, filter/pencarian, ambang dari config, halaman presensi pribadi mahasiswa | `AttendanceRecapPage.tsx`, `MyAttendancePage.tsx`, `hooks/useAttendance.ts`, `services/endpoints/attendance.ts` | `npm run typecheck` ✅; `npm run test` ✅; `npm run build` ✅ | PR #96 |
 | 2026-11-30 | review | Perbaikan review PR #96: rekonsiliasi `origin/main` (Fase 1–2 PR #91 + MVP 3 tetap utuh), `summary?.hadir`, `enabled` config query, BOM dihapus, URL sync + debounce + komponen design system Fase 1 dipulihkan, dokumen diselaraskan | `features/kelas/**`, `routes/index.tsx`, `tests/**`, `IMPLEMENTATION_PLAN_MVP2_FRONTEND.md` | `npm run typecheck` 0 · `npm run test` 156/156 ✅ · `npm run build` ✅ | `937a141` |
+| 2026-11-30 | 6 | Kontrak runtime Zod MVP 2: skema `classes/meetings/materials/attendance` (`types/kelas.schema.ts`, cermin `types/kelas.ts` + bentuk aktual backend), dipasang di `services/endpoints/*` setelah normalisasi (`parseContract` → `HttpApiError` `E_CONTRACT`), `ClassDetail.meetings` dikoreksi ke bentuk legacy `toLegacyMeetingShape`, test kontrak + negatif | `types/kelas.schema.ts`, `types/kelas.ts`, `services/endpoints/{classes,meetings,materials,attendance}.ts`, `tests/integration/contracts.test.ts` | `npm run typecheck` 0 · `npm run test` 360/360 ✅ · `npm run build` ✅ | `973c612` |
+| 2026-12-01 | 6 | E2E Playwright MVP 2 terhadap backend nyata (bukan mock): materi (dosen unggah → mahasiswa unduh blob → dosen sunting & hapus) dan presensi (dosen buka sesi → mahasiswa check-in HADIR → dosen koreksi ke IZIN → tutup sesi, ALPA otomatis), helper API (login, enrollment via admin, pemilihan pertemuan bersih, pembersihan materi) agar dapat diulang pada DB seed yang sama | `tests/e2e/helpers/api.ts`, `tests/e2e/materi.spec.ts`, `tests/e2e/presensi.spec.ts` | `npx playwright test` 3/3 ✅ (2 run berturut-turut) | `8367e75` |
 
 **Format baris baru:**
 
@@ -422,7 +424,7 @@ Diverifikasi terhadap `backend/src` + OpenAPI v1.4.1; tidak mengubah backend.
 8. Rekap: `total_sessions` = sesi yang pernah dibuka; `percentage = total_hadir / total_sessions × 100`; mahasiswa hanya menerima baris sendiri; `total_meetings` dari API.
 9. `PUT /meetings/:id`: `scheduled_at` ISO dengan offset; `.strict()`; `description` nullable.
 10. Sesi tertutup yang dibuka ulang menghapus ALPA otomatis namun mempertahankan koreksi manual. `server_time` belum tersedia di MVP 2.
-11. E2E Playwright dan Zod-runtime kontrak belum dijalankan/diimplementasikan (lihat Fase 6 `[!]`); ekspor CSV rekap ditunda ke MVP 5.
+11. E2E Playwright dijalankan terhadap backend nyata (3/3 lulus; lihat Fase 6): skenario materi & presensi lintas peran dengan data seed, dapat diulang pada DB yang sama. Kontrak runtime Zod sudah diimplementasikan (`types/kelas.schema.ts` + `tests/integration/contracts.test.ts`, dipasang di `services/endpoints/*`); ekspor CSV rekap ditunda ke MVP 5.
 
 ### Catatan Handoff
 

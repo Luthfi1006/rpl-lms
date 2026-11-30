@@ -13,6 +13,7 @@
 import { http } from '../http';
 import type { ApiEnvelope } from '../../types/api';
 import type { ClassDetail, ClassListItem, ClassListParams, ClassListResult } from '../../types/kelas';
+import { classDetailSchema, classListResultSchema, parseContract } from '../../types/kelas.schema';
 import { useAuthStore } from '../../stores/authStore';
 import { formatLecturerName } from '../../lib/user';
 
@@ -74,17 +75,25 @@ export async function getClasses(params: ClassListParams = {}): Promise<ClassLis
 
   if (role === 'admin') {
     const res = await http.get<ApiEnvelope<ClassListItem[]>>('/admin/classes', { params: query });
-    return {
-      items: (res.data.data ?? []).map(normalizeAdminClass),
-      meta: res.data.meta ?? { page: 1, limit: 0, total: 0, totalPages: 0 },
-    };
+    return parseContract(
+      classListResultSchema,
+      {
+        items: (res.data.data ?? []).map(normalizeAdminClass),
+        meta: res.data.meta ?? { page: 1, limit: 0, total: 0, totalPages: 0 },
+      },
+      'GET /admin/classes',
+    );
   }
 
   const res = await http.get<ApiEnvelope<ClassListItem[]>>('/classes', { params: query });
-  return {
-    items: res.data.data ?? [],
-    meta: res.data.meta ?? { page: 1, limit: 0, total: 0, totalPages: 0 },
-  };
+  return parseContract(
+    classListResultSchema,
+    {
+      items: res.data.data ?? [],
+      meta: res.data.meta ?? { page: 1, limit: 0, total: 0, totalPages: 0 },
+    },
+    'GET /classes',
+  );
 }
 
 /**
@@ -100,26 +109,30 @@ export async function getClassDetail(classId: string): Promise<ClassDetail> {
   if (role === 'admin') {
     const res = await http.get<ApiEnvelope<AdminClassRow>>(`/admin/classes/${classId}`);
     const row = res.data.data;
-    return {
-      id: row.id,
-      name: row.name,
-      academic_year: row.academic_year,
-      semester: row.semester,
-      capacity: row.capacity,
-      enrolled_count: row._count?.enrollments ?? 0,
-      total_meetings: TOTAL_MEETINGS,
-      course: row.course,
-      lecturer: {
-        id: row.lecturer.id,
-        nidn: row.lecturer.nidn,
-        nip: row.lecturer.nip,
-        full_name: row.lecturer.user?.profile?.full_name ?? null,
-        formatted_name: formatLecturerName(row.lecturer),
-        email: row.lecturer.user?.email ?? null,
+    return parseContract(
+      classDetailSchema,
+      {
+        id: row.id,
+        name: row.name,
+        academic_year: row.academic_year,
+        semester: row.semester,
+        capacity: row.capacity,
+        enrolled_count: row._count?.enrollments ?? 0,
+        total_meetings: TOTAL_MEETINGS,
+        course: row.course,
+        lecturer: {
+          id: row.lecturer.id,
+          nidn: row.lecturer.nidn,
+          nip: row.lecturer.nip,
+          full_name: row.lecturer.user?.profile?.full_name ?? null,
+          formatted_name: formatLecturerName(row.lecturer),
+          email: row.lecturer.user?.email ?? null,
+        },
       },
-    };
+      'GET /admin/classes/:id',
+    );
   }
 
   const res = await http.get<ApiEnvelope<ClassDetail>>(`/classes/${classId}`);
-  return res.data.data;
+  return parseContract(classDetailSchema, res.data.data, 'GET /classes/:id');
 }

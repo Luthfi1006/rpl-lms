@@ -11,7 +11,20 @@
  */
 
 import { requestData } from '../http';
-import type { AttendanceRecap, AttendanceRecordsResult, AttendanceSession, PresenceStatus } from '../../types/kelas';
+import type {
+  AttendanceRecap,
+  AttendanceRecord,
+  AttendanceRecordsResult,
+  AttendanceSession,
+  PresenceStatus,
+} from '../../types/kelas';
+import {
+  attendanceRecapSchema,
+  attendanceRecordSchema,
+  attendanceRecordsResultSchema,
+  meetingAttendanceSessionSchema,
+  parseContract,
+} from '../../types/kelas.schema';
 
 export async function openAttendanceSession(meetingId: string, toleranceMinutes?: number): Promise<AttendanceSession> {
   const body = toleranceMinutes !== undefined ? { tolerance_minutes: toleranceMinutes } : {};
@@ -20,7 +33,7 @@ export async function openAttendanceSession(meetingId: string, toleranceMinutes?
     url: `/meetings/${meetingId}/attendance/open`,
     data: body,
   });
-  return data;
+  return parseContract(meetingAttendanceSessionSchema, data, 'POST /meetings/:meetingId/attendance/open');
 }
 
 export async function closeAttendanceSession(meetingId: string): Promise<AttendanceSession> {
@@ -29,17 +42,17 @@ export async function closeAttendanceSession(meetingId: string): Promise<Attenda
     url: `/meetings/${meetingId}/attendance/close`,
     data: {},
   });
-  return data;
+  return parseContract(meetingAttendanceSessionSchema, data, 'POST /meetings/:meetingId/attendance/close');
 }
 
-export async function checkIn(sessionId: string): Promise<unknown> {
+export async function checkIn(sessionId: string): Promise<AttendanceRecord> {
   const { data } = await requestData<unknown>({ method: 'POST', url: `/attendance/${sessionId}/check-in` });
-  return data;
+  return parseContract(attendanceRecordSchema, data, 'POST /attendance/:sessionId/check-in');
 }
 
 export async function getAttendanceRecords(sessionId: string): Promise<AttendanceRecordsResult> {
   const { data } = await requestData<AttendanceRecordsResult>({ method: 'GET', url: `/attendance/${sessionId}/records` });
-  return data;
+  return parseContract(attendanceRecordsResultSchema, data, 'GET /attendance/:sessionId/records');
 }
 
 export interface UpdateAttendanceRecordPayload {
@@ -47,12 +60,12 @@ export interface UpdateAttendanceRecordPayload {
   notes?: string | null;
 }
 
-export async function updateAttendanceRecord(recordId: string, payload: UpdateAttendanceRecordPayload): Promise<unknown> {
+export async function updateAttendanceRecord(recordId: string, payload: UpdateAttendanceRecordPayload): Promise<AttendanceRecord> {
   const { data } = await requestData<unknown>({ method: 'PUT', url: `/attendance/records/${recordId}`, data: payload });
-  return data;
+  return parseContract(attendanceRecordSchema, data, 'PUT /attendance/records/:id');
 }
 
 export async function getAttendanceRecap(classId: string): Promise<AttendanceRecap> {
   const { data } = await requestData<AttendanceRecap>({ method: 'GET', url: `/classes/${classId}/attendance-recap` });
-  return data;
+  return parseContract(attendanceRecapSchema, data, 'GET /classes/:classId/attendance-recap');
 }

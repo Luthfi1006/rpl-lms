@@ -1,0 +1,176 @@
+/**
+ * tests/integration/contracts.test.ts
+ *
+ * Kontrak runtime Zod (Fase 6 — IMPLEMENTATION_PLAN_MVP2_FRONTEND Bab 7):
+ * - Fixture MSW (`tests/mocks/kelas.ts`, `tests/mocks/classFixtures.ts`)
+ *   harus memenuhi skema `types/kelas.schema.ts`.
+ * - Bentuk legacy `toLegacyMeetingShape` (meetings pada `GET /classes/:id`)
+ *   memenuhi `legacyMeetingShapeSchema` tetapi BUKAN `meetingSchema` penuh —
+ *   dokumentasi eksekusi atas catatan ketidaksesuaian §10.3.
+ * - `parseContract` melempar `HttpApiError` berkode `E_CONTRACT` pada payload
+ *   yang melanggar kontrak.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  attendanceRecapSchema,
+  attendanceRecordSchema,
+  attendanceRecordsResultSchema,
+  classDetailSchema,
+  classListItemSchema,
+  classListResultSchema,
+  legacyMeetingShapeSchema,
+  materialSchema,
+  meetingAttendanceSessionSchema,
+  meetingListSchema,
+  meetingSchema,
+  parseContract,
+} from '@/types/kelas.schema';
+import { HttpApiError, type ApiEnvelope } from '@/types/api';
+import type { ClassListItem } from '@/types/kelas';
+import {
+  envelope,
+  makeAttendanceSession,
+  makeAttendanceRecord,
+  makeClass,
+  makeMeeting,
+  makeMeetings,
+  makeRecap,
+  mockMaterial,
+} from '../mocks/kelas';
+import { adminClassRow, buildMeetings, classDetailPayload } from '../mocks/classFixtures';
+
+/** Normalisasi admin yang sama dengan services/endpoints/classes.ts. */
+function normalizeAdminRow(row: typeof adminClassRow): ClassListItem {
+  return {
+    id: row.id,
+    name: row.name,
+    academic_year: row.academic_year,
+    semester: row.semester,
+    capacity: row.capacity,
+    enrolled_count: row._count.enrollments,
+    total_meetings: 16,
+    course: row.course,
+    lecturer: {
+      id: row.lecturer.id,
+      nidn: row.lecturer.nidn,
+      nip: row.lecturer.nip,
+      full_name: row.lecturer.user?.profile?.full_name ?? null,
+      formatted_name: 'Dr. Bayu Pratama, M.Kom.',
+    },
+  };
+}
+
+describe('Kontrak kelas (Fase 1–2)', () => {
+  it('baris kelas mahasiswa/dosen & hasil normalisasi admin memenuhi classListItemSchema', () => {
+    expect(classListItemSchema.safeParse(makeClass()).success).toBe(true);
+    expect(classListItemSchema.safeParse(normalizeAdminRow(adminClassRow)).success).toBe(true);
+  });
+
+  it('classListResultSchema menerima envelope GET /classes (items + meta)', () => {
+    const payload: ApiEnvelope<unknown> = {
+      success: true,
+      message: 'ok',
+      data: [makeClass()],
+      meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    };
+    expect(
+      classListResultSchema.safeParse({ items: payload.data, meta: payload.meta }).success,
+    ).toBe(true);
+  });
+
+  it('classDetailPayload (GET /classes/:id) memenuhi classDetailSchema', () => {
+    expect(classDetailSchema.safeParse(classDetailPayload).success).toBe(true);
+  });
+
+  it('detail tanpa meetings tetap valid (jalur admin dinormalisasi)', () => {
+    const { meetings: _meetings, ...withoutMeetings } = classDetailPayload;
+    expect(classDetailSchema.safeParse(withoutMeetings).success).toBe(true);
+  });
+});
+
+describe('Kontrak pertemuan (Fase 2)', () => {
+  it('baris Prisma meetings (buildMeetings, makeMeeting) memenuhi meetingSchema setelah normalisasi', () => {
+    for (const raw of buildMeetings()) {
+      const { _count, ...rest } = raw as typeof raw & { _count?: { materials?: number } };
+      const normalized = { ...rest, materials: [], material_count: _count?.materials ?? 0 };
+      expect(meetingSchema.safeParse(normalized).success).toBe(true);
+    }
+    expect(meetingListSchema.safeParse(makeMeetings(16)).success).toBe(true);
+  });
+
+  it('bentuk legacy GET /classes/:id memenuhi legacyMeetingShapeSchema namun bukan meetingSchema', () => {
+    const legacy = {
+      id: 'mtg-1',
+      meeting_number: 1,
+      title: 'Topik 1',
+      description: null,
+      type: 'REGULAR',
+      is_exam: false,
+      exam_type: 'NONE',
+      is_published: true,
+      attendance_required_percentage: null,
+      material_count: 0,
+      has_attendance_session: false,
+    };
+    expect(legacyMeetingShapeSchema.safeParse(legacy).success).toBe(true);
+    // Tanpa class_id + attendance_session → melanggar skema pertemuan penuh.
+    expect(meetingSchema.safeParse(legacy).success).toBe(false);
+  });
+
+  it('meetingSchema menolak exam_type di luar enum', () => {
+    const raw = makeMeeting(1, { exam_type: 'QUIZ' });
+    const { _count, ...rest } = raw;
+    expect(meetingSchema.safeParse({ ...rest, material_count: 0 }).success).toBe(false);
+  });
+});
+
+describe('Kontrak materi (Fase 3)', () => {
+  it('mockMaterial memenuhi materialSchema', () => {
+    expect(materialSchema.safeParse(mockMaterial).success).toBe(true);
+  });
+
+  it('materi tanpa file (dari meeting detail) ditolak', () => {
+    const { file: _file, ...withoutFile } = mockMaterial;
+    expect(materialSchema.safeParse(withoutFile).success).toBe(false);
+  });
+});
+
+describe('Kontrak presensi (Fase 4–5)', () => {
+  it('sesi, rekaman, dan hasil records memenuhi skema', () => {
+    expect(meetingAttendanceSessionSchema.safeParse(makeAttendanceSession()).success).toBe(true);
+    expect(attendanceRecordSchema.safeParse(makeAttendanceRecord()).success).toBe(true);
+    expect(
+      attendanceRecordsResultSchema.safeParse({
+        session: makeAttendanceSession(),
+        summary: { total_students: 1, recorded_count: 1, hadir: 1, sakit: 0, izin: 0, alpa: 0, not_recorded: 0 },
+        records: [makeAttendanceRecord()],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rekaman dengan status di luar HADIR/SAKIT/IZIN/ALPA ditolak', () => {
+    expect(attendanceRecordSchema.safeParse(makeAttendanceRecord({ status: 'TERLAMBAT' })).success).toBe(false);
+  });
+
+  it('makeRecap memenuhi attendanceRecapSchema', () => {
+    expect(attendanceRecapSchema.safeParse(makeRecap()).success).toBe(true);
+  });
+});
+
+describe('parseContract', () => {
+  it('melempar HttpApiError E_CONTRACT saat payload melanggar kontrak', () => {
+    try {
+      parseContract(materialSchema, { id: 'x' }, 'POST /meetings/:meetingId/materials');
+      expect.unreachable('parseContract seharusnya melempar');
+    } catch (error) {
+      expect(error).toBeInstanceOf(HttpApiError);
+      expect((error as HttpApiError).code).toBe('E_CONTRACT');
+      expect((error as HttpApiError).message).toContain('POST /meetings/:meetingId/materials');
+    }
+  });
+
+  it('mengembalikan data hasil parse saat valid', () => {
+    const parsed = parseContract(materialSchema, mockMaterial, 'PUT /materials/:id');
+    expect(parsed.title).toBe(mockMaterial.title);
+  });
+});

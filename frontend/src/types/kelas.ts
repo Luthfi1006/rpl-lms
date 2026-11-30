@@ -136,6 +136,22 @@ export interface UpdateMeetingPayload {
   scheduled_at?: string | null;
 }
 
+/** Bentuk legacy pertemuan pada `GET /classes/:id` (toLegacyMeetingShape backend):
+ *  tanpa `class_id`, `scheduled_at`, dan objek `attendance_session` (hanya flag). */
+export interface LegacyMeetingShape {
+  id: string;
+  meeting_number: number;
+  title: string;
+  description: string | null;
+  type: MeetingType;
+  is_exam: boolean;
+  exam_type: MeetingExamType;
+  is_published: boolean;
+  attendance_required_percentage: number | null;
+  material_count: number;
+  has_attendance_session: boolean;
+}
+
 /** Detail ruang kelas (`GET /classes/:id`; admin via `GET /admin/classes/:id`). */
 export interface ClassDetail {
   id: string;
@@ -147,8 +163,9 @@ export interface ClassDetail {
   total_meetings: number;
   course: ClassCourse & { description?: string | null };
   lecturer: ClassLecturer & { email?: string | null };
-  /** Respons detail menyertakan 16 pertemuan (dipakai sebagian halaman). */
-  meetings?: Meeting[];
+  /** Respons detail menyertakan 16 pertemuan bentuk legacy (timeline memakai
+   *  `GET /classes/:classId/meetings` terpisah yang mengirim baris penuh). */
+  meetings?: LegacyMeetingShape[];
 }
 
 // ---------------------------------------------------------------------------
