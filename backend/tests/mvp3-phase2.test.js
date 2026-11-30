@@ -166,6 +166,14 @@ describe('Fase 2 MVP 3: penerbitan tugas', () => {
       body: { instructions: 'Instruksi diperbarui', is_published: false },
     });
     assert.equal(update.status, 200);
+    assert.equal((await update.json()).data.instructions, 'Instruksi diperbarui');
+
+    const clearInstructions = await request(`/api/assignments/${assignment.id}`, {
+      method: 'PUT',
+      body: { instructions: '' },
+    });
+    assert.equal(clearInstructions.status, 200);
+    assert.equal((await clearInstructions.json()).data.instructions, null);
 
     const oldFileId = (await prisma.assignment.findUnique({ where: { id: assignment.id }, select: { file_soal_id: true } })).file_soal_id;
     const oldFile = await prisma.file.findUnique({ where: { id: oldFileId } });

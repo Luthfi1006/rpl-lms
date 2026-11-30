@@ -26,6 +26,8 @@ import { useAssignment, useDeleteAssignment } from './hooks/useAssignments';
 import DeadlineCountdown from './components/DeadlineCountdown';
 import SubmissionStatusBadge from './components/SubmissionStatusBadge';
 import SubmissionUploadCard from './components/SubmissionUploadCard';
+import { useAssignmentNotice } from './hooks/useAssignmentNotice';
+import { NoticeStack } from '../kelas/hooks/useKelasToast';
 import {
   formatFileSize,
   parseApiDate,
@@ -42,6 +44,7 @@ export default function AssignmentDetailPage() {
 
   const query = useAssignment(assignmentId);
   const deleteMutation = useDeleteAssignment(classId);
+  const notices = useAssignmentNotice();
 
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -50,6 +53,13 @@ export default function AssignmentDetailPage() {
   const data = query.data?.assignment;
   const serverTime = query.data?.serverTime ?? null;
   const due = data ? parseApiDate(data.due_date) : null;
+  const submittedCount = data?.roster_summary?.submitted;
+  const submissionImpact =
+    submittedCount === undefined
+      ? ' bersama seluruh submission'
+      : submittedCount > 0
+        ? ` bersama ${submittedCount} submission`
+        : '';
 
   // Status mahasiswa memakai detail `my_submission` (memuat submitted_at & is_late).
   const studentStatus =
@@ -76,7 +86,10 @@ export default function AssignmentDetailPage() {
     deleteMutation.mutate(assignmentId, {
       onSuccess: () => {
         setConfirmDeleteOpen(false);
-        routerNavigate(`/classes/${classId}/assignments`, { replace: true });
+        routerNavigate(`/classes/${classId}/assignments`, {
+          replace: true,
+          state: { assignmentNotice: 'Tugas berhasil dihapus.' },
+        });
       },
       onError: () => {
         // Dialog tetap terbuka; pesan error ditampilkan di dalamnya.
@@ -87,6 +100,7 @@ export default function AssignmentDetailPage() {
   return (
     <AppShell onNavChange={navigate}>
       <div className="flex flex-col gap-space-lg w-full py-space-md">
+        <NoticeStack notices={notices.notices} onDismiss={notices.dismiss} />
         <nav aria-label="Navigasi tugas">
           <Link
             to={`/classes/${classId}/assignments`}
@@ -334,7 +348,7 @@ export default function AssignmentDetailPage() {
               ? (deleteMutation.error instanceof Error
                   ? deleteMutation.error.message
                   : 'Tugas gagal dihapus.')
-              : `Tugas "${data?.title ?? ''}" beserta seluruh submission dan berkasnya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`
+              : `Tugas "${data?.title ?? ''}" akan dihapus permanen${submissionImpact} dan berkasnya. Tindakan ini tidak dapat dibatalkan.`
           }
           confirmLabel="Ya, hapus tugas"
           loading={deleteMutation.isPending}

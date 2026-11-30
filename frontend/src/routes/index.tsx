@@ -40,12 +40,12 @@ import MyAttendancePage from '../features/kelas/MyAttendancePage';
 import AssignmentListPage from '../features/tugas/AssignmentListPage';
 import AssignmentDetailPage from '../features/tugas/AssignmentDetailPage';
 import SubmissionRosterPage from '../features/tugas/SubmissionRosterPage';
-import AssignmentRoutePending from '../features/tugas/AssignmentRoutePending';
 import TimelinePage from '../features/timeline/TimelinePage';
 import NotificationsPage from '../features/notifications/NotificationsPage';
 import QuizListPage from '../features/kuis/QuizListPage';
 import QuizDetailPage from '../features/kuis/QuizDetailPage';
 import QuizRoutePending from '../features/kuis/QuizRoutePending';
+import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -243,29 +243,28 @@ export function AppRoutes() {
           {/* Rute MVP 3 — Tugas (Bab 3.1 IMPLEMENTATION_PLAN_MVP3_FRONTEND).
               Daftar & detail aktif sejak Fase 1; roster submission (Fase 4)
               dibatasi dosen pengampu/Admin via guard peran (403 backend
-              tetap ditegakkan). Rute form (Fase 2) sementara halaman pending
-              agar deep-link notifikasi/tombol tidak mati. Rute detail wajib
-              cocok dengan `link` notifikasi backend:
+              tetap ditegakkan); rute form (Fase 2) juga dibatasi dosen/Admin.
+              Rute detail wajib cocok dengan `link` notifikasi backend:
               /classes/:classId/assignments/:assignmentId. */}
           <Route path="/classes/:classId/assignments" element={<AssignmentListPage />} />
           <Route
             path="/classes/:classId/assignments/:assignmentId"
             element={<AssignmentDetailPage />}
           />
-          <Route
-            path="/classes/:classId/assignments/:assignmentId/edit"
-            element={<AssignmentRoutePending section="form" />}
-          />
           <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route
+              path="/classes/:classId/assignments/:assignmentId/edit"
+              element={<AssignmentFormPage />}
+            />
+            <Route
+              path="/classes/:classId/meetings/:meetingId/assignments/new"
+              element={<AssignmentFormPage />}
+            />
             <Route
               path="/classes/:classId/assignments/:assignmentId/submissions"
               element={<SubmissionRosterPage />}
             />
           </Route>
-          <Route
-            path="/classes/:classId/meetings/:meetingId/assignments/new"
-            element={<AssignmentRoutePending section="form" />}
-          />
 
           {/* Rute MVP 4 — Kuis (Bab 3.1 IMPLEMENTATION_PLAN_MVP4_FRONTEND).
               Daftar & detail aktif sejak Fase 3; editor (Fase 4), pengerjaan

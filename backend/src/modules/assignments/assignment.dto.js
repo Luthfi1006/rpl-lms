@@ -47,11 +47,15 @@ const dueDateSchema = z
   .datetime({ offset: true, message: 'due_date harus format ISO 8601 dengan zona waktu' });
 
 const booleanSchema = z.union([z.boolean(), z.enum(['true', 'false'])]).transform((value) => value === true || value === 'true');
+const instructionsSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  z.string().trim().max(5000, 'Instruksi maksimal 5000 karakter').nullable().optional()
+);
 
 export const createAssignmentSchema = {
   body: z.object({
     title: z.string().trim().min(1, 'Judul tugas wajib diisi').max(150, 'Judul tugas maksimal 150 karakter'),
-    instructions: z.string().trim().max(5000, 'Instruksi maksimal 5000 karakter').optional().nullable(),
+    instructions: instructionsSchema,
     weight_percentage: weightSchema,
     due_date: dueDateSchema,
     allow_late: booleanSchema.optional().default(false),
@@ -63,7 +67,7 @@ export const updateAssignmentSchema = {
   params: assignmentIdParamSchema.params,
   body: z.object({
     title: z.string().trim().min(1, 'Judul tugas tidak boleh kosong').max(150).optional(),
-    instructions: z.string().trim().max(5000).nullable().optional(),
+    instructions: instructionsSchema,
     weight_percentage: weightSchema.optional(),
     due_date: dueDateSchema.optional(),
     allow_late: booleanSchema.optional(),

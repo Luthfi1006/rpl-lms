@@ -18,7 +18,7 @@
  */
 
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -26,6 +26,7 @@ import { AppProviders, queryClient } from '@/providers/AppProviders';
 import { AppRoutes } from '@/routes';
 import { useAuthStore } from '@/stores/authStore';
 import type { Role } from '@/types/auth';
+import type { AssignmentDetail } from '@/types/tugas';
 import { server } from '../mocks/server';
 import { CLASS_ID } from '../mocks/classFixtures';
 import {
@@ -95,6 +96,23 @@ function renderAt(role: Role, path: string) {
   );
 }
 
+function renderAssignmentFormAt(role: Role, path: string) {
+  seedSession(role);
+  useAuthStore.setState({
+    user: { id: '', username: '', email: '', role: 'mahasiswa', name: '' },
+    status: 'authenticated',
+    isAuthenticated: true,
+  });
+  mockProfile(role);
+  return render(
+    <AppProviders>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AppProviders>
+  );
+}
+
 function mockList(role: Role) {
   const rows = role === 'mahasiswa' ? mahasiswaAssignmentRows() : dosenAssignmentRows();
   server.use(
@@ -104,9 +122,21 @@ function mockList(role: Role) {
   );
 }
 
-function mockDetail({ id = 'asg-1', role = 'mahasiswa' as Role, status = 200 } = {}) {
-  const payload =
-    role === 'mahasiswa' ? mahasiswaAssignmentDetail({ id }) : dosenAssignmentDetail();
+function mockDetail({
+  id = 'asg-1',
+  role = 'mahasiswa' as Role,
+  status = 200,
+  overrides = {},
+}: {
+  id?: string;
+  role?: Role;
+  status?: number;
+  overrides?: Partial<AssignmentDetail>;
+} = {}) {
+  const payload = {
+    ...(role === 'mahasiswa' ? mahasiswaAssignmentDetail({ id }) : dosenAssignmentDetail()),
+    ...overrides,
+  };
   server.use(
     http.get(`${API}/assignments/:id`, ({ params }) => {
       if (String(params.id) !== id || status !== 200) {
@@ -135,6 +165,21 @@ function mockDetail({ id = 'asg-1', role = 'mahasiswa' as Role, status = 200 } =
 beforeEach(() => {
   queryClient.clear();
   vi.unstubAllGlobals();
+  server.use(
+    http.get(`${API}/admin/config`, () =>
+      HttpResponse.json({
+        success: true,
+        message: 'ok',
+        data: {
+          file: {
+            allowed_extensions: ['.pdf', '.docx', '.xlsx', '.zip'],
+            max_size_mb: 10,
+            max_size_bytes: 10 * 1024 * 1024,
+          },
+        },
+      })
+    )
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -425,6 +470,24 @@ describe('AssignmentDetailPage — dosen', () => {
     expect(
       await screen.findByRole('heading', { name: /daftar tugas/i })
     ).toBeInTheDocument();
+    expect(await screen.findByText('Tugas berhasil dihapus.')).toBeInTheDocument();
+  });
+
+  it('tidak menampilkan jumlah submission nol pada konfirmasi hapus', async () => {
+    const user = userEvent.setup();
+    mockDetail({
+      id: 'asg-1',
+      role: 'dosen',
+      overrides: {
+        roster_summary: { total_students: 35, submitted: 0, late: 0, graded: 0, not_submitted: 35 },
+      },
+    });
+    renderAt('dosen', `${LIST_PATH}/asg-1`);
+
+    await user.click(await screen.findByRole('button', { name: /hapus/i }));
+    const dialog = await screen.findByRole('dialog', { name: /hapus tugas\?/i });
+    expect(within(dialog).getByText(/dihapus permanen/i)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/0 submission/i)).not.toBeInTheDocument();
   });
 
   it('hapus gagal 403: pesan error di dialog, dialog tetap terbuka', async () => {
@@ -487,5 +550,197 @@ describe('MeetingDetailPage — tautan Daftar Tugas', () => {
     await user.click(screen.getByRole('link', { name: /daftar tugas/i }));
 
     expect(await screen.findByRole('heading', { name: /daftar tugas/i })).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FORM TUGAS — DOSEN (FASE 2)
+// ---------------------------------------------------------------------------
+
+describe('AssignmentFormPage — dosen', () => {
+  it('validasi bobot dan deadline inline sebelum mutasi', async () => {
+    const user = userEvent.setup();
+    renderAssignmentFormAt('dosen', `${CLASS_PATH}/meetings/mtg-1/assignments/new`);
+
+    expect(await screen.findByText('Buat Tugas Baru')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/judul tugas/i), 'Tugas Integrasi');
+    fireEvent.change(screen.getByLabelText(/bobot tugas/i), { target: { value: '101' } });
+    fireEvent.change(screen.getByLabelText(/deadline/i), { target: { value: '2030-12-31T10:00' } });
+    await user.click(screen.getByRole('button', { name: /simpan sebagai draft/i }));
+
+    expect(await screen.findByText(/bobot tugas harus antara 0 hingga 100/i)).toBeInTheDocument();
+  });
+
+  it('simpan sebagai draft mengirim is_published=false dan membuka detail', async () => {
+    const user = userEvent.setup();
+    let submittedBody = '';
+    let postCalled = false;
+    server.use(
+      http.post(`${API}/meetings/mtg-1/assignments`, async ({ request }) => {
+        postCalled = true;
+        submittedBody = await request.text();
+        return HttpResponse.json({
+          success: true,
+          message: 'Draft tugas dibuat',
+          data: { ...dosenAssignmentDetail(), id: 'asg-new' },
+        });
+      })
+    );
+    mockDetail({ id: 'asg-new', role: 'dosen' });
+    renderAssignmentFormAt('dosen', `${CLASS_PATH}/meetings/mtg-1/assignments/new`);
+
+    const titleInput = await screen.findByLabelText(/judul tugas/i);
+    await user.type(titleInput, 'Tugas Draft');
+    fireEvent.change(screen.getByLabelText(/bobot tugas/i), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText(/deadline/i), { target: { value: '2030-12-31T10:00' } });
+    await user.click(screen.getByRole('button', { name: /simpan sebagai draft/i }));
+
+    await waitFor(() => expect(postCalled).toBe(true));
+    expect(submittedBody).toContain('name="title"');
+    expect(submittedBody).toContain('Tugas Draft');
+    expect(submittedBody).toContain('name="is_published"');
+    expect(submittedBody).toContain('false');
+    expect(await screen.findByRole('heading', { name: /tugas 1/i })).toBeInTheDocument();
+    expect(await screen.findByText('Tugas berhasil disimpan sebagai draft.')).toBeInTheDocument();
+  });
+
+  it('terbitkan tugas baru mengirim is_published=true', async () => {
+    const user = userEvent.setup();
+    let submittedBody = '';
+    server.use(
+      http.post(`${API}/meetings/mtg-1/assignments`, async ({ request }) => {
+        submittedBody = await request.text();
+        return HttpResponse.json({
+          success: true,
+          message: 'Tugas diterbitkan',
+          data: { ...dosenAssignmentDetail(), id: 'asg-published' },
+        });
+      })
+    );
+    mockDetail({ id: 'asg-published', role: 'dosen' });
+    renderAssignmentFormAt('dosen', `${CLASS_PATH}/meetings/mtg-1/assignments/new`);
+
+    await user.type(await screen.findByLabelText(/judul tugas/i), 'Tugas Terbit');
+    fireEvent.change(screen.getByLabelText(/bobot tugas/i), { target: { value: '20' } });
+    fireEvent.change(screen.getByLabelText(/deadline/i), { target: { value: '2030-12-31T10:00' } });
+    await user.click(screen.getByRole('button', { name: /terbitkan tugas/i }));
+
+    await waitFor(() => expect(submittedBody).toContain('name="is_published"'));
+    expect(submittedBody).toContain('true');
+  });
+
+  it('mengedit draft ber-deadline lampau tanpa menerbitkan atau mengirim deadline yang tidak berubah', async () => {
+    const user = userEvent.setup();
+    let submittedBody = '';
+    server.use(
+      http.put(`${API}/assignments/asg-1`, async ({ request }) => {
+        submittedBody = await request.text();
+        return HttpResponse.json({ success: true, message: 'ok', data: dosenAssignmentDetail() });
+      })
+    );
+    mockDetail({
+      id: 'asg-1',
+      role: 'dosen',
+      overrides: {
+        is_published: false,
+        due_date: '2020-01-01T10:00:00.000Z',
+        roster_summary: { total_students: 35, submitted: 0, late: 0, graded: 0, not_submitted: 35 },
+      },
+    });
+    renderAssignmentFormAt('dosen', `${LIST_PATH}/asg-1/edit`);
+
+    expect(await screen.findByText('Draft')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(/deadline yang dipilih sudah lewat/i);
+    await user.clear(screen.getByLabelText(/judul tugas/i));
+    await user.type(screen.getByLabelText(/judul tugas/i), 'Judul Diperbaiki');
+    await user.click(screen.getByRole('button', { name: /simpan draft/i }));
+
+    await waitFor(() => expect(submittedBody).toContain('Judul Diperbaiki'));
+    expect(submittedBody).toContain('name="is_published"');
+    expect(submittedBody).toContain('false');
+    expect(submittedBody).not.toContain('name="due_date"');
+    expect(await screen.findByText('Tugas berhasil disimpan sebagai draft.')).toBeInTheDocument();
+  });
+
+  it('meminta konfirmasi saat menerbitkan draft dengan submission lalu mengirim publish=true', async () => {
+    const user = userEvent.setup();
+    let submittedBody = '';
+    server.use(
+      http.put(`${API}/assignments/asg-1`, async ({ request }) => {
+        submittedBody = await request.text();
+        return HttpResponse.json({ success: true, message: 'ok', data: dosenAssignmentDetail() });
+      })
+    );
+    mockDetail({
+      id: 'asg-1',
+      role: 'dosen',
+      overrides: { is_published: false, due_date: '2020-01-01T10:00:00.000Z' },
+    });
+    renderAssignmentFormAt('dosen', `${LIST_PATH}/asg-1/edit`);
+
+    await user.click(await screen.findByRole('button', { name: /^terbitkan$/i }));
+    const dialog = await screen.findByRole('dialog', { name: /ubah tugas/i });
+    expect(within(dialog).getByText(/mahasiswa akan menerima notifikasi/i)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /ya, terbitkan tugas/i }));
+
+    await waitFor(() => expect(submittedBody).toContain('name="is_published"'));
+    expect(submittedBody).toContain('true');
+  });
+
+  it('memetakan error 400 field title ke input terkait', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(`${API}/meetings/mtg-1/assignments`, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            message: 'Validasi gagal',
+            errors: [{ field: 'title', message: 'Judul ditolak server' }],
+          },
+          { status: 400 }
+        )
+      )
+    );
+    renderAssignmentFormAt('dosen', `${CLASS_PATH}/meetings/mtg-1/assignments/new`);
+
+    await user.type(await screen.findByLabelText(/judul tugas/i), 'Tugas API');
+    fireEvent.change(screen.getByLabelText(/bobot tugas/i), { target: { value: '20' } });
+    fireEvent.change(screen.getByLabelText(/deadline/i), { target: { value: '2030-12-31T10:00' } });
+    await user.click(screen.getByRole('button', { name: /terbitkan tugas/i }));
+
+    expect(await screen.findByText('Judul ditolak server')).toBeInTheDocument();
+  });
+
+  it('menolak ekstensi yang tidak didukung dan menampilkan pesan 413 saat API menolak ukuran', async () => {
+    const user = userEvent.setup();
+    const invalidFile = new File(['invalid'], 'jawaban.exe', { type: 'application/octet-stream' });
+    const { container } = renderAssignmentFormAt('dosen', `${CLASS_PATH}/meetings/mtg-1/assignments/new`);
+    await screen.findByText('Buat Tugas Baru');
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    fireEvent.change(fileInput, { target: { files: [invalidFile] } });
+    expect(await screen.findByText(/format berkas tidak didukung/i)).toBeInTheDocument();
+
+    server.use(
+      http.post(`${API}/meetings/mtg-1/assignments`, () =>
+        HttpResponse.json(
+          { success: false, message: 'Ukuran berkas melebihi batas maksimal' },
+          { status: 413 }
+        )
+      )
+    );
+    const validFile = new File(['pdf'], 'soal.pdf', { type: 'application/pdf' });
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+    await user.type(await screen.findByLabelText(/judul tugas/i), 'Tugas Besar');
+    fireEvent.change(screen.getByLabelText(/bobot tugas/i), { target: { value: '20' } });
+    fireEvent.change(screen.getByLabelText(/deadline/i), { target: { value: '2030-12-31T10:00' } });
+    await user.click(screen.getByRole('button', { name: /terbitkan tugas/i }));
+
+    expect(await screen.findByText(/ukuran berkas melebihi batas maksimal yang diizinkan/i)).toBeInTheDocument();
+  });
+
+  it('menolak mahasiswa membuka rute form secara langsung', async () => {
+    renderAssignmentFormAt('mahasiswa', `${CLASS_PATH}/meetings/mtg-1/assignments/new`);
+    expect(await screen.findByRole('heading', { name: /403 — akses ditolak/i })).toBeInTheDocument();
   });
 });
