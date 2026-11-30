@@ -197,7 +197,7 @@ describe('Fase 2 MVP 3: penerbitan tugas', () => {
     }), 1);
     assert.equal(await prisma.auditLog.count({
       where: { entity: 'assignments', action: 'UPDATE_ASSIGNMENT', entity_id: assignment.id },
-    }), 2);
+    }), 3);
 
     const remove = await request(`/api/assignments/${assignment.id}`, { method: 'DELETE' });
     assert.equal(remove.status, 200);

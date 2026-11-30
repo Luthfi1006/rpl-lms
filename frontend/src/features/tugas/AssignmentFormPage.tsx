@@ -136,6 +136,12 @@ export default function AssignmentFormPage() {
     const originalDueDate = parseApiDate(detailQuery.data?.assignment.due_date);
     const dueDateChanged =
       !isEdit || !originalDueDate || enteredDueDate.getTime() !== originalDueDate.getTime();
+    const wasDraft = Boolean(isEdit && detailQuery.data?.assignment.is_published === false);
+    const successNotice = isPublished
+      ? wasDraft
+        ? 'Tugas berhasil diterbitkan.'
+        : 'Tugas berhasil disimpan.'
+      : 'Tugas berhasil disimpan sebagai draft.';
     const payload = {
       title: title.trim(),
       instructions: instructions.trim() || null,
@@ -156,7 +162,7 @@ export default function AssignmentFormPage() {
         {
           onSuccess: () => navigate(`/classes/${classId}/assignments/${assignmentId}`, {
             replace: true,
-            state: { assignmentNotice: isPublished ? 'Tugas berhasil disimpan.' : 'Tugas berhasil disimpan sebagai draft.' },
+            state: { assignmentNotice: successNotice },
           }),
           onError: handleMutationError,
         }

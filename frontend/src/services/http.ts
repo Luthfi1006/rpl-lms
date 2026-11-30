@@ -227,10 +227,14 @@ export function normalizeApiError(error: unknown): HttpApiError {
     const body = (error.response?.data ?? {}) as ErrorBodyShape & { data?: ErrorBodyShape };
     // Envelope backend menaruh detail di root atau di dalam `data`.
     const detail = body.data ?? body;
+    // Tanpa respons (batal/`AbortController`, jaringan), kode Axios seperti
+    // ERR_CANCELED tidak ada di body; pertahankan agar pemanggil bisa
+    // membedakan pembatalan dari kegagalan nyata.
+    const transportCode = error.response ? undefined : error.code;
     return new HttpApiError({
       status,
       message: detail.message || body.message || error.message || 'Terjadi kesalahan tak terduga',
-      code: detail.code || body.code,
+      code: detail.code || body.code || transportCode,
       errors: detail.errors || body.errors,
     });
   }

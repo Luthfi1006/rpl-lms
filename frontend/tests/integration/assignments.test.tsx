@@ -685,6 +685,7 @@ describe('AssignmentFormPage — dosen', () => {
 
     await waitFor(() => expect(submittedBody).toContain('name="is_published"'));
     expect(submittedBody).toContain('true');
+    expect(await screen.findByText('Tugas berhasil diterbitkan.')).toBeInTheDocument();
   });
 
   it('memetakan error 400 field title ke input terkait', async () => {
