@@ -87,7 +87,7 @@ describe('Konfigurasi Sistem (Fase 4)', () => {
     expect(screen.getByText(/oleh @admin/i)).toBeInTheDocument();
   });
 
-  it('sukses memperbarui konfigurasi sistem (PUT /admin/config)', async () => {
+  it('sukses memperbarui kebijakan berkas (PUT /admin/config parsial)', async () => {
     let capturedUpdate: any = null;
     server.use(
       http.put(`${API}/admin/config`, async ({ request }) => {
@@ -102,7 +102,7 @@ describe('Konfigurasi Sistem (Fase 4)', () => {
               max_size_bytes: capturedUpdate.file.max_size_mb * 1024 * 1024,
             },
             attendance: {
-              threshold_percentage: capturedUpdate.attendance.threshold_percentage,
+              threshold_percentage: 70,
             },
             updated_at: new Date().toISOString(),
           },
@@ -130,18 +130,14 @@ describe('Konfigurasi Sistem (Fase 4)', () => {
     await user.clear(maxSizeInput);
     await user.type(maxSizeInput, '8');
 
-    // Change attendance threshold from 70 to 75%
-    const attendanceInput = screen.getByLabelText(/Ambang Batas Kelayakan Ujian/i);
-    await user.clear(attendanceInput);
-    await user.type(attendanceInput, '75');
-
     await user.click(screen.getByRole('button', { name: /Simpan Konfigurasi Sistem/i }));
 
     await waitFor(() => {
       expect(capturedUpdate).not.toBeNull();
       expect(capturedUpdate.file.max_size_mb).toBe(8);
-      expect(capturedUpdate.attendance.threshold_percentage).toBe(75);
       expect(capturedUpdate.file.allowed_extensions).not.toContain('.zip');
+      // Ambang kehadiran dikelola kartu terpisah — tidak ikut tertimpa.
+      expect(capturedUpdate.attendance).toBeUndefined();
     });
 
     expect(await screen.findByText(/Konfigurasi sistem berhasil diperbarui/i)).toBeInTheDocument();
