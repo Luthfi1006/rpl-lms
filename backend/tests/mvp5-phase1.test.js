@@ -356,6 +356,36 @@ describe('Fase 1 MVP 5: Manajemen UTS/UAS', () => {
       assert.equal(response.status, 404, `${method} ${path} pada ID kuis harus 404`);
     }
 
+    // Endpoint attempt kuis juga harus menolak attempt milik ujian.
+    const examAttempt = await prisma.quizAttempt.create({
+      data: {
+        quiz_id: exam.id,
+        student_id: student.id,
+        deadline_at: new Date(Date.now() + 3600000),
+      },
+    });
+    const attemptEndpointsOnExam = [
+      ['GET', `/api/quiz-attempts/${examAttempt.id}`, studentToken, undefined],
+      [
+        'PUT',
+        `/api/quiz-attempts/${examAttempt.id}/answers`,
+        studentToken,
+        { answers: [{ question_id: exam.id, answer_text: 'Tidak boleh' }] },
+      ],
+      ['POST', `/api/quiz-attempts/${examAttempt.id}/submit`, studentToken, undefined],
+      [
+        'PUT',
+        `/api/quiz-attempts/${examAttempt.id}/grade`,
+        lecturerToken,
+        { answers: [{ answer_id: exam.id, points_awarded: 1 }] },
+      ],
+    ];
+    for (const [method, path, token, body] of attemptEndpointsOnExam) {
+      const response = await request(path, { method, token, body });
+      assert.equal(response.status, 404, `${method} ${path} pada attempt ujian harus 404`);
+    }
+    await prisma.quizAttempt.delete({ where: { id: examAttempt.id } });
+
     const quizOnExamMeeting = await request(`/api/meetings/${utsMeeting.id}/quizzes`, {
       method: 'POST',
       body: quizPayload('Kuis di pertemuan ujian'),

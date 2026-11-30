@@ -2,6 +2,7 @@ import prisma from '../../config/prisma.js';
 import { AppError } from '../../utils/errors.js';
 import { ROLES } from '../../constants/roles.js';
 import { ACADEMIC, roundAcademicValue } from '../../constants/academic.js';
+import { EXAM_ASSESSMENT_TYPES } from '../../constants/quiz.js';
 import { ConfigService } from '../config/config.service.js';
 import {
   ensureCanReadClass,
@@ -128,11 +129,11 @@ export class ExamEligibilityService {
     const exam = await dbClient.quiz.findFirst({
       where: {
         id: examId,
-        assessment_type: { in: ['UTS', 'UAS'] },
+        assessment_type: { in: [...EXAM_ASSESSMENT_TYPES] },
         meeting: {
           class_id: classId,
           is_exam: true,
-          exam_type: { in: ['UTS', 'UAS'] },
+          exam_type: { in: [...EXAM_ASSESSMENT_TYPES] },
         },
       },
       select: {
