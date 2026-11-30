@@ -35,7 +35,8 @@ import AdminDashboard from '../features/dashboard/AdminDashboard';
 import ClassListPage from '../features/kelas/ClassListPage';
 import ClassDetailPage from '../features/kelas/ClassDetailPage';
 import MeetingDetailPage from '../features/kelas/MeetingDetailPage';
-import ClassRoutePending from '../features/kelas/ClassRoutePending';
+import AttendanceRecapPage from '../features/kelas/AttendanceRecapPage';
+import MyAttendancePage from '../features/kelas/MyAttendancePage';
 import AssignmentListPage from '../features/tugas/AssignmentListPage';
 import AssignmentDetailPage from '../features/tugas/AssignmentDetailPage';
 import AssignmentRoutePending from '../features/tugas/AssignmentRoutePending';
@@ -168,6 +169,17 @@ export function AppRoutes() {
           <Route path="/dashboard" element={<DashboardRouter />} />
           <Route path="/profile" element={<ProfilePage />} />
 
+          {/* Rute MVP 2 — Ruang Kelas 16 Pertemuan, Materi & Presensi Digital */}
+          <Route path="/classes" element={<ClassListPage />} />
+          <Route path="/classes/:classId" element={<ClassDetailPage />} />
+          <Route path="/classes/:classId/meetings/:meetingId" element={<MeetingDetailPage />} />
+          {/* Rekap kehadiran kelas — dosen/admin (guard peran); mahasiswa pakai /my-attendance */}
+          <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route path="/classes/:classId/attendance" element={<AttendanceRecapPage />} />
+            <Route path="/classes/:classId/attendance-recap" element={<AttendanceRecapPage />} />
+          </Route>
+          <Route path="/classes/:classId/my-attendance" element={<MyAttendancePage />} />
+
           {/* Rute admin — guard peran */}
           <Route path="/admin" element={<RequireRole roles={['admin']} />}>
             <Route index element={<Navigate to="/admin/users" replace />} />
@@ -198,16 +210,19 @@ export function AppRoutes() {
           </Route>
 
           {/* Rute MVP 2 — Kelas. Semua rute privat; pembatasan data per peran
-              ditegakkan backend (Bab 3.1). Rute detail & pertemuan aktif sejak
-              Fase 2; rute presensi/rekap menunggu Fase 4–5 (halaman pending). */}
+              ditegakkan backend (Bab 3.1). Rekap kehadiran dibatasi dosen/admin
+              (guard peran); mahasiswa memakai halaman presensi pribadi. */}
           <Route path="/classes" element={<ClassListPage />} />
           <Route path="/classes/:classId" element={<ClassDetailPage />} />
           <Route
             path="/classes/:classId/meetings/:meetingId"
             element={<MeetingDetailPage />}
           />
-          <Route path="/classes/:classId/attendance" element={<ClassRoutePending section="rekap" />} />
-          <Route path="/classes/:classId/my-attendance" element={<ClassRoutePending section="presensi" />} />
+          <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route path="/classes/:classId/attendance" element={<AttendanceRecapPage />} />
+            <Route path="/classes/:classId/attendance-recap" element={<AttendanceRecapPage />} />
+          </Route>
+          <Route path="/classes/:classId/my-attendance" element={<MyAttendancePage />} />
 
           {/* Rute MVP 3 — Tugas (Bab 3.1 IMPLEMENTATION_PLAN_MVP3_FRONTEND).
               Daftar & detail aktif sejak Fase 1; form (Fase 2) & roster
