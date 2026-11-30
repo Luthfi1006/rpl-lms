@@ -8,6 +8,10 @@
  * - `POST /assignments/:assignmentId/submissions` — unggah / timpa jawaban
  *   (multipart `file`; 400 format, 403 bukan peserta/deadline, 409 sudah
  *   dinilai, 413 ukuran).
+ * - `GET  /assignments/:assignmentId/submissions` — roster penilaian
+ *   (dosen pengampu/Admin): ringkasan + seluruh baris mahasiswa terdaftar.
+ * - `PUT  /submissions/:id/grade` — simpan skor 0–100 (maks 2 desimal) dan
+ *   feedback opsional ≤ 2000 karakter (dosen pengampu/Admin).
  * - `GET  /submissions/:id/download` — unduh berkas jawaban via blob
  *   terautentikasi, TANPA interceptor JSON.
  *
@@ -16,7 +20,11 @@
 import { downloadFile, http, normalizeApiError } from '../http';
 import { buildMultipartBody, newMultipartBoundary } from '../multipart';
 import type { ApiEnvelope } from '../../types/api';
-import type { Submission } from '../../types/tugas';
+import type {
+  GradeSubmissionPayload,
+  Submission,
+  SubmissionRoster,
+} from '../../types/tugas';
 
 /** Submission milik mahasiswa yang login; null bila belum mengumpulkan. */
 export async function getMySubmission(assignmentId: string): Promise<Submission | null> {
@@ -68,4 +76,36 @@ export async function uploadSubmission(
 /** Unduh berkas jawaban (blob terautentikasi + nama dari Content-Disposition). */
 export function downloadSubmissionFile(submissionId: string) {
   return downloadFile(`/submissions/${submissionId}/download`);
+}
+
+/**
+ * Roster penilaian tugas (dosen pengampu/Admin). Backend mengirim seluruh
+ * baris mahasiswa terdaftar sekaligus (tanpa parameter pagination/filter pada
+ * OpenAPI v1.4.1) — pencarian, filter, dan pagination diterapkan di klien.
+ */
+export async function getSubmissionRoster(assignmentId: string): Promise<SubmissionRoster> {
+  const res = await http.get<ApiEnvelope<SubmissionRoster>>(
+    `/assignments/${assignmentId}/submissions`
+  );
+  return res.data.data;
+}
+
+/**
+ * Simpan penilaian (dosen pengampu/Admin): skor 0–100 maks 2 desimal dan
+ * feedback opsional ≤ 2000 karakter. Feedback `null` eksplisit mengosongkan
+ * feedback sebelumnya (semantik backend); dihilangkan = dipertahankan.
+ */
+export async function gradeSubmission(
+  submissionId: string,
+  payload: GradeSubmissionPayload
+): Promise<Submission> {
+  try {
+    const res = await http.put<ApiEnvelope<Submission>>(
+      `/submissions/${submissionId}/grade`,
+      payload
+    );
+    return res.data.data;
+  } catch (error) {
+    throw normalizeApiError(error);
+  }
 }

@@ -155,3 +155,135 @@ export function describeSubmissionError(error: unknown): string {
       return serverMessage;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Fase 4 — Roster penilaian & validasi skor (dosen/Admin)
+// ---------------------------------------------------------------------------
+
+/** Status baris roster dari backend (`SubmissionRosterEntry.status`). */
+export type RosterEntryStatus =
+  | 'NOT_SUBMITTED'
+  | 'SUBMITTED'
+  | 'LATE'
+  | 'GRADED';
+
+/**
+ * Petakan status roster backend → status badge mahasiswa (tabel Bab 3.3)
+ * agar label & warna konsisten dengan halaman daftar/detail tugas.
+ */
+export function rosterEntryBadgeStatus(
+  status: RosterEntryStatus
+): StudentSubmissionStatus {
+  switch (status) {
+    case 'GRADED':
+      return 'graded';
+    case 'LATE':
+      return 'submitted_late';
+    case 'SUBMITTED':
+      return 'submitted';
+    default:
+      return 'not_submitted';
+  }
+}
+
+/** Filter status roster penilaian (Bab 6 Fase 4). */
+export type RosterStatusFilter =
+  | 'all'
+  | 'submitted'
+  | 'not_submitted'
+  | 'graded'
+  | 'ungraded';
+
+export const ROSTER_STATUS_FILTER_OPTIONS: { value: RosterStatusFilter; label: string }[] = [
+  { value: 'all', label: 'Semua' },
+  { value: 'submitted', label: 'Sudah mengumpulkan' },
+  { value: 'not_submitted', label: 'Belum mengumpulkan' },
+  { value: 'graded', label: 'Sudah dinilai' },
+  { value: 'ungraded', label: 'Belum dinilai' },
+];
+
+/** Cocokkan baris roster dengan filter status yang dipilih dosen. */
+export function matchesRosterFilter(
+  status: RosterEntryStatus,
+  filter: RosterStatusFilter
+): boolean {
+  switch (filter) {
+    case 'submitted':
+      return status !== 'NOT_SUBMITTED';
+    case 'not_submitted':
+      return status === 'NOT_SUBMITTED';
+    case 'graded':
+      return status === 'GRADED';
+    case 'ungraded':
+      return status !== 'GRADED';
+    default:
+      return true;
+  }
+}
+
+/** Pencarian roster: NIM atau nama (case-insensitive, trim). */
+export function matchesRosterSearch(
+  entry: { nim: string; full_name: string | null },
+  query: string
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return (
+    entry.nim.toLowerCase().includes(q) ||
+    (entry.full_name ?? '').toLowerCase().includes(q)
+  );
+}
+
+/**
+ * Validasi input skor penilaian (Bab 3.6): wajib diisi, numerik, 0–100,
+ * maksimal 2 desimal. Mengembalikan pesan error atau null bila valid —
+ * murni fungsi agar mudah diuji unit (Bab 7).
+ */
+export function scoreValidationError(raw: string): string | null {
+  const value = raw.trim();
+  if (!value) return 'Skor wajib diisi.';
+  if (!/^-?\d+([.,]\d+)?$/.test(value)) {
+    return 'Skor harus berupa angka, mis. 87.5.';
+  }
+  const normalized = Number(value.replace(',', '.'));
+  if (!Number.isFinite(normalized)) return 'Skor harus berupa angka, mis. 87.5.';
+  if (normalized < 0 || normalized > 100) {
+    return 'Skor harus berada pada rentang 0–100.';
+  }
+  const decimals = value.includes(',') || value.includes('.')
+    ? (value.split(/[.,]/)[1] ?? '').length
+    : 0;
+  if (decimals > 2) {
+    return 'Skor maksimal 2 digit desimal.';
+  }
+  return null;
+}
+
+/** Normalisasi input skor valid → number untuk payload API. */
+export function parseScoreInput(raw: string): number {
+  return Number(raw.trim().replace(',', '.'));
+}
+
+/**
+ * Petakan error penilaian (Bab 6 Fase 4) menjadi pesan yang dapat
+ * ditindaklanjuti: 400 skor/desimal/feedback, 403 bukan pengampu,
+ * 404 submission hilang. Pesan server dipertahankan sebagai detail.
+ */
+export function describeGradeError(error: unknown): string {
+  const status = (error as { status?: number } | null)?.status;
+  const serverMessage =
+    error instanceof Error && error.message ? error.message : 'Terjadi kesalahan tak terduga.';
+
+  if (status === 0) {
+    return 'Koneksi gagal. Periksa jaringan Anda dan coba lagi.';
+  }
+
+  switch (status) {
+    case 400:
+      return `Penilaian ditolak server: ${serverMessage}`;
+    case 403:
+      return `Anda tidak berwenang menilai submission ini: ${serverMessage}`;
+    default:
+      return serverMessage;
+  }
+}

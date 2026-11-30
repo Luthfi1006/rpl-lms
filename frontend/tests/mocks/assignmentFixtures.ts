@@ -9,6 +9,8 @@
  * HANYA untuk test (MSW); kode produksi tidak memakai mock/fixture.
  */
 
+import type { SubmissionRoster, SubmissionRosterEntry } from '../../src/types/tugas';
+
 export const MEETING_ID = 'mtg-3';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -164,5 +166,84 @@ export function dosenAssignmentDetail() {
       graded: 10,
       not_submitted: 15,
     },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Fase 4 — Roster penilaian (GET /assignments/:id/submissions)
+// ---------------------------------------------------------------------------
+
+/** Baris roster penilaian (schema SubmissionRosterEntry OpenAPI v1.4.1). */
+export function rosterEntry(
+  index: number,
+  overrides: Partial<SubmissionRosterEntry> = {}
+): SubmissionRosterEntry {
+  const nim = String(22_670_000 + index).padStart(8, '0');
+  return {
+    student_id: `stu-${index}`,
+    nim,
+    full_name: `Mahasiswa ${index}`,
+    submission_id: `sub-r${index}`,
+    submitted_at: iso(-index * 60 * 60 * 1000),
+    is_late: false,
+    score: null,
+    feedback: null,
+    status: 'SUBMITTED',
+    download_url: `/api/submissions/sub-r${index}/download`,
+    ...overrides,
+  };
+}
+
+/**
+ * Roster 12 mahasiswa (2 halaman @ 10 baris): 6 SUBMITTED, 1 LATE,
+ * 2 GRADED, 3 NOT_SUBMITTED — mencakup baris tanpa berkas (`download_url`
+ * null) untuk indikator "berkas tidak tersedia".
+ */
+export function dosenSubmissionRoster(): SubmissionRoster {
+  const roster = [
+    rosterEntry(1),
+    rosterEntry(2),
+    rosterEntry(3),
+    rosterEntry(4, {
+      status: 'LATE',
+      is_late: true,
+      submitted_at: iso(-30 * 60 * 60 * 1000),
+    }),
+    rosterEntry(5, {
+      status: 'GRADED',
+      score: 88.5,
+      feedback: 'Struktur kode sudah baik.',
+      graded_at: iso(-2 * 60 * 60 * 1000),
+    }),
+    rosterEntry(6, { status: 'GRADED', score: 72, download_url: null }),
+    rosterEntry(7, {
+      status: 'NOT_SUBMITTED',
+      submission_id: null,
+      submitted_at: null,
+      download_url: null,
+    }),
+    rosterEntry(8, {
+      status: 'NOT_SUBMITTED',
+      submission_id: null,
+      submitted_at: null,
+      download_url: null,
+    }),
+    rosterEntry(9),
+    rosterEntry(10),
+    rosterEntry(11),
+    rosterEntry(12, {
+      status: 'NOT_SUBMITTED',
+      submission_id: null,
+      submitted_at: null,
+      download_url: null,
+    }),
+  ];
+  return {
+    total_students: roster.length,
+    submitted: 9,
+    late: 1,
+    graded: 2,
+    not_submitted: 3,
+    roster,
   };
 }

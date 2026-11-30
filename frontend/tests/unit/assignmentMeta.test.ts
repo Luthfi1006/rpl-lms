@@ -8,10 +8,16 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  describeGradeError,
   describeSubmissionError,
   formatCountdown,
   formatFileSize,
+  matchesRosterFilter,
+  matchesRosterSearch,
   matchesStatusFilter,
+  parseScoreInput,
+  rosterEntryBadgeStatus,
+  scoreValidationError,
   sortByDueDate,
   studentSubmissionStatus,
 } from '@/features/tugas/assignmentMeta';
@@ -151,5 +157,122 @@ describe('describeSubmissionError (Fase 3 — pemetaan error unggah)', () => {
   it('error tanpa status memakai pesan error apa adanya', () => {
     expect(describeSubmissionError(new Error('boom'))).toBe('boom');
     expect(describeSubmissionError(null)).toMatch(/kesalahan tak terduga/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fase 4 — Roster penilaian & validasi skor
+// ---------------------------------------------------------------------------
+
+describe('rosterEntryBadgeStatus (Fase 4 — pemetaan status roster)', () => {
+  it.each([
+    ['NOT_SUBMITTED', 'not_submitted'],
+    ['SUBMITTED', 'submitted'],
+    ['LATE', 'submitted_late'],
+    ['GRADED', 'graded'],
+  ] as const)('status %s → badge %s', (status, expected) => {
+    expect(rosterEntryBadgeStatus(status)).toBe(expected);
+  });
+});
+
+describe('matchesRosterFilter (Fase 4)', () => {
+  it('"Sudah mengumpulkan" mencakup SUBMITTED, LATE, dan GRADED', () => {
+    expect(matchesRosterFilter('SUBMITTED', 'submitted')).toBe(true);
+    expect(matchesRosterFilter('LATE', 'submitted')).toBe(true);
+    expect(matchesRosterFilter('GRADED', 'submitted')).toBe(true);
+    expect(matchesRosterFilter('NOT_SUBMITTED', 'submitted')).toBe(false);
+  });
+
+  it('"Belum mengumpulkan" hanya NOT_SUBMITTED', () => {
+    expect(matchesRosterFilter('NOT_SUBMITTED', 'not_submitted')).toBe(true);
+    expect(matchesRosterFilter('SUBMITTED', 'not_submitted')).toBe(false);
+  });
+
+  it('"Sudah/Belum dinilai" berdasarkan GRADED', () => {
+    expect(matchesRosterFilter('GRADED', 'graded')).toBe(true);
+    expect(matchesRosterFilter('SUBMITTED', 'graded')).toBe(false);
+    expect(matchesRosterFilter('NOT_SUBMITTED', 'ungraded')).toBe(true);
+    expect(matchesRosterFilter('GRADED', 'ungraded')).toBe(false);
+  });
+
+  it('"Semua" selalu lolos', () => {
+    expect(matchesRosterFilter('NOT_SUBMITTED', 'all')).toBe(true);
+    expect(matchesRosterFilter('GRADED', 'all')).toBe(true);
+  });
+});
+
+describe('matchesRosterSearch (Fase 4)', () => {
+  const entry = { nim: '22670001', full_name: 'Dimas Arya' };
+
+  it('kosong/whitespace → semua lolos', () => {
+    expect(matchesRosterSearch(entry, '')).toBe(true);
+    expect(matchesRosterSearch(entry, '   ')).toBe(true);
+  });
+
+  it('cocok NIM atau nama, tidak peka huruf besar/kecil', () => {
+    expect(matchesRosterSearch(entry, '2267')).toBe(true);
+    expect(matchesRosterSearch(entry, 'dimas')).toBe(true);
+    expect(matchesRosterSearch(entry, 'ARYA')).toBe(true);
+    expect(matchesRosterSearch(entry, 'budi')).toBe(false);
+  });
+
+  it('nama null tidak menyebabkan error', () => {
+    expect(matchesRosterSearch({ nim: '22670001', full_name: null }, 'dimas')).toBe(false);
+  });
+});
+
+describe('scoreValidationError (Fase 4 — skor 0–100, maks 2 desimal)', () => {
+  it('wajib diisi', () => {
+    expect(scoreValidationError('')).toMatch(/wajib diisi/i);
+    expect(scoreValidationError('   ')).toMatch(/wajib diisi/i);
+  });
+
+  it('harus numerik', () => {
+    expect(scoreValidationError('abc')).toMatch(/harus berupa angka/i);
+    expect(scoreValidationError('8a')).toMatch(/harus berupa angka/i);
+  });
+
+  it('rentang 0–100', () => {
+    expect(scoreValidationError('-1')).toMatch(/rentang 0–100/i);
+    expect(scoreValidationError('100.01')).toMatch(/rentang 0–100/i);
+    expect(scoreValidationError('150')).toMatch(/rentang 0–100/i);
+    expect(scoreValidationError('0')).toBeNull();
+    expect(scoreValidationError('100')).toBeNull();
+  });
+
+  it('maksimal 2 digit desimal (titik & koma)', () => {
+    expect(scoreValidationError('87.5')).toBeNull();
+    expect(scoreValidationError('87,55')).toBeNull();
+    expect(scoreValidationError('87.512')).toMatch(/2 digit desimal/i);
+    expect(scoreValidationError('87,519')).toMatch(/2 digit desimal/i);
+  });
+});
+
+describe('parseScoreInput (Fase 4)', () => {
+  it('menerima titik dan koma desimal', () => {
+    expect(parseScoreInput('87.5')).toBe(87.5);
+    expect(parseScoreInput('87,5')).toBe(87.5);
+    expect(parseScoreInput(' 100 ')).toBe(100);
+  });
+});
+
+describe('describeGradeError (Fase 4 — pemetaan error penilaian)', () => {
+  it.each([
+    [400, /penilaian ditolak server/i],
+    [403, /tidak berwenang/i],
+  ])('status %i memakai prefix khusus', (status, pattern) => {
+    const error = Object.assign(new Error('detail server'), { status });
+    expect(describeGradeError(error)).toMatch(pattern as RegExp);
+    expect(describeGradeError(error)).toContain('detail server');
+  });
+
+  it('status 0 (jaringan) memakai pesan koneksi', () => {
+    const error = Object.assign(new Error('Network Error'), { status: 0 });
+    expect(describeGradeError(error)).toMatch(/koneksi gagal/i);
+  });
+
+  it('status lain memakai pesan server apa adanya', () => {
+    const error = Object.assign(new Error('Submission tidak ditemukan'), { status: 404 });
+    expect(describeGradeError(error)).toBe('Submission tidak ditemukan');
   });
 });

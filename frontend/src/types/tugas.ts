@@ -108,3 +108,46 @@ export interface AssignmentDetailResult {
   assignment: AssignmentDetail;
   serverTime: string | null;
 }
+
+/**
+ * Status baris roster penilaian (schema `SubmissionRosterEntry` OpenAPI
+ * v1.4.1): backend menurunkan `NOT_SUBMITTED` untuk mahasiswa yang belum
+ * mengumpulkan, `SUBMITTED`/`LATE` dari `is_late`, dan `GRADED` saat skor
+ * tersimpan.
+ */
+export type RosterEntryStatus = 'NOT_SUBMITTED' | 'SUBMITTED' | 'LATE' | 'GRADED';
+
+/**
+ * Baris roster penilaian (`GET /assignments/:id/submissions`, dosen
+ * pengampu/Admin): identitas mahasiswa + submission (null bila belum
+ * mengumpulkan) + `download_url` (null bila tidak ada berkas).
+ */
+export interface SubmissionRosterEntry {
+  student_id: string;
+  nim: string;
+  full_name: string | null;
+  submission_id: string | null;
+  submitted_at: string | null;
+  is_late: boolean;
+  score: number | null;
+  feedback: string | null;
+  status: RosterEntryStatus;
+  download_url: string | null;
+}
+
+/** Respons roster penilaian: ringkasan + seluruh baris mahasiswa terdaftar. */
+export interface SubmissionRoster {
+  total_students: number;
+  submitted: number;
+  late: number;
+  graded: number;
+  not_submitted: number;
+  roster: SubmissionRosterEntry[];
+}
+
+/** Payload `PUT /submissions/:id/grade` (skor 0–100, maks 2 desimal). */
+export interface GradeSubmissionPayload {
+  score: number;
+  /** `null` eksplisit mengosongkan feedback; dihilangkan = dipertahankan. */
+  feedback?: string | null;
+}
