@@ -54,6 +54,7 @@ export const navSections = [
       { path: 'master-mata-kuliah', label: 'Master Mata Kuliah', icon: 'local_library' },
       { path: 'pembukaan-kelas', label: 'Pembukaan Kelas', icon: 'edit_calendar' },
       { path: 'jejak-audit', label: 'Jejak Audit', icon: 'security' },
+      { path: 'monitoring', label: 'Monitoring', icon: 'monitoring' },
       { path: 'konfigurasi-sistem', label: 'Konfigurasi Sistem', icon: 'settings' },
     ],
   },

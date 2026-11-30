@@ -34,6 +34,7 @@ import PembukaanKelasPage from '../features/admin/PembukaanKelas';
 import DirectEnrollmentPage from '../features/admin/DirectEnrollment';
 import JejakAuditPage from '../features/admin/JejakAudit';
 import KonfigurasiSistemPage from '../features/admin/KonfigurasiSistem';
+import MonitoringPage from '../features/admin/monitoring/MonitoringPage';
 import MahasiswaDashboard from '../features/dashboard/MahasiswaDashboard';
 import DosenDashboard from '../features/dashboard/DosenDashboard';
 import AdminDashboard from '../features/dashboard/AdminDashboard';
@@ -116,6 +117,7 @@ const ADMIN_NAV_KEYS: Record<string, string> = {
   '/admin/enrollments': 'direct-enrollment',
   '/admin/audit-logs': 'jejak-audit',
   '/admin/config': 'konfigurasi-sistem',
+  '/admin/monitoring': 'monitoring',
 };
 
 function AdminShell() {
@@ -196,6 +198,7 @@ export function AppRoutes() {
               <Route path="enrollments" element={<AdminRoute component={DirectEnrollmentPage} />} />
               <Route path="audit-logs" element={<AdminRoute component={JejakAuditPage} />} />
               <Route path="config" element={<AdminRoute component={KonfigurasiSistemPage} />} />
+              <Route path="monitoring" element={<AdminRoute component={MonitoringPage} />} />
             </Route>
           </Route>
 

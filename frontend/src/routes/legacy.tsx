@@ -33,6 +33,8 @@ export const LEGACY_PATH_MAP: Record<string, string> = {
   'direct-enrollment': '/admin/enrollments',
   'jejak-audit': '/admin/audit-logs',
   'konfigurasi-sistem': '/admin/config',
+  // MVP 5 Fase 5: monitoring aktivitas lintas kelas (FR-051).
+  'monitoring': '/admin/monitoring',
   // MVP 4: halaman timeline statis digantikan rute resmi /timeline.
   'central-timeline': '/timeline',
 };
