@@ -106,6 +106,7 @@ export default function QuizDetailPage() {
         {query.isLoading ? (
           <section
             className="rounded-2xl border border-outline-variant/40 bg-surface-container p-space-lg space-y-3"
+            role="status"
             aria-label="Memuat kuis"
           >
             <Skeleton className="h-3 w-28" />

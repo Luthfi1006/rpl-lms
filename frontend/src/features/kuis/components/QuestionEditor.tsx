@@ -247,7 +247,7 @@ export default function QuestionEditor({
                 value={option.text}
                 onChange={(event) => setOption(index, { text: event.target.value })}
                 maxLength={QUIZ_QUESTION_LIMITS.OPTION_TEXT_MAX + 50}
-                className="flex-1"
+                className="flex-1 min-w-0"
               />
               <Button
                 type="button"

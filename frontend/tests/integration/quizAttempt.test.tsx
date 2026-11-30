@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { AppProviders, queryClient } from '@/providers/AppProviders';
 import { AppRoutes } from '@/routes';
 import { useAuthStore } from '@/stores/authStore';
@@ -131,6 +131,11 @@ describe('QuizAttemptPage — render & resume', () => {
     expect(screen.getByRole('timer')).toBeInTheDocument();
     expect(screen.getByText(/ibu kota provinsi jawa barat/i)).toBeInTheDocument();
 
+    // Aksesibilitas: timer mengumumkan sisa waktu secara sopan (Bab 7).
+    expect(screen.getByRole('timer')).toHaveAttribute('aria-live', 'polite');
+    // Radio group punya nama dari <legend> soal.
+    expect(screen.getByRole('group', { name: /soal 1 · pilihan ganda/i })).toBeInTheDocument();
+
     // Pilihan tersimpan terpilih kembali (resume).
     expect(screen.getByRole('radio', { name: /bandung/i })).toBeChecked();
 
@@ -138,6 +143,89 @@ describe('QuizAttemptPage — render & resume', () => {
     expect(screen.getByRole('button', { name: /soal 1, terjawab/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /soal 2, terjawab/i })).toBeInTheDocument();
     expect(screen.getByText('2/2 soal terjawab')).toBeInTheDocument();
+  });
+
+  it('menampilkan skeleton berlabel saat percobaan masih dimuat', async () => {
+    server.use(
+      http.get(`${API}/quiz-attempts/${ATTEMPT_ID}`, async () => {
+        await delay(300);
+        return HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: attemptDetailPayload(),
+        });
+      }),
+      http.get(`${API}/quizzes/:id`, () =>
+        HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: quizDetailPayload({ id: QUIZ_ID, role: 'mahasiswa' }),
+        })
+      )
+    );
+    renderAttempt();
+
+    expect(
+      await screen.findByRole('status', { name: /memuat percobaan kuis/i })
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/ibu kota provinsi jawa barat/i)).toBeInTheDocument();
+  });
+
+  it('refresh di tengah percobaan memuat ulang jawaban tersimpan dari server', async () => {
+    mockAttempt({
+      answers: [{ question_id: 'q-1', selected_option_id: 'opt-1' }],
+    });
+    const first = renderAttempt();
+
+    await screen.findByText(/ibu kota provinsi jawa barat/i);
+    expect(screen.getByRole('radio', { name: /bandung/i })).toBeChecked();
+
+    // Simulasi refresh browser: halaman dibongkar, cache memori hilang.
+    first.unmount();
+    queryClient.clear();
+
+    // Server kini menyimpan pilihan lain (mis. hasil autosave terakhir).
+    mockAttempt({
+      answers: [{ question_id: 'q-1', selected_option_id: 'opt-2' }],
+    });
+    renderAttempt();
+
+    await screen.findByText(/ibu kota provinsi jawa barat/i);
+    expect(screen.getByRole('radio', { name: /semarang/i })).toBeChecked();
+  });
+
+  it('tab kembali aktif → sisa waktu disinkronkan ulang dari server', async () => {
+    let attemptCalls = 0;
+    server.use(
+      http.get(`${API}/quiz-attempts/${ATTEMPT_ID}`, () => {
+        attemptCalls += 1;
+        return HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: attemptDetailPayload(),
+        });
+      }),
+      http.get(`${API}/quizzes/:id`, () =>
+        HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: quizDetailPayload({ id: QUIZ_ID, role: 'mahasiswa' }),
+        })
+      )
+    );
+    renderAttempt();
+
+    await screen.findByText(/ibu kota provinsi jawa barat/i);
+    await waitFor(() => expect(attemptCalls).toBeGreaterThanOrEqual(1));
+
+    const before = attemptCalls;
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'visible',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    await waitFor(() => expect(attemptCalls).toBeGreaterThan(before));
   });
 
   it('menampilkan panel pengerjaan hanya untuk mahasiswa', async () => {
@@ -296,6 +384,7 @@ describe('QuizAttemptPage — submit', () => {
     await user.click(screen.getByRole('button', { name: /kumpulkan kuis/i }));
 
     const dialog = await screen.findByRole('dialog', { name: /kumpulkan kuis\?/i });
+    expect(dialog.contains(document.activeElement)).toBe(true);
     expect(within(dialog).getByText(/2 dari 2 soal belum dijawab/i)).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: /batal/i }));

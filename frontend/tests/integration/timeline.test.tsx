@@ -17,7 +17,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { AppProviders, queryClient } from '@/providers/AppProviders';
 import { AppRoutes } from '@/routes';
 import { useAuthStore } from '@/stores/authStore';
@@ -185,6 +185,21 @@ describe('TimelinePage — render & pengelompokan', () => {
     mockTimeline([]);
     renderTimelinePage();
 
+    expect(
+      await screen.findByText(/tidak ada agenda pada rentang ini/i)
+    ).toBeInTheDocument();
+  });
+
+  it('menampilkan skeleton berlabel saat timeline masih dimuat', async () => {
+    server.use(
+      http.get(`${API}/timeline`, async () => {
+        await delay(80);
+        return HttpResponse.json(timelineResponse([]));
+      })
+    );
+    renderTimelinePage();
+
+    expect(screen.getByRole('status', { name: /memuat timeline/i })).toBeInTheDocument();
     expect(
       await screen.findByText(/tidak ada agenda pada rentang ini/i)
     ).toBeInTheDocument();

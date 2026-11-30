@@ -17,7 +17,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { AppProviders, queryClient } from '@/providers/AppProviders';
 import { AppRoutes } from '@/routes';
 import NotificationsPage from '@/features/notifications/NotificationsPage';
@@ -267,6 +267,24 @@ describe('Lonceng notifikasi', () => {
 // ---------------------------------------------------------------------------
 
 describe('Halaman /notifications — render & filter', () => {
+  it('menampilkan skeleton berlabel saat daftar notifikasi masih dimuat', async () => {
+    server.use(
+      http.get(`${API}/notifications`, async () => {
+        await delay(80);
+        return HttpResponse.json(notificationsResponse(buildNotifications()));
+      }),
+      http.get(`${API}/notifications/unread-count`, () =>
+        HttpResponse.json({ success: true, message: 'ok', data: { unread_count: 3 } })
+      )
+    );
+    renderNotificationsPage();
+
+    expect(screen.getByRole('status', { name: /memuat notifikasi/i })).toBeInTheDocument();
+    expect(
+      await screen.findByText('Pengingat: Tugas 01 jatuh tempo besok')
+    ).toBeInTheDocument();
+  });
+
   it('merender daftar dengan label jenis manusiawi dan waktu relatif', async () => {
     mockNotificationApi();
     renderNotificationsPage();

@@ -21,7 +21,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { AppProviders, queryClient } from '@/providers/AppProviders';
 import { AppRoutes } from '@/routes';
 import { useAuthStore } from '@/stores/authStore';
@@ -146,6 +146,21 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('QuizListPage — mahasiswa', () => {
+  it('menampilkan skeleton berlabel saat daftar kuis masih dimuat', async () => {
+    server.use(
+      http.get(`${API}/classes/${CLASS_ID}/quizzes`, async () => {
+        await delay(80);
+        return HttpResponse.json({ success: true, message: 'ok', data: mahasiswaQuizRows() });
+      })
+    );
+    renderAt('mahasiswa', LIST_PATH);
+
+    expect(
+      await screen.findByRole('status', { name: /memuat daftar kuis/i })
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Kuis 1 — Domain Modeling')).toBeInTheDocument();
+  });
+
   it('merender kartu kuis: judul, durasi, jendela buka/tutup, jumlah soal, badge status jendela', async () => {
     mockList('mahasiswa');
     renderAt('mahasiswa', LIST_PATH);
@@ -245,6 +260,25 @@ describe('QuizListPage — dosen & admin', () => {
 // ---------------------------------------------------------------------------
 
 describe('QuizDetailPage — mahasiswa', () => {
+  it('menampilkan skeleton berlabel saat detail kuis masih dimuat', async () => {
+    server.use(
+      http.get(`${API}/quizzes/:id`, async () => {
+        await delay(80);
+        return HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: quizDetailPayload({ role: 'mahasiswa' }),
+        });
+      })
+    );
+    renderAt('mahasiswa', `${CLASS_PATH}/quizzes/${QUIZ_ID}`);
+
+    expect(await screen.findByRole('status', { name: /memuat kuis/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /kuis 1 — domain modeling/i })
+    ).toBeInTheDocument();
+  });
+
   it('merender instruksi, informasi kuis, dan aturan pengerjaan tanpa aksi dosen', async () => {
     mockDetail({ id: QUIZ_ID, role: 'mahasiswa' });
     renderAt('mahasiswa', `${LIST_PATH}/${QUIZ_ID}`);
