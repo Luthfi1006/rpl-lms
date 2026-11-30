@@ -42,6 +42,7 @@ import AssignmentDetailPage from '../features/tugas/AssignmentDetailPage';
 import SubmissionRosterPage from '../features/tugas/SubmissionRosterPage';
 import AssignmentRoutePending from '../features/tugas/AssignmentRoutePending';
 import TimelinePage from '../features/timeline/TimelinePage';
+import NotificationsPage from '../features/notifications/NotificationsPage';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -176,6 +177,10 @@ export function AppRoutes() {
               diarahkan ke sini. Deep-link item cocok dengan `link` backend. */}
           <Route path="/timeline" element={<TimelinePage />} />
           <Route path="/central-timeline" element={<Navigate to="/timeline" replace />} />
+
+          {/* Rute MVP 4 — Notifikasi Internal (Bab 3.6): filter is_read/type,
+              pagination, read-all; klik item → tandai dibaca → deep-link. */}
+          <Route path="/notifications" element={<NotificationsPage />} />
 
           {/* Rute MVP 2 — Ruang Kelas 16 Pertemuan, Materi & Presensi Digital */}
           <Route path="/classes" element={<ClassListPage />} />

@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { useAvatarQuery } from '../hooks/queries/useProfile';
+import NotificationBell from '../features/notifications/components/NotificationBell';
 import ThemeToggle from './ThemeToggle';
 
 function Header({
@@ -148,14 +149,9 @@ function Header({
           {/* Theme Toggle */}
           <ThemeToggle />
 
-          <button
-            aria-label="Notifikasi"
-            className="relative p-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
-            type="button"
-          >
-            <span className="material-symbols-outlined text-[22px]">notifications</span>
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error border-2 border-surface-container" />
-          </button>
+          {/* Lonceng notifikasi — Fase 2 MVP 4: unread count (polling 60 dtk),
+              dropdown 10 terbaru, tandai dibaca, deep-link. */}
+          <NotificationBell />
 
           {/* Profile with Interactive Dropdown */}
           <div className="relative" ref={profileMenuRef}>
@@ -220,7 +216,7 @@ function Header({
                   <a
                     href="#notifications"
                     role="menuitem"
-                    onClick={(e) => { e.preventDefault(); setProfileDropdownOpen(false); }}
+                    onClick={(e) => { e.preventDefault(); setProfileDropdownOpen(false); if (onNavigate) onNavigate('/notifications'); }}
                     className="flex items-center gap-space-sm px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-colors"
                   >
                     <span className="material-symbols-outlined text-[18px]">tune</span>

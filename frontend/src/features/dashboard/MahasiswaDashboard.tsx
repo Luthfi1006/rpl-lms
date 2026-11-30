@@ -24,6 +24,7 @@ import { useDashboard } from '../../hooks/queries/useDashboard';
 import { useLegacyNavigate } from '../../routes/legacy';
 import { formatNumber } from '../../lib/format';
 import { classStatusLabel, classStatusVariant, userStatusLabel, userStatusVariant } from './statusLabels';
+import AgendaWidgetsSection from './components/AgendaWidgetsSection';
 import type { EnrolledClass } from '../../types/dashboard';
 
 const SEMESTER_LABELS: Record<string, string> = {
@@ -190,8 +191,21 @@ export default function MahasiswaDashboard() {
           )}
         </section>
 
-        {/* timeline_preview — placeholder MVP 4 (Central Timeline); maks 5 data dari API */}
-        <TimelinePlaceholder count={Math.min(5, dashboard?.timeline_preview?.length ?? 0)} />
+        {/* Widget agenda — Fase 2 MVP 4: timeline_preview (API), tugas
+            terdekat, dan presensi kelas utama; tanpa data statis. */}
+        <AgendaWidgetsSection
+          isLoading={isLoading}
+          preview={dashboard?.timeline_preview ?? []}
+          primaryClass={
+            dashboard?.enrolled_classes?.[0]
+              ? {
+                  id: dashboard.enrolled_classes[0].class_id || dashboard.enrolled_classes[0].id,
+                  name: dashboard.enrolled_classes[0].name,
+                }
+              : null
+          }
+          role="mahasiswa"
+        />
       </div>
     </AppShell>
   );
@@ -294,30 +308,6 @@ function ClassStatus({ kelas }: { kelas: EnrolledClass }) {
         {apiLabel ?? 'Terdaftar'}
       </Badge>
     </span>
-  );
-}
-
-function TimelinePlaceholder({ count }: { count: number }) {
-  return (
-    <section
-      aria-labelledby="timeline-heading"
-      className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-space-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-md"
-    >
-      <div className="flex items-center gap-space-sm">
-        <span className="w-10 h-10 rounded-lg bg-info-soft text-info-ink flex items-center justify-center shrink-0" aria-hidden="true">
-          <span className="material-symbols-outlined text-[22px]">calendar_today</span>
-        </span>
-        <div>
-          <h2 id="timeline-heading" className="font-title-md text-title-md text-on-surface font-semibold">
-            Central Timeline
-          </h2>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Pratinjau agenda (deadline tugas, kuis, pertemuan) akan aktif di MVP 4.
-          </p>
-        </div>
-      </div>
-      <Badge variant="neutral">Placeholder MVP 4{count > 0 ? ` • ${formatNumber(count)} item` : ''}</Badge>
-    </section>
   );
 }
 

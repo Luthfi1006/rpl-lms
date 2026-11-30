@@ -7,8 +7,7 @@
  * - Dashboard Mahasiswa / Dosen / Admin merender DATA BERBEDA dari GET /api/dashboard.
  * - Loading skeleton, empty state, error state + retry (tombol Coba Lagi).
  * - Perbedaan akses berdasarkan role (DashboardRouter /dashboard).
- * - timeline_preview placeholder MVP 4.
- *
+ * - Widget agenda dari timeline_preview (Fase 2 MVP 4). *
  * Catatan: MSW HANYA untuk test; kode produksi tidak memakai mock/fixture.
  */
 
@@ -196,7 +195,7 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('Dashboard Mahasiswa (GET /api/dashboard, role mahasiswa)', () => {
-  it('merender profil, NIM+nama, total SKS, kelas enrolled, dosen, semester+tahun, status, timeline placeholder', async () => {
+  it('merender profil, NIM+nama, total SKS, kelas enrolled, dosen, semester+tahun, status, widget agenda', async () => {
     seedSession('mahasiswa');
     mockProfile('mahasiswa');
     mockDashboard(mahasiswaPayload);
@@ -232,8 +231,9 @@ describe('Dashboard Mahasiswa (GET /api/dashboard, role mahasiswa)', () => {
     // Tautan ruang kelas
     expect(screen.getAllByRole('button', { name: /buka ruang kelas/i }).length).toBe(2);
 
-    // timeline_preview placeholder MVP 4
-    expect(screen.getByText(/placeholder mvp 4/i)).toBeInTheDocument();
+    // Widget agenda Fase 2 MVP 4: timeline_preview dirender sebagai widget
+    // (bukan lagi placeholder statis).
+    expect(screen.getByRole('heading', { name: 'Agenda Terdekat' })).toBeInTheDocument();
     expect(screen.getAllByText(/central timeline/i).length).toBeGreaterThan(0);
   });
 
@@ -353,8 +353,8 @@ describe('Dashboard Dosen (GET /api/dashboard, role dosen)', () => {
     // tautan kelola kelas
     expect(screen.getByRole('button', { name: /kelola kelas/i })).toBeInTheDocument();
 
-    // timeline placeholder MVP 4
-    expect(screen.getByText(/placeholder mvp 4/i)).toBeInTheDocument();
+    // Widget agenda Fase 2 MVP 4 (bukan lagi placeholder statis).
+    expect(screen.getByRole('heading', { name: 'Agenda Terdekat' })).toBeInTheDocument();
   });
 
   it('tidak memanggil /api/dosen/* (endpoint tidak ada); hanya GET /api/dashboard', async () => {
