@@ -1,4 +1,4 @@
-/**
+﻿/**
  * components/ui/Modal.tsx
  *
  * Dialog modal UI kit terpusat: scrim, Escape untuk menutup, fokus terjebak
@@ -33,8 +33,11 @@ export function Modal({ open, onClose, title, children, footer, dismissable = tr
     };
     document.addEventListener('keydown', handleKeyDown);
 
-    // Pindahkan fokus ke panel agar navigasi keyboard konsisten.
-    panelRef.current?.focus();
+    // Pindahkan fokus ke panel jika fokus belum berada di dalam dialog
+    if (panelRef.current && !panelRef.current.contains(document.activeElement)) {
+      panelRef.current.focus();
+    }
+
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
 
