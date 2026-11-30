@@ -3,6 +3,11 @@ import path from 'node:path';
 import prisma from '../../config/prisma.js';
 import { AppError } from '../../utils/errors.js';
 import { normalizeAuditEntity } from '../../constants/auditEntities.js';
+import { buildCsv, sanitizeFilenamePart } from '../../utils/csv.js';
+import { sanitizeAuditPayload } from '../../utils/auditSanitizer.js';
+
+/** Batas baris ekspor audit agar tidak membebani memori/proses (MVP 5 Fase 4). */
+export const AUDIT_LOG_EXPORT_ROW_LIMIT = 10000;
 
 /**
  * Layanan terpusat Audit Trail Engine E-Learning Kampus (SRS Bab 15 & Bab 35)
@@ -189,24 +194,15 @@ export class AuditLogService {
   }
 
   /**
-   * Mengambil daftar jejak audit dengan filter komprehensif dan paginasi
+   * Bangun klausa `where` audit log dari filter yang sama untuk list & ekspor.
+   *
+   * Dipusatkan agar ekspor CSV Fase 4 tidak pernah menyimpang dari perilaku
+   * filter daftar audit (mis. `endDate` tanggal penuh diperlakukan inklusif).
+   *
+   * @param {object} filters filter tervalidasi
+   * @returns {object} klausa Prisma
    */
-  static async findAll({
-    page = 1,
-    limit = 20,
-    action,
-    entity,
-    userId,
-    startDate,
-    endDate,
-    search,
-    sortBy = 'created_at',
-    sortOrder = 'desc',
-  } = {}) {
-    const currentPage = Math.max(1, parseInt(page, 10) || 1);
-    const take = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
-    const skip = (currentPage - 1) * take;
-
+  static #buildFilterWhere({ action, entity, userId, user_id, startDate, endDate, search } = {}) {
     const where = {};
 
     if (action) {
@@ -217,8 +213,8 @@ export class AuditLogService {
       where.entity = { contains: normalizeAuditEntity(entity), mode: 'insensitive' };
     }
 
-    if (userId) {
-      where.user_id = { equals: userId };
+    if (userId || user_id) {
+      where.user_id = { equals: userId || user_id };
     }
 
     if (startDate || endDate) {
@@ -245,6 +241,39 @@ export class AuditLogService {
         { user: { email: { contains: trimmedSearch, mode: 'insensitive' } } },
       ];
     }
+
+    return where;
+  }
+
+  /**
+   * Mengambil daftar jejak audit dengan filter komprehensif dan paginasi
+   */
+  static async findAll({
+    page = 1,
+    limit = 20,
+    action,
+    entity,
+    userId,
+    user_id,
+    startDate,
+    endDate,
+    search,
+    sortBy = 'created_at',
+    sortOrder = 'desc',
+  } = {}) {
+    const currentPage = Math.max(1, parseInt(page, 10) || 1);
+    const take = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+    const skip = (currentPage - 1) * take;
+
+    const where = this.#buildFilterWhere({
+      action,
+      entity,
+      userId,
+      user_id,
+      startDate,
+      endDate,
+      search,
+    });
 
     const sortFieldMap = {
       created_at: 'created_at',
@@ -294,6 +323,105 @@ export class AuditLogService {
         hasPrevPage: currentPage > 1,
       },
     };
+  }
+
+  /**
+   * Ekspor jejak audit sebagai CSV (FR-058, MVP 5 Fase 4).
+   *
+   * Memakai filter yang sama dengan `findAll` (tanpa paginasi) dan dibatasi
+   * `AUDIT_LOG_EXPORT_ROW_LIMIT` baris. Nilai `old_values`/`new_values`
+   * disanitasi terlebih dahulu sehingga hash kata sandi atau token tidak
+   * pernah ikut terekspor.
+   *
+   * @param {object} filters filter tervalidasi (action, entity, userId, tanggal, search)
+   * @param {'csv'} [format='csv'] format ekspor
+   * @returns {Promise<{filename: string, csv: string}>}
+   */
+  static async exportCsv(filters = {}) {
+    const format = String(filters.format ?? 'csv').toLowerCase();
+    if (format !== 'csv') {
+      throw new AppError("Format ekspor audit tidak dikenal. Pilihan yang sah: 'csv'.", 400);
+    }
+
+    const where = this.#buildFilterWhere(filters);
+    const sortFieldMap = {
+      created_at: 'created_at',
+      waktu: 'created_at',
+      action: 'action',
+      entity: 'entity',
+    };
+    const resolvedSortBy = sortFieldMap[filters.sortBy] || 'created_at';
+    const resolvedSortOrder = filters.sortOrder?.toLowerCase() === 'asc' ? 'asc' : 'desc';
+
+    const total = await prisma.auditLog.count({ where });
+    if (total > AUDIT_LOG_EXPORT_ROW_LIMIT) {
+      throw new AppError(
+        `Jumlah jejak audit (${total}) melebihi batas ${AUDIT_LOG_EXPORT_ROW_LIMIT} baris. Persempit filter ekspor.`,
+        400
+      );
+    }
+
+    const logs = await prisma.auditLog.findMany({
+      where,
+      take: AUDIT_LOG_EXPORT_ROW_LIMIT,
+      orderBy: { [resolvedSortBy]: resolvedSortOrder },
+      select: {
+        id: true,
+        action: true,
+        entity: true,
+        entity_id: true,
+        old_values: true,
+        new_values: true,
+        ip_address: true,
+        created_at: true,
+        user: {
+          select: {
+            username: true,
+            role: true,
+            profile: { select: { full_name: true } },
+          },
+        },
+      },
+    });
+
+    const stringifyValues = (values) => {
+      if (values === null || values === undefined) return '';
+      return JSON.stringify(sanitizeAuditPayload(values));
+    };
+
+    const rows = [
+      [
+        'ID',
+        'Waktu',
+        'Aksi',
+        'Entitas',
+        'Entity ID',
+        'Pengguna',
+        'Nama Lengkap',
+        'Peran',
+        'IP Address',
+        'Nilai Lama',
+        'Nilai Baru',
+      ],
+      ...logs.map((log) => [
+        log.id,
+        log.created_at instanceof Date ? log.created_at.toISOString() : log.created_at,
+        log.action,
+        log.entity,
+        log.entity_id,
+        log.user?.username ?? '',
+        log.user?.profile?.full_name ?? '',
+        log.user?.role ?? '',
+        log.ip_address ?? '',
+        stringifyValues(log.old_values),
+        stringifyValues(log.new_values),
+      ]),
+    ];
+
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const filename = `audit-log-${sanitizeFilenamePart(stamp, 'export')}.csv`;
+
+    return { filename, csv: buildCsv(rows) };
   }
 
   /**

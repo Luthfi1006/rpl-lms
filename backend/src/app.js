@@ -10,6 +10,7 @@ import profileRoutes from './modules/profile/profile.routes.js';
 import dashboardRoutes from './modules/dashboard/dashboard.routes.js';
 import userClassesRoutes from './modules/classes/user-classes.routes.js';
 import auditLogRoutes from './modules/audit-log/audit-log.routes.js';
+import monitoringRoutes from './modules/monitoring/monitoring.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
 import coursesRoutes from './modules/courses/courses.routes.js';
 import classesRoutes from './modules/classes/classes.routes.js';
@@ -134,6 +135,7 @@ app.get('/api', (req, res) => {
         admin_enrollments: '/api/admin/enrollments',
         admin_config: '/api/admin/config',
         admin_audit_logs: '/api/admin/audit-logs',
+        admin_monitoring: '/api/admin/monitoring',
         materials: '/api/materials',
         timeline: '/api/timeline',
         notifications: '/api/notifications',
@@ -168,6 +170,7 @@ app.use('/api/admin/classes', classesRoutes);
 app.use('/api/admin/enrollments', enrollmentsRoutes);
 app.use('/api/admin/config', configRoutes);
 app.use('/api/admin/audit-logs', auditLogRoutes);
+app.use('/api/admin/monitoring', monitoringRoutes);
 app.use('/api/audit-logs', auditLogRoutes); // Alias kemudahan akses
 
 // === Presensi Digital MVP 2 (Fase 4) ===

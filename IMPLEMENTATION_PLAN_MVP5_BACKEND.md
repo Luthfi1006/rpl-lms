@@ -483,10 +483,10 @@ Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh
 
 **Langkah:**
 
-- [ ] Implementasikan `monitoring.service.js` (agregasi + paginasi kelas).
-- [ ] Implementasikan `audit-log.controller.export` + streaming CSV.
-- [ ] Tambahkan tes: RBAC non-admin 403, filter akademik, metrik konsisten dengan data uji, ekspor audit, tanpa kebocoran field sensitif.
-- [ ] Perbarui OpenAPI + `REQUIRED_OPERATIONS`.
+- [x] Implementasikan `monitoring.service.js` (agregasi + paginasi kelas).
+- [x] Implementasikan `audit-log.controller.export` + streaming CSV.
+- [x] Tambahkan tes: RBAC non-admin 403, filter akademik, metrik konsisten dengan data uji, ekspor audit, tanpa kebocoran field sensitif.
+- [x] Perbarui OpenAPI + `REQUIRED_OPERATIONS`.
 
 ### 3.7 OpenAPI & Kontrak
 
@@ -604,16 +604,16 @@ Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh
 
 ---
 
-### Fase 4: Monitoring Admin & Audit Lanjutan (⬜)
+### Fase 4: Monitoring Admin & Audit Lanjutan (✅)
 
-**Mulai:** — **Selesai:** —
+**Mulai:** 2026-12-01 **Selesai:** 2026-12-01
 
-- [ ] Implementasikan `GET /api/admin/monitoring` (agregat + paginasi + at-risk).
-- [ ] Implementasikan ekspor audit CSV dengan filter yang sama seperti list.
-- [ ] Pastikan tidak ada field sensitif (hash/token) pada respons dan ekspor.
-- [ ] Perbarui OpenAPI + `REQUIRED_OPERATIONS`.
-- [ ] Tambahkan `mvp5-phase4.test.js`: RBAC, filter, konsistensi metrik, ekspor, penyaringan field.
-- [ ] Jalankan `npm test`.
+- [x] Implementasikan `GET /api/admin/monitoring` (agregat + paginasi + at-risk).
+- [x] Implementasikan ekspor audit CSV dengan filter yang sama seperti list.
+- [x] Pastikan tidak ada field sensitif (hash/token) pada respons dan ekspor.
+- [x] Perbarui OpenAPI + `REQUIRED_OPERATIONS`.
+- [x] Tambahkan `mvp5-phase4.test.js`: RBAC, filter, konsistensi metrik, ekspor, penyaringan field.
+- [x] Jalankan `npm test`.
 
 **Definition of Done fase:** Admin dapat memantau aktivitas lintas kelas dan mengekspor audit tanpa membebani jalur transaksi.
 
@@ -694,7 +694,7 @@ Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh
 | 1 — Manajemen Ujian | ✅ | 2026-11-29 | 2026-11-30 | `mvp5-phase1.test.js` 5/5; `npm test` 344/344 lulus | Review PR #90 ditutup: isolasi `assessment_type`, kontrak OpenAPI, guard mutasi/duplikasi, validasi opsi, dan regresi; commit 2f9310c |
 | 2 — Gatekeeping & Pelaksanaan | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase2.test.js` 6/6; `npm test` 350/350 lulus | Endpoint eligibility, start/lanjutkan 403 fail-closed, autosave/submit, auto-submit deadline, grading esai R-01, roster/CSV, audit log exams, OpenAPI 1.5.0; temuan review PR #99 ditutup + kontrak `graded_at`/kunci jawaban diselaraskan |
 | 3 — Rekap Nilai, Progres & Ekspor | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase3.test.js` 4/4; `npm test` 354/354 lulus | `grade-recap`, `progress`, ekspor CSV (BOM/RFC 4180), `xlsx` → 400, eligibility batch, RBAC BR-003, filter akademik, isolasi `system_configs`; OpenAPI 1.5.0 |
-| 4 — Monitoring Admin & Audit | ⬜ | — | — | — | — |
+| 4 — Monitoring Admin & Audit | ✅ | 2026-12-01 | 2026-12-01 | `mvp5-phase4.test.js` 6/6; `npm test` 361/361 lulus | `admin/monitoring` (ringkasan, tabel kelas terpaginasi, at-risk, feed audit) + `admin/audit-logs/export` CSV dengan sanitasi hash/token; OpenAPI 1.5.0; commit cc25acf |
 | 5 — Regresi, Kontrak & Handoff | ⬜ | — | — | — | — |
 
 ### 8.2 Log Progress
@@ -711,6 +711,7 @@ Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh
 | 2026-11-30 | 2 | Menutup temuan review PR #99: `graded_at` pada ujian PG otomatis, larangan total kebocoran `is_correct`/`answer_key` ke mahasiswa, audit lazy auto-submit yang idempoten, finalisasi lazy pada roster/ekspor/penilaian dosen, delegasi aturan inti ke `attemptRules.js`, BOM UTF-8 CSV, serta tes RBAC/parity. | `examAttempt.service.js`, `examAttempt.controller.js`, `examAttempt.dto.js`, `exam.routes.js`, `attemptRules.js`, `quizAttempt.service.js`, `mvp5-phase2.test.js` | `mvp5-phase2.test.js` 5/5 lulus; `npm test` 349/349 lulus, 62 suite, 0 gagal | `290bedf` |
 | 2026-11-30 | 2 | Menutup temuan sisa pasca-merge PR #99: `graded_at` dan `student` pada skema `ExamAttempt`, pemisahan `ExamStudentQuestion` (tanpa kunci) vs `ExamGraderQuestion`, penghapusan `is_correct` dari respons attempt, tes submit PG langsung, perbaikan indentasi serializer, dan finalisasi roster memakai attempt terbaru. | `openapi.yaml`, `examAttempt.service.js`, `mvp5-phase2.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase2.test.js` 6/6 lulus; `npm test` 350/350 lulus, 62 suite, 0 gagal | `4ba9713` |
 | 2026-11-30 | 3 | Implementasi Fase 3 (Rekap Nilai, Progres & Ekspor): komponen nilai dari tugas berbobot/kuis/presensi/UTS/UAS dengan `null` eksplisit, `final_score` hanya bila lengkap, eligibility UTS/UAS batch, progres per kategori (attempt `IN_PROGRESS` tidak selesai), ekspor CSV RFC 4180 + BOM, `xlsx` → 400, filter akademik, RBAC BR-003; isolasi `system_configs` di setup tes dan konflik enrollment dikembalikan `409` terstruktur. | `gradeRecap.service.js`, `progress.service.js`, `gradeRecap.controller.js`, `gradeRecap.dto.js`, `gradeRecap.routes.js`, `academicFilter.js`, `csv.js`, `app.js`, `openapi.yaml`, `tests/openapi.js`, `tests/setup.js`, `enrollments.service.js`, `mvp5-phase3.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase3.test.js` 4/4 lulus; `npm test` 354/354 lulus, 63 suite, 0 gagal; `prisma validate` valid; `migrate status` DB uji up to date | `f400b5e` |
+| 2026-12-01 | 4 | Implementasi Fase 4 (Monitoring Admin & Audit Lanjutan): `GET /api/admin/monitoring` (ringkasan lintas kelas, tabel kelas terpaginasi, at-risk per ambang `ConfigService`, feed 20 aktivitas audit), `GET /api/admin/audit-logs/export` (CSV filter sama dengan list, batas 10.000 baris, BOM UTF-8, sanitasi rekursif hash/token/storage), RBAC Admin-only, serta kontrak OpenAPI & `REQUIRED_OPERATIONS`. | `monitoring.service.js`, `monitoring.controller.js`, `monitoring.routes.js`, `monitoring.dto.js`, `audit-log.service.js`, `audit-log.controller.js`, `audit-log.routes.js`, `audit-log.validation.js`, `auditSanitizer.js`, `app.js`, `openapi.yaml`, `tests/openapi.js`, `mvp5-phase4.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase4.test.js` 6/6 lulus; `npm test` 361/361 lulus, 64 suite, 0 gagal; `prisma validate` valid; `migrate status` DB uji up to date (8 migrasi) | `cc25acf` |
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
 ```text
@@ -766,7 +767,20 @@ Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesa
 - Rute rekap dipasang sebelum `userClassesRoutes` pada `/api/classes` agar Admin (yang tidak memakai `/api/classes/*` pada MVP 1) tetap dapat mengekspor sesuai §3.5; otorisasi tetap ditegakkan `ensureCanReadClass` dan `requireRole` per operasi.
 - Isolasi tes diperkuat: `tests/setup.js` mereset `system_configs` (prefix `attendance.`/`file.`) sebelum setiap berkas uji, dan konflik konkurensi `P2034` pada enrollment yang habis di-retry kini dikembalikan sebagai `409 CONCURRENCY_CONFLICT` yang terstruktur (bukan `500`).
 
-1. **Endpoint ujian baru** — `/api/classes/:classId/exams`, `/api/exams/:id`, `/api/exams/:id/publish`, `/api/exams/:id/questions`, `/api/exams/:id/attempts`, `/api/exam-attempts/:attemptId`. Pola meniru kuis MVP 4 sehingga komponentimer/navigator/autosave dapat dipakai ulang.
+### 9.5 Catatan implementasi Fase 4 (Monitoring & Audit)
+
+- `GET /api/admin/monitoring` bersifat read-only dan hanya untuk Admin. Ringkasan (`summary`) selalu mencakup **seluruh kelas** yang cocok dengan filter `academic_year`/`semester`, sedangkan `classes` dipaginasi (`page`/`limit`, maks. 100).
+- Definisi metrik yang dipakai (agar frontend tidak menebak):
+  - `submission_rate` = submission / (tugas terbit × mahasiswa terdaftar) × 100;
+  - `quiz_completion_rate`/`exam_completion_rate` = attempt berstatus `SUBMITTED`/`GRADED` / (asesmen terbit × mahasiswa terdaftar) × 100;
+  - rasio bernilai `null` bila penyebutnya 0 (belum ada aktivitas), bukan `0` palsu;
+  - `average_attendance`/`average_attendance_percentage` = rata-rata persentase HADIR per mahasiswa dari sesi yang pernah dibuka (denominator sama dengan rekap MVP 2); mahasiswa tanpa catatan dihitung 0%;
+  - `at_risk` = jumlah mahasiswa pada kelas dengan persentase kehadiran **di bawah** ambang `attendance.threshold_percentage`; `at_risk_students` adalah jumlah baris mahasiswa-kelas tersebut, sehingga nilainya sama dengan penjumlahan `classes[].at_risk` pada seluruh kelas terfilter (bukan hanya halaman aktif).
+  - `total_students` adalah mahasiswa unik lintas kelas terfilter; `total_lecturers` adalah dosen unik.
+- `recent_activity` berisi maksimal 20 audit terbaru dengan field aman (`id`, `action`, `entity`, `entity_id`, `user`, `created_at`) — **tanpa** `old_values`/`new_values`.
+- `GET /api/admin/audit-logs/export` memakai filter yang sama dengan daftar (`action`, `entity`, `userId`/`user_id`, `startDate`, `endDate`, `search`, `sortBy`, `sortOrder`), maksimal 10.000 baris (lebih dari itu `400`), dan hanya mendukung `format=csv`. Respons `text/csv` + BOM UTF-8; `old_values`/`new_values` disanitasi rekursif (kunci seperti `password`, `hash`, `token`, `secret`, `storage_name`, `file_path` menjadi `[REDACTED]`).
+
+1. **Endpoint ujian baru** — `/api/classes/:classId/exams`, `/api/exams/:id`, `/api/exams/:id/publish`, `/api/exams/:id/questions`, `/api/exams/:id/attempts`, `/api/exam-attempts/:attemptId`. Pola meniru kuis MVP 4 sehingga komponen timer/navigator/autosave dapat dipakai ulang.
 2. **Eligibility** — `GET /api/classes/:classId/exams/:examId/eligibility` mengembalikan `eligible`, `attendance_percentage`, `threshold_percentage`, `attended`, `total_sessions`, `sessions_needed`, `shortfall_percentage`, dan `reason`. Frontend **tidak** menghitung sendiri dan wajib fail-closed bila request gagal. *Catatan deviasi/signature:* `getExamEligibility({ user, classId, examId, studentId })` mewajibkan `studentId` untuk Dosen/Admin (`400` bila kosong), sedangkan untuk Mahasiswa target otomatis diambil dari record diri sendiri.
 3. **Penolakan start** — `POST /api/exams/:id/attempts` mengembalikan `403` dengan detail eligibility bila tidak memenuhi syarat; tampilkan pesan dan alasan dari server.
 4. **Rekap nilai** — `GET /api/classes/:classId/grade-recap` mengirim komponen, bobot, nilai akhir, dan eligibility. Nilai `null` berarti data belum tersedia — frontend wajib menampilkan `—`, bukan `0`.

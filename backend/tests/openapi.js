@@ -49,6 +49,7 @@ export const BINARY_SUCCESS_RESPONSES = new Map([
   ['get /quizzes/{id}/attempts/export', 'text/csv'],
   ['get /exams/{id}/attempts/export', 'text/csv'],
   ['get /classes/{classId}/grade-recap/export', 'text/csv'],
+  ['get /admin/audit-logs/export', 'text/csv'],
 ]);
 
 /**
@@ -172,6 +173,9 @@ export const REQUIRED_OPERATIONS = Object.freeze([
   ['/classes/{classId}/grade-recap', 'get'],
   ['/classes/{classId}/grade-recap/export', 'get'],
   ['/classes/{classId}/progress', 'get'],
+  // === MVP 5 — Monitoring Admin & audit lanjutan (Fase 4) ===
+  ['/admin/monitoring', 'get'],
+  ['/admin/audit-logs/export', 'get'],
   ['/notifications', 'get'],
   ['/notifications/unread-count', 'get'],
   ['/notifications/read-all', 'patch'],
