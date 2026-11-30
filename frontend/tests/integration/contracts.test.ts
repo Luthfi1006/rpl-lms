@@ -28,6 +28,23 @@ import {
 import { HttpApiError, type ApiEnvelope } from '@/types/api';
 import type { ClassListItem } from '@/types/kelas';
 import {
+  examAttemptDetailSchema,
+  examDetailSchema,
+  examEligibilitySchema,
+  examGradeResultSchema,
+  examRosterSchema,
+  examSummarySchema,
+} from '@/types/ujian.schema';
+import {
+  eligibilityPayload,
+  examAttemptPayload,
+  examDetailPayload,
+  examGraderAttemptPayload,
+  examListPayload,
+  examRosterPayload,
+  examSummaryRow,
+} from '../mocks/examFixtures';
+import {
   envelope,
   makeAttendanceSession,
   makeAttendanceRecord,
@@ -154,6 +171,86 @@ describe('Kontrak presensi (Fase 4–5)', () => {
 
   it('makeRecap memenuhi attendanceRecapSchema', () => {
     expect(attendanceRecapSchema.safeParse(makeRecap()).success).toBe(true);
+  });
+});
+
+describe('Kontrak ujian UTS/UAS (Fase 3 MVP 5)', () => {
+  it('daftar ujian mahasiswa & dosen memenuhi examSummarySchema', () => {
+    for (const row of examListPayload({ role: 'mahasiswa' })) {
+      expect(examSummarySchema.safeParse(row).success).toBe(true);
+    }
+    for (const row of examListPayload({ role: 'dosen' })) {
+      expect(examSummarySchema.safeParse(row).success).toBe(true);
+    }
+    // Backend boleh mengirim eligibility null (UI wajib fail-closed).
+    expect(
+      examSummarySchema.safeParse(examSummaryRow({ eligibility: null })).success
+    ).toBe(true);
+  });
+
+  it('detail ujian mahasiswa (soal tersanitasi) & dosen (dengan kunci) memenuhi examDetailSchema', () => {
+    expect(
+      examDetailSchema.safeParse(examDetailPayload({ role: 'mahasiswa' })).success
+    ).toBe(true);
+    expect(
+      examDetailSchema.safeParse(examDetailPayload({ role: 'dosen' })).success
+    ).toBe(true);
+  });
+
+  it('eligibility backend memenuhi examEligibilitySchema pada batas inklusif', () => {
+    expect(
+      examEligibilitySchema.safeParse(
+        eligibilityPayload({
+          attended: 7,
+          totalSessions: 10,
+          attendancePercentage: 70,
+          thresholdPercentage: 70,
+          eligible: true,
+        })
+      ).success
+    ).toBe(true);
+  });
+
+  it('percobaan ujian mahasiswa & dosen memenuhi examAttemptDetailSchema', () => {
+    expect(examAttemptDetailSchema.safeParse(examAttemptPayload()).success).toBe(true);
+    expect(
+      examAttemptDetailSchema.safeParse(
+        examAttemptPayload({
+          status: 'SUBMITTED',
+          answers: [{ question_id: 'eq-1', selected_option_id: 'eq-opt-1' }],
+        })
+      ).success
+    ).toBe(true);
+    expect(examAttemptDetailSchema.safeParse(examGraderAttemptPayload()).success).toBe(true);
+  });
+
+  it('roster monitoring memenuhi examRosterSchema dan menolak status di luar enum', () => {
+    expect(examRosterSchema.safeParse(examRosterPayload()).success).toBe(true);
+    const invalid = examRosterPayload();
+    expect(
+      examRosterSchema.safeParse({
+        ...invalid,
+        roster: [{ ...invalid.roster[0], status: 'TERLAMBAT' }],
+      }).success
+    ).toBe(false);
+  });
+
+  it('hasil penilaian esai memenuhi examGradeResultSchema', () => {
+    expect(
+      examGradeResultSchema.safeParse({
+        attempt_id: 'exam-att-2',
+        status: 'GRADED',
+        score: 90,
+        fully_graded: true,
+      }).success
+    ).toBe(true);
+    expect(
+      examGradeResultSchema.safeParse({
+        attempt_id: 'exam-att-2',
+        status: 'GRADED',
+        score: 90,
+      }).success
+    ).toBe(false);
   });
 });
 

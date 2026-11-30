@@ -68,7 +68,7 @@ SETELAH FASE : npm run typecheck && npm run test && npm run build → centang [x
 | Audit log list/detail + filter | ✅ Tersedia | `GET /admin/audit-logs`, `GET /admin/audit-logs/:id` | Fase 2 dapat dikerjakan |
 | Rekap kehadiran per kelas | ✅ Tersedia | `GET /classes/:classId/attendance-recap` | Sebagian Fase 4 dapat dikerjakan |
 | Meeting UTS/UAS (`is_exam`, `exam_type`) | ✅ Data model tersedia | `Meeting.is_exam`, `ExamType` | UI dapat menandai P-8/P-16 |
-| Endpoint ujian (buat/soal/attempt/gatekeeping) | ❌ Belum ada | Tidak ada di OpenAPI 1.4.1 | Fase 3 **⏸️** |
+| Endpoint ujian (buat/soal/attempt/gatekeeping) | ✅ Tersedia | OpenAPI **v1.5.0** §4265–4835; `backend/tests/mvp5-phase2/3/4.test.js` | Fase 3 dapat dikerjakan |
 | Endpoint rekap nilai & ekspor | ❌ Belum ada | Tidak ada di OpenAPI 1.4.1 | Fase 4 **⏸️** sebagian |
 | Monitoring aktivitas lintas kelas (FR-051) | ❌ Belum ada | `/dashboard` hanya agregat admin | Fase 5 **⏸️** |
 
@@ -235,14 +235,14 @@ frontend/src/
 |---|---|---|---|---|
 | 1 — Ambang Kehadiran | **P1** | MVP 1 Fase 4 (halaman config) | MVP 2–4 | Dapat dikerjakan lebih awal |
 | 2 — Audit Trail | **P1** | MVP 1 Fase 2 (shell) | MVP 2–4 | Tidak menunggu ujian/rekap |
-| 3 — Ujian & Gatekeeping | **⏸ P1** | MVP 4 Fase 5 + backend MVP 5 | — | Wajib menunggu kontrak API |
+| 3 — Ujian & Gatekeeping | **P1** | MVP 4 Fase 5 + backend MVP 5 | — | ✅ Selesai 2026-12-01 (OpenAPI v1.5.0) |
 | 4 — Rekap Nilai & Ekspor | **⏸ P1** | Backend rekap nilai | Fase 5 | Bagian kehadiran (P2) dapat mulai setelah MVP 2 Fase 5 |
 | 5 — Monitoring Admin | **⏸ P2** | Backend monitoring | — | Dapat ditunda |
 | 6 — Hardening & Rilis | **P2** | Fase aktif MVP 5 | — | Gerbang akhir program |
 
 **Aturan:**
 - **Fase 1–2 tidak terblokir** dan sengaja diprioritaskan lebih awal agar bisa berjalan paralel dengan MVP 2–4.
-- **Fase 3–5 tetap `⏸️`** sampai endpoint tersedia; jangan membuat mock yang diklaim selesai.
+- **Fase 4–5 tetap `⏸️`** sampai endpoint tersedia; jangan membuat mock yang diklaim selesai.
 - **Fase 4 memiliki bagian modular:** kolom kehadiran dapat dibangun sekarang dari `attendance-recap`; kolom nilai menunggu backend.
 - **Fase 6** hanya menutup fase yang benar-benar aktif; jangan menandai rilis bila masih ada fase `⏸️` yang menjadi syarat MVP 5.
 
@@ -274,15 +274,15 @@ frontend/src/
 
 ---
 
-### Fase 3 — Ujian UTS/UAS & Gatekeeping (⏸️ terblokir backend)
+### Fase 3 — Ujian UTS/UAS & Gatekeeping (✅ selesai 2026-12-01)
 
-- [ ] **Prasyarat:** endpoint Bab 4.2 tersedia di OpenAPI + backend teruji.
-- [ ] `ExamListPage`: kartu UTS (P-8) & UAS (P-16) per kelas dengan status jendela waktu.
-- [ ] `EligibilityGate`: tampilkan persentase kehadiran, ambang, status eligible, alasan; fail-closed saat error.
-- [ ] `ExamDetailPage` mahasiswa: lembar ujian memakai ulang komponen kuis MVP 4 (timer server-side, navigator, autosave, submit).
-- [ ] `ExamMonitorPage` dosen: status peserta, sisa waktu, submission, penilaian esai.
-- [ ] Tangani 403 (tidak eligible) dengan pesan yang menjelaskan cara memenuhi syarat.
-- [ ] Test: eligible/not eligible, timer, submit, 403, monitoring.
+- [x] **Prasyarat:** endpoint Bab 4.2 tersedia di OpenAPI + backend teruji.
+- [x] `ExamListPage`: kartu UTS (P-8) & UAS (P-16) per kelas dengan status jendela waktu.
+- [x] `EligibilityGate`: tampilkan persentase kehadiran, ambang, status eligible, alasan; fail-closed saat error.
+- [x] `ExamDetailPage` mahasiswa: lembar ujian memakai ulang komponen kuis MVP 4 (timer server-side, navigator, autosave, submit).
+- [x] `ExamMonitorPage` dosen: status peserta, sisa waktu, submission, penilaian esai.
+- [x] Tangani 403 (tidak eligible) dengan pesan yang menjelaskan cara memenuhi syarat.
+- [x] Test: eligible/not eligible, timer, submit, 403, monitoring. *(+ skema Zod `types/ujian.schema.ts` dan test kontrak MSW; setup ujian dosen `ExamEditorPage`.)*
 
 **DoD fase:** ujian dan gatekeeping berfungsi end-to-end berdasarkan API riil.
 
@@ -392,7 +392,7 @@ frontend/src/
 |---|---|---|---|---|---|---|
 | 1 — Ambang Kehadiran | P1 | ✅ | 2026-12-01 | 2026-12-01 | `admin.attendanceThreshold` (7 tes) + `admin.config` (6 tes) hijau | Integrasi API riil `GET/PUT /admin/config` |
 | 2 — Audit Trail | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (493 test) | Terintegrasi `GET /admin/audit-logs[/:id]` + ekspor CSV (FR-058); pesan error body blob diekstrak di `services/http.ts` |
-| 3 — Ujian & Gatekeeping | ⏸ P1 | ⏸️ | — | — | — | Menunggu backend MVP 5 |
+| 3 — Ujian & Gatekeeping | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (53 file, 536 test) | Terintegrasi `GET /classes/:id/exams`, detail, eligibility, `POST /exams/:id/attempts` (403/400/409), attempt CRUD, roster + penilaian esai, ekspor CSV; kontrak Zod `types/ujian.schema.ts` |
 | 4 — Rekap Nilai & Ekspor | ⏸ P1 | ⏸️ | — | — | — | Kehadiran bisa; nilai menunggu backend |
 | 5 — Monitoring Admin | ⏸ P2 | ⏸️ | — | — | — | Menunggu endpoint monitoring |
 | 6 — Hardening & Rilis | P2 | ⬜ | — | — | — | — |
@@ -404,6 +404,7 @@ frontend/src/
 | 2026-11-28 | — | Dokumen rencana frontend MVP 5 dibuat; fase terblokir ditandai ⏸️ | `IMPLEMENTATION_PLAN_MVP5_FRONTEND.md` | — | — |
 | 2026-12-01 | 2 | Audit trail terintegrasi: verifikasi ulang integrasi `GET /admin/audit-logs[/:id]` (dikerjakan sejak MVP 1 Fase 5), tambah tombol Ekspor CSV (`GET /admin/audit-logs/export`, FR-058) dengan filter aktif, pesan error body blob diekstrak di `services/http.ts`, MSW handler ekspor, serta test filter tanggal/ekspor sukses/ekspor 400 | `frontend/src/features/admin/JejakAudit.tsx`, `frontend/src/services/endpoints/audit.ts`, `frontend/src/services/http.ts`, `frontend/tests/integration/admin.audit.test.tsx` | `npm run typecheck` ✅ · `npm run test` ✅ (49 file, 493 test) · `npm run build` ✅ | `cc965c7` |
 | 2026-12-01 | 1 — Ambang Kehadiran | `AttendanceThresholdCard` mandiri: nilai efektif dari `GET /admin/config`, validasi 0–100, konfirmasi sebelum/sesudah, `PUT` parsial, pemetaan 400/403, invalidasi cache config | `AttendanceThresholdCard.tsx`, `KonfigurasiSistem.tsx`, `lib/validation.ts`, `tests/integration/admin.attendanceThreshold.test.tsx` | `npm run typecheck` ✓ · `npm run build` ✓ · `vitest admin.attendanceThreshold + admin.config` 13/13 ✓ · suite penuh 491/493 (2 tes skeleton kuis flaky, sudah gagal sebelum perubahan) | 00a4806 (PR #119) |
+| 2026-12-01 | 3 | Ujian UTS/UAS & gatekeeping end-to-end: daftar/detail/eligibility, `EligibilityGate` fail-closed dengan `aria-live`, pengerjaan memakai ulang `AttemptWorkspace` kuis (timer/autosave/submit), monitoring roster + penilaian esai, ekspor CSV, setup ujian dosen (`ExamEditorPage`), penanganan 403/400/409 dari `error.data`; tambah skema Zod `types/ujian.schema.ts` + test kontrak | `frontend/src/features/ujian/`, `frontend/src/services/endpoints/exams.ts`, `frontend/src/types/ujian.ts`, `frontend/src/types/ujian.schema.ts`, `frontend/src/features/kuis/components/AttemptWorkspace.tsx`, `frontend/src/routes/index.tsx`, `frontend/tests/integration/exam*.test.tsx`, `frontend/tests/unit/examMeta.test.ts` | `npm run typecheck` ✅ · `npm run test` ✅ (53 file, 536 test) · `npm run build` ✅ | `f9b3a80` |
 
 **Format baris baru:**
 

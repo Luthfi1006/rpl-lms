@@ -15,6 +15,8 @@ export interface SubmitQuizDialogProps {
   questionCount: number;
   loading?: boolean;
   error?: string | null;
+  /** Label aktivitas ('kuis'/'ujian') agar dialog dipakai ulang modul ujian. */
+  assessmentLabel?: 'kuis' | 'ujian';
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -25,6 +27,7 @@ export default function SubmitQuizDialog({
   questionCount,
   loading = false,
   error,
+  assessmentLabel = 'kuis',
   onConfirm,
   onCancel,
 }: SubmitQuizDialogProps) {
@@ -34,7 +37,7 @@ export default function SubmitQuizDialog({
     <Modal
       open={open}
       onClose={onCancel}
-      title="Kumpulkan kuis?"
+      title={`Kumpulkan ${assessmentLabel}?`}
       dismissable={!loading}
       className="max-w-md"
       footer={
@@ -50,8 +53,8 @@ export default function SubmitQuizDialog({
     >
       <div className="space-y-2">
         <p>
-          Anda akan mengumpulkan kuis ini. Setelah dikumpulkan, jawaban tidak dapat diubah
-          lagi dan kuis tidak dapat dikerjakan ulang.
+          Anda akan mengumpulkan {assessmentLabel} ini. Setelah dikumpulkan, jawaban tidak
+          dapat diubah lagi dan {assessmentLabel} tidak dapat dikerjakan ulang.
         </p>
         {allAnswered ? (
           <p className="font-label-md text-label-md text-success-ink">

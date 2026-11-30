@@ -34,6 +34,11 @@ export interface ApiError {
   message: string;
   code?: string;
   errors?: ApiErrorField[];
+  /**
+   * Detail terstruktur pada body error (mis. objek eligibility gatekeeping
+   * ujian pada 403). Tidak semua error memilikinya.
+   */
+  data?: unknown;
 }
 
 /** Error ternormalisasi yang dilempar `services/http.ts`. */
@@ -41,6 +46,7 @@ export class HttpApiError extends Error implements ApiError {
   status: number;
   code?: string;
   errors?: ApiErrorField[];
+  data?: unknown;
 
   constructor(payload: ApiError) {
     super(payload.message);
@@ -48,6 +54,7 @@ export class HttpApiError extends Error implements ApiError {
     this.status = payload.status;
     this.code = payload.code;
     this.errors = payload.errors;
+    this.data = payload.data;
   }
 }
 
