@@ -103,8 +103,10 @@ export function useDeleteExam(classId: string | undefined) {
 
   return useMutation<void, Error, string>({
     mutationFn: (examId) => deleteExam(examId),
-    onSuccess: () => {
+    onSuccess: (_result, examId) => {
       void queryClient.invalidateQueries({ queryKey: ['exams', classId] });
+      // Ujian terhapus tak boleh meninggalkan cache detail/dasbor/timeline basi.
+      invalidateExamDependants(queryClient, examId);
     },
   });
 }

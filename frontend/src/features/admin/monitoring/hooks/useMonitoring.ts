@@ -28,5 +28,9 @@ export function useAdminMonitoring(filters?: AdminMonitoringFilters, page?: numb
     queryKey: adminMonitoringQueryKey(filters, page),
     queryFn: () => getAdminMonitoring(filters, page),
     staleTime: 30_000,
+    // Saat ganti halaman/filter, tampilkan data halaman sebelumnya selagi
+    // memuat (Fase 6) — menghindari skeleton penuh yang membuat layout
+    // melompat tiap paginasi.
+    placeholderData: (previous) => previous,
   });
 }

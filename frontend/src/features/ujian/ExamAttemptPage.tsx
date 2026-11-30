@@ -32,7 +32,9 @@ export default function ExamAttemptPage() {
   const role = useAuthStore((s) => s.getCurrentRole());
   const isStudent = role === 'mahasiswa';
 
-  const query = useExamAttempt(attemptId);
+  // Query attempt hanya untuk mahasiswa (pemilik attempt); dosen/Admin tidak
+  // menyentuh endpoint attempt mahasiswa — pemantauan lewat halaman Monitoring.
+  const query = useExamAttempt(isStudent ? attemptId : undefined);
   const data = query.data;
   const attempt = data?.attempt;
   const questions = data?.questions ?? [];

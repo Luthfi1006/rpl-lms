@@ -20,6 +20,7 @@ import { Alert, Badge, Button, ConfirmDialog, Modal, Skeleton } from '../../comp
 import { formatNumber } from '../../lib/format';
 import { serverNow } from '../../lib/serverTime';
 import { useLegacyNavigate } from '../../routes/legacy';
+import { useAuthStore } from '../../stores/authStore';
 import type { HttpApiError } from '../../types/api';
 import type { QuizQuestion } from '../../types/quiz';
 import type { ExamDetail } from '../../types/ujian';
@@ -95,6 +96,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
   }>();
   const navigate = useLegacyNavigate();
   const routerNavigate = useNavigate();
+  const role = useAuthStore((s) => s.getCurrentRole());
 
   const detailQuery = useExam(mode === 'edit' ? examId : undefined);
   const exam = detailQuery.data?.exam;
@@ -331,6 +333,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
             onChange={(event) => patchValues({ instructions: event.target.value })}
             rows={3}
             aria-invalid={errors.instructions ? true : undefined}
+            aria-describedby={errors.instructions ? 'exam-instructions-error' : undefined}
             className={`mt-1.5 w-full rounded-xl bg-surface-container-low border px-3.5 py-2.5 font-body-md text-body-md text-on-surface transition-colors focus:outline-2 focus:outline-primary ${
               errors.instructions
                 ? 'border-error'
@@ -338,7 +341,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
             }`}
           />
           {errors.instructions ? (
-            <p role="alert" className="font-body-sm text-body-sm text-error mt-1">
+            <p id="exam-instructions-error" role="alert" className="font-body-sm text-body-sm text-error mt-1">
               {errors.instructions}
             </p>
           ) : null}
@@ -358,6 +361,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
               value={values.duration}
               onChange={(event) => patchValues({ duration: event.target.value })}
               aria-invalid={errors.duration ? true : undefined}
+              aria-describedby={errors.duration ? 'exam-duration-error' : undefined}
               className={`w-full h-11 rounded-xl bg-surface-container-low border px-3.5 font-body-md text-body-md text-on-surface transition-colors focus:outline-2 focus:outline-primary ${
                 errors.duration
                   ? 'border-error'
@@ -365,7 +369,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
               }`}
             />
             {errors.duration ? (
-              <p role="alert" className="font-body-sm text-body-sm text-error">
+              <p id="exam-duration-error" role="alert" className="font-body-sm text-body-sm text-error">
                 {errors.duration}
               </p>
             ) : null}
@@ -381,6 +385,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
               value={values.openAt}
               onChange={(event) => patchValues({ openAt: event.target.value })}
               aria-invalid={errors.openAt ? true : undefined}
+              aria-describedby={errors.openAt ? 'exam-open-at-error' : undefined}
               className={`w-full h-11 rounded-xl bg-surface-container-low border px-3.5 font-body-md text-body-md text-on-surface transition-colors focus:outline-2 focus:outline-primary ${
                 errors.openAt
                   ? 'border-error'
@@ -388,7 +393,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
               }`}
             />
             {errors.openAt ? (
-              <p role="alert" className="font-body-sm text-body-sm text-error">
+              <p id="exam-open-at-error" role="alert" className="font-body-sm text-body-sm text-error">
                 {errors.openAt}
               </p>
             ) : null}
@@ -404,6 +409,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
               value={values.closeAt}
               onChange={(event) => patchValues({ closeAt: event.target.value })}
               aria-invalid={errors.closeAt ? true : undefined}
+              aria-describedby={errors.closeAt ? 'exam-close-at-error' : undefined}
               className={`w-full h-11 rounded-xl bg-surface-container-low border px-3.5 font-body-md text-body-md text-on-surface transition-colors focus:outline-2 focus:outline-primary ${
                 errors.closeAt
                   ? 'border-error'
@@ -411,7 +417,7 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
               }`}
             />
             {errors.closeAt ? (
-              <p role="alert" className="font-body-sm text-body-sm text-error">
+              <p id="exam-close-at-error" role="alert" className="font-body-sm text-body-sm text-error">
                 {errors.closeAt}
               </p>
             ) : null}
@@ -622,6 +628,20 @@ export default function ExamEditorPage({ mode }: { mode: 'create' | 'edit' }) {
       </section>
     );
   };
+
+  // Guard ganda (defense-in-depth, Bab 3.5): rute sudah dibungkus
+  // `RequireRole` dosen/Admin, tetapi halaman tetap menolak render bila
+  // guard rute terlewat saat refactor. Diletakkan setelah seluruh hook
+  // agar urutan hook tetap konsisten antar-render.
+  if (role !== 'dosen' && role !== 'admin') {
+    return (
+      <AppShell onNavChange={navigate}>
+        <Alert variant="error" title="Akses ditolak">
+          Halaman ini hanya untuk dosen pengampu atau Admin.
+        </Alert>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell onNavChange={navigate}>

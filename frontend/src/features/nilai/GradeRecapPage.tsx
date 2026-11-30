@@ -141,7 +141,7 @@ export default function GradeRecapPage() {
               Nilai akhir dihitung oleh server dari bobot:{' '}
               Tugas {formatScore(recap.weights.assignment)}% · Kuis {formatScore(recap.weights.quiz)}% ·
               Presensi {formatScore(recap.weights.attendance)}% · UTS {formatScore(recap.weights.uts)}% ·
-              UAS {formatScore(recap.weights.uas)}%. Tanda `—` berarti komponen belum tersedia
+              UAS {formatScore(recap.weights.uas)}%. Tanda — berarti komponen belum tersedia
               (bukan nol); nilai akhir baru terisi bila seluruh komponen tersedia.
             </p>
           </>

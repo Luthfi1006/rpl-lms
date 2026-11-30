@@ -27,6 +27,11 @@ import ExamCard from './components/ExamCard';
 import { EXAM_ASSESSMENT_META } from './examMeta';
 import { useClassExams } from './hooks/useExams';
 
+/** Error sintetis fail-closed; konstanta modul agar tak di-instansiasi per render. */
+const NO_ELIGIBILITY_ERROR = new Error(
+  'Server belum mengirimkan data kelayakan untuk ujian ini.'
+);
+
 export default function ExamEligibilityPage() {
   const { classId } = useParams<{ classId: string }>();
   const navigate = useLegacyNavigate();
@@ -137,17 +142,11 @@ export default function ExamEligibilityPage() {
                   <p className="font-label-lg text-label-lg text-on-surface font-semibold">
                     {EXAM_ASSESSMENT_META[exam.assessment_type].description} • {exam.title}
                   </p>
-                  <EligibilityGate
-                    eligibility={exam.eligibility ?? null}
-                    error={
-                      exam.eligibility
-                        ? null
-                        : new Error(
-                            'Server belum mengirimkan data kelayakan untuk ujian ini.'
-                          )
-                    }
-                    onRetry={() => void query.refetch()}
-                  />
+                <EligibilityGate
+                  eligibility={exam.eligibility ?? null}
+                  error={exam.eligibility ? null : NO_ELIGIBILITY_ERROR}
+                  onRetry={() => void query.refetch()}
+                />
                   <div>
                     <ExamCard exam={exam} classId={classId ?? ''} role={role} now={now} />
                   </div>

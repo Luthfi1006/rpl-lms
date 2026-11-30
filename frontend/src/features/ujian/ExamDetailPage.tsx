@@ -293,7 +293,11 @@ export default function ExamDetailPage() {
                   </ul>
 
                   {startDisabledReason && (
-                    <p className="font-body-md text-body-md text-on-surface-variant mb-3">
+                    <p
+                      id="exam-start-reason"
+                      aria-live="polite"
+                      className="font-body-md text-body-md text-on-surface-variant mb-3"
+                    >
                       {startDisabledReason}
                     </p>
                   )}
@@ -319,6 +323,7 @@ export default function ExamDetailPage() {
                     onClick={handleStart}
                     disabled={!canStart}
                     loading={startMutation.isPending}
+                    aria-describedby={startDisabledReason ? 'exam-start-reason' : undefined}
                     icon={
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                         play_arrow
