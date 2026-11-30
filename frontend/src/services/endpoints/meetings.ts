@@ -1,31 +1,45 @@
 /**
  * services/endpoints/meetings.ts
  *
- * Pertemuan (MVP 2):
- * - `GET  /api/meetings/:id`  — detail pertemuan + materi + sesi presensi; semua peran berhak baca
- * - `PUT  /api/meetings/:id`  — ubah judul (≤150), deskripsi (≤2000), is_published, scheduled_at; Dosen pengampu/Admin
+ * Pemanggil endpoint pertemuan MVP 2 (Bab 4 IMPLEMENTATION_PLAN_MVP2_FRONTEND):
+ * - `GET /classes/:classId/meetings` — 16 pertemuan (mahasiswa hanya menerima
+ *   yang sudah dipublikasikan; dosen pengampu & admin menerima seluruhnya).
+ * - `GET /meetings/:id` — detail pertemuan (materi, sesi presensi, kelas).
+ * - `PUT /meetings/:id` — ubah judul/deskripsi/publikasi (dosen pengampu/admin).
+ *
+ * Respons backend berupa baris Prisma dengan `_count.materials`; bentuk
+ * dinormalisasi ke `Meeting` (material_count) agar UI tidak menyentuh
+ * struktur `_count`. Error sudah dinormalisasi interceptor `services/http.ts`.
  */
+import { http } from '../http';
+import type { ApiEnvelope } from '../../types/api';
+import type { Meeting, UpdateMeetingPayload } from '../../types/kelas';
 
-import { requestData } from '../http';
-import type { Meeting, MeetingSummary } from '../../types/kelas';
+/** Baris mentah backend sebelum normalisasi. */
+interface RawMeeting extends Omit<Meeting, 'material_count'> {
+  _count?: { materials?: number };
+}
 
-export interface UpdateMeetingPayload {
-  title?: string;
-  description?: string | null;
-  is_published?: boolean;
-  scheduled_at?: string | null;
+export function normalizeMeeting(row: RawMeeting): Meeting {
+  const { _count, ...rest } = row;
+  return {
+    ...rest,
+    materials: rest.materials ?? [],
+    material_count: _count?.materials ?? rest.materials?.length ?? 0,
+  };
+}
+
+export async function getMeetings(classId: string): Promise<Meeting[]> {
+  const res = await http.get<ApiEnvelope<RawMeeting[]>>(`/classes/${classId}/meetings`);
+  return (res.data.data ?? []).map(normalizeMeeting);
 }
 
 export async function getMeeting(meetingId: string): Promise<Meeting> {
-  const { data } = await requestData<Meeting>({ method: 'GET', url: `/meetings/${meetingId}` });
-  return { ...data, materials: data.materials ?? [] };
+  const res = await http.get<ApiEnvelope<RawMeeting>>(`/meetings/${meetingId}`);
+  return normalizeMeeting(res.data.data);
 }
 
-export async function updateMeeting(meetingId: string, payload: UpdateMeetingPayload): Promise<MeetingSummary> {
-  const { data } = await requestData<MeetingSummary>({
-    method: 'PUT',
-    url: `/meetings/${meetingId}`,
-    data: payload,
-  });
-  return data;
+export async function updateMeeting(meetingId: string, payload: UpdateMeetingPayload): Promise<Meeting> {
+  const res = await http.put<ApiEnvelope<RawMeeting>>(`/meetings/${meetingId}`, payload);
+  return normalizeMeeting(res.data.data);
 }

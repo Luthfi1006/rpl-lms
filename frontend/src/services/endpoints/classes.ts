@@ -1,112 +1,125 @@
 /**
  * services/endpoints/classes.ts
  *
- * Kelas perkuliahan (MVP 2):
- * - `GET /api/classes`                    — Mahasiswa (enrolled) / Dosen (diampu); paginasi + filter
- * - `GET /api/classes/:id`                — detail + 16 pertemuan; Mahasiswa/Dosen
- * - `GET /api/classes/:classId/meetings`  — 16 pertemuan; semua peran
- * - `GET /api/admin/classes`              — daftar seluruh kelas; Admin
- * - `GET /api/admin/classes/:id`          — detail kelas; Admin
+ * Pemanggil endpoint daftar kelas MVP 2 (Bab 4 IMPLEMENTATION_PLAN_MVP2_FRONTEND):
+ * - Mahasiswa & Dosen: `GET /classes` (kontekstual peran di backend;
+ *   Admin menerima 403 — backend user-classes.routes.js fail-closed).
+ * - Admin: `GET /admin/classes` (seluruh kelas) lalu dinormalisasi ke
+ *   bentuk `ClassListItem` yang sama agar UI tidak bercabang per peran.
  *
- * Catatan kontrak backend: `GET /api/classes*` menolak role Admin (403);
- * UI Admin memakai `/api/admin/classes`, sementara pertemuan tetap lewat
- * `/api/classes/:classId/meetings` (Admin diizinkan di sana).
+ * Kedua endpoint mengemas daftar pada `data` (array) dengan pagination di
+ * `meta` akar envelope (lihat user-classes.controller.js / classes.controller.js).
  */
-
-import { requestData } from '../http';
-import type { ClassDetail, ClassListResult, ClassSummary, MeetingSummary } from '../../types/kelas';
-import type { Role } from '../../types/auth';
-
-export interface ClassListParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  academic_year?: string;
-  semester?: string;
-}
-
-interface RawClassRecord {
-  id: string;
-  name: string;
-  academic_year: string;
-  semester: ClassSummary['semester'];
-  capacity: number;
-  enrolled_count?: number;
-  _count?: { enrollments?: number };
-  total_meetings?: number;
-  course?: ClassSummary['course'];
-  lecturer?: ClassSummary['lecturer'];
-  enrollment_id?: string | null;
-  enrolled_at?: string | null;
-}
+import { http } from '../http';
+import type { ApiEnvelope } from '../../types/api';
+import type { ClassDetail, ClassListItem, ClassListParams, ClassListResult } from '../../types/kelas';
+import { useAuthStore } from '../../stores/authStore';
+import { formatLecturerName } from '../../lib/user';
 
 const TOTAL_MEETINGS = 16;
 
-function normalizeClass(raw: RawClassRecord): ClassSummary {
-  return {
-    id: raw.id,
-    name: raw.name,
-    academic_year: raw.academic_year,
-    semester: raw.semester,
-    capacity: raw.capacity ?? 0,
-    enrolled_count: raw.enrolled_count ?? raw._count?.enrollments ?? 0,
-    total_meetings: raw.total_meetings ?? TOTAL_MEETINGS,
-    course: raw.course ?? { id: '', code: '', name: '', credits: 0 },
-    lecturer: raw.lecturer ?? { id: '', formatted_name: null, full_name: null },
-    enrollment_id: raw.enrollment_id ?? null,
-    enrolled_at: raw.enrolled_at ?? null,
+/** Respons mentah `GET /admin/classes` & `GET /admin/classes/:id` (baris Prisma, classes.service.js). */
+interface AdminClassRow {
+  id: string;
+  name: string;
+  academic_year: string;
+  semester: string;
+  capacity: number;
+  course: { id: string; code: string; name: string; credits: number; description?: string | null };
+  lecturer: {
+    id: string;
+    nidn?: string | null;
+    nip?: string | null;
+    gelar_depan?: string | null;
+    gelar_belakang?: string | null;
+    user?: { profile?: { full_name?: string | null } | null; email?: string } | null;
   };
+  _count?: { enrollments?: number };
 }
 
-/** Daftar kelas sesuai peran. */
-export async function getClasses(role: Role, params: ClassListParams = {}): Promise<ClassListResult> {
-  const query: Record<string, string | number> = {};
-  if (params.page) query.page = params.page;
-  if (params.limit) query.limit = params.limit;
-  if (params.search?.trim()) query.search = params.search.trim();
-  if (params.academic_year?.trim()) query.academic_year = params.academic_year.trim();
-  if (params.semester?.trim()) query.semester = params.semester.trim();
-
-  // Admin tidak boleh memakai GET /api/classes (backend 403) — pakai endpoint admin.
-  const url = role === 'admin' ? '/admin/classes' : '/classes';
-
-  const { data, meta } = await requestData<{ items: RawClassRecord[]; meta?: ClassListResult['meta'] }>({
-    method: 'GET',
-    url,
-    params: query,
-  });
-
-  // Beberapa bentuk respons: `{ items, meta }` di dalam `data`.
-  const items = (data?.items ?? []) as RawClassRecord[];
-  const rawMeta = (data?.meta ?? meta ?? {}) as Partial<ClassListResult['meta']>;
-
+function normalizeAdminClass(row: AdminClassRow): ClassListItem {
   return {
-    items: items.map(normalizeClass),
-    meta: {
-      page: rawMeta.page ?? params.page ?? 1,
-      limit: rawMeta.limit ?? params.limit ?? 20,
-      total: rawMeta.total ?? items.length,
-      totalPages: rawMeta.totalPages ?? rawMeta.total_pages ?? Math.max(1, Math.ceil((rawMeta.total ?? items.length) / (rawMeta.limit ?? params.limit ?? 20))),
+    id: row.id,
+    name: row.name,
+    academic_year: row.academic_year,
+    semester: row.semester,
+    capacity: row.capacity,
+    enrolled_count: row._count?.enrollments ?? 0,
+    total_meetings: TOTAL_MEETINGS,
+    course: row.course,
+    lecturer: {
+      id: row.lecturer.id,
+      nidn: row.lecturer.nidn,
+      nip: row.lecturer.nip,
+      full_name: row.lecturer.user?.profile?.full_name ?? null,
+      formatted_name: formatLecturerName(row.lecturer),
     },
   };
 }
 
-/** Detail kelas + 16 pertemuan (peran kelas di-filter backend). */
-export async function getClassDetail(classId: string, role: Role): Promise<ClassDetail> {
-  // Admin memakai endpoint admin karena GET /api/classes/:id menolak role admin.
-  const url = role === 'admin' ? `/admin/classes/${classId}` : `/classes/${classId}`;
-  const { data } = await requestData<RawClassRecord & { meetings?: MeetingSummary[] }>({
-    method: 'GET',
-    url,
-  });
-  return { ...normalizeClass(data), meetings: data.meetings ?? [] };
+/** Bersihkan parameter kosong agar URL tidak membawa `search=` dsb. */
+function buildParams(params: ClassListParams): Record<string, string> {
+  const entries: Record<string, string> = {};
+  if (params.page != null) entries.page = String(params.page);
+  if (params.limit != null) entries.limit = String(params.limit);
+  if (params.search) entries.search = params.search;
+  if (params.academic_year) entries.academic_year = params.academic_year;
+  if (params.semester) entries.semester = params.semester;
+  return entries;
 }
 
-/** 16 pertemuan terstruktur kelas. */
-export async function getClassMeetings(classId: string): Promise<MeetingSummary[]> {
-  const { data } = await requestData<MeetingSummary[]>({
-    method: 'GET',
-    url: `/classes/${classId}/meetings`,
-  });
-  return Array.isArray(data) ? data : [];
+export async function getClasses(params: ClassListParams = {}): Promise<ClassListResult> {
+  const query = buildParams(params);
+  const role = useAuthStore.getState().getCurrentRole();
+
+  if (role === 'admin') {
+    const res = await http.get<ApiEnvelope<ClassListItem[]>>('/admin/classes', { params: query });
+    return {
+      items: (res.data.data ?? []).map(normalizeAdminClass),
+      meta: res.data.meta ?? { page: 1, limit: 0, total: 0, totalPages: 0 },
+    };
+  }
+
+  const res = await http.get<ApiEnvelope<ClassListItem[]>>('/classes', { params: query });
+  return {
+    items: res.data.data ?? [],
+    meta: res.data.meta ?? { page: 1, limit: 0, total: 0, totalPages: 0 },
+  };
+}
+
+/**
+ * Detail ruang kelas (Fase 2):
+ * - Mahasiswa/Dosen: `GET /classes/:id` (memuat course, lecturer, meetings[]).
+ * - Admin: `GET /admin/classes/:id` (router `/classes/:id` fail-closed 403
+ *   untuk admin di backend); baris Prisma dinormalisasi ke `ClassDetail`.
+ * Daftar pertemuan untuk timeline diambil terpisah via `getMeetings()`.
+ */
+export async function getClassDetail(classId: string): Promise<ClassDetail> {
+  const role = useAuthStore.getState().getCurrentRole();
+
+  if (role === 'admin') {
+    const res = await http.get<ApiEnvelope<AdminClassRow>>(`/admin/classes/${classId}`);
+    const row = res.data.data;
+    return {
+      id: row.id,
+      name: row.name,
+      academic_year: row.academic_year,
+      semester: row.semester,
+      capacity: row.capacity,
+      enrolled_count: row._count?.enrollments ?? 0,
+      total_meetings: TOTAL_MEETINGS,
+      course: row.course,
+      lecturer: {
+        id: row.lecturer.id,
+        nidn: row.lecturer.nidn,
+        nip: row.lecturer.nip,
+        full_name: row.lecturer.user?.profile?.full_name ?? null,
+        formatted_name: formatLecturerName(row.lecturer),
+        email: row.lecturer.user?.email ?? null,
+      },
+    };
+  }
+
+  const res = await http.get<ApiEnvelope<ClassDetail>>(`/classes/${classId}`);
+  return res.data.data;
 }

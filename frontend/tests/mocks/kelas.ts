@@ -44,6 +44,7 @@ export function makeMeeting(number: number, overrides: Record<string, unknown> =
   const isExam = number === 8 || number === 16;
   return {
     id: number === 3 ? MEETING_ID : `meeting-${number}`,
+    class_id: CLASS_ID,
     meeting_number: number,
     title: `Pertemuan ${number}`,
     description: `Deskripsi pertemuan ${number}`,

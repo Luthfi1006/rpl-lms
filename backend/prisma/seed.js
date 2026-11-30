@@ -111,7 +111,7 @@ async function main() {
 
   const mahasiswa = [];
   for (let i = 0; i < 10; i++) {
-    const nim = `202400100${i + 1}`;
+    const nim = `20240010${String(i + 1).padStart(2, '0')}`;
     const fullName = `${namaDepan[i]} ${namaBelakang[i]}`;
 
     // Buat user mahasiswa (username = NIM)

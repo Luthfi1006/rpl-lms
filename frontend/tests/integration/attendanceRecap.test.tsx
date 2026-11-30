@@ -1,4 +1,4 @@
-﻿/**
+/**
  * FASE 5 + review A4/B/C — AttendanceRecapPage / MyAttendancePage (dosen vs mahasiswa, totals, filter, ambang).
  */
 import { describe, expect, it, beforeEach } from 'vitest';

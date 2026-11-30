@@ -135,7 +135,7 @@ export default function DosenDashboard() {
               <Button
                 variant="outlined"
                 size="sm"
-                onClick={() => navigate('kelas-diampu')}
+                onClick={() => navigate('/classes')}
                 icon={<span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>}
               >
                 Semua Kelas

@@ -80,6 +80,17 @@ export const LEGACY_PAGES: LegacyPageDef[] = [
   { key: 'app-shell', component: AppShellGlobalPage },
 ];
 
+/** Slug legacy yang dikenal (`?page=<slug>`); nilai lain (mis. `?page=2`
+ *  pagination MVP 2) BUKAN bookmark lama dan tidak boleh di-redirect. */
+export const KNOWN_LEGACY_SLUGS: ReadonlySet<string> = new Set([
+  ...Object.keys(LEGACY_PATH_MAP),
+  ...LEGACY_PAGES.map((page) => page.key),
+]);
+
+export function isKnownLegacySlug(key: string): boolean {
+  return KNOWN_LEGACY_SLUGS.has(key);
+}
+
 // ---------------------------------------------------------------------------
 // Navigasi kompatibilitas
 // ---------------------------------------------------------------------------

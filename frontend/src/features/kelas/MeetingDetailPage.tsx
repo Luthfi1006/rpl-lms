@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MeetingDetailPage — detail pertemuan (MVP 2 Fase 2/3/4; rute `/classes/:classId/meetings/:meetingId`).
  *
  * Layout 8/4. Kiri: deskripsi & capaian; kartu materi; panel presensi. Kanan: kontrol + ringkasan.
@@ -20,7 +20,7 @@ import { Input } from '../../components/ui/Input';
 import { useLegacyNavigate } from '../../routes/legacy';
 import { useAuthStore } from '../../stores/authStore';
 import { useMeeting } from './hooks/useMeeting';
-import { useClassDetail } from './hooks/useClassDetail';
+import { useMeetings } from './hooks/useMeetings';
 import { useAttendanceRecords, useAttendanceRecap } from './hooks/useAttendance';
 import { useUploadPolicy } from './hooks/useMaterials';
 import { useKelasToast, NoticeStack } from './hooks/useKelasToast';
@@ -49,11 +49,12 @@ export default function MeetingDetailPage() {
   const { notices, notifySuccess, notifyError, dismiss } = useKelasToast();
 
   const meetingQuery = useMeeting(meetingId);
-  const { meetingsQuery } = useClassDetail(classId);
+  const meetingsQuery = useMeetings(classId);
   const policyQuery = useUploadPolicy();
   const policy = policyQuery.data ?? DEFAULT_UPLOAD_POLICY;
 
   const meeting = meetingQuery.data;
+  const materials = meeting?.materials ?? [];
   const session = meeting?.attendance_session ?? null;
   const sessionId = session?.id ?? null;
   const meetingNumber = meeting?.meeting_number ?? 0;
@@ -231,6 +232,30 @@ export default function MeetingDetailPage() {
                     {meeting.updated_at ? `Diperbarui ${formatDateTime(meeting.updated_at)}` : ''}
                     {meeting.scheduled_at ? ` • Dijadwalkan ${formatDateTime(meeting.scheduled_at)}` : ''}
                   </p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-surface-variant mt-2">
+                    <Link
+                      to={`/classes/${effectiveClassId}/assignments`}
+                      className="inline-flex items-center gap-1 text-primary hover:underline"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">assignment</span>
+                      Daftar Tugas
+                    </Link>
+                    {meeting.is_exam && meeting.attendance_required_percentage != null && (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
+                        Prasyarat kehadiran {meeting.attendance_required_percentage}%
+                      </span>
+                    )}
+                    {canManage && (
+                      <Link
+                        to={`/classes/${effectiveClassId}/attendance`}
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">fact_check</span>
+                        Rekap Kehadiran
+                      </Link>
+                    )}
+                  </div>
                 </div>
                 {canManage && !editingMeta && (
                   <div className="flex flex-wrap gap-2 shrink-0">
@@ -284,13 +309,13 @@ export default function MeetingDetailPage() {
                 {/* Materi */}
                 <section className="rounded-2xl border border-outline-variant/30 bg-surface p-5">
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <h2 className="font-title-md text-sm font-semibold text-on-surface">Materi Pembelajaran <span className="text-on-surface-variant font-normal">({meeting.materials.length})</span></h2>
+                    <h2 className="font-title-md text-sm font-semibold text-on-surface">Materi Pembelajaran <span className="text-on-surface-variant font-normal">({materials.length})</span></h2>
                     {canManage && (
                       <Button size="sm" onClick={() => setUploadOpen(true)} icon={<span className="material-symbols-outlined text-[16px]" aria-hidden="true">cloud_upload</span>}>Unggah Materi</Button>
                     )}
                   </div>
                   <MaterialList
-                    materials={meeting.materials}
+                    materials={materials}
                     canManage={canManage}
                     onDownload={handleDownload}
                     onEdit={(m) => setEditing(m)}
@@ -351,7 +376,7 @@ export default function MeetingDetailPage() {
                 <section className="rounded-2xl border border-outline-variant/30 bg-surface p-4">
                   <h3 className="font-title-md text-sm font-semibold text-on-surface mb-2">Ringkasan Pertemuan</h3>
                   <dl className="grid grid-cols-2 gap-2 text-xs">
-                    <div><dt className="text-on-surface-variant">Total Materi</dt><dd className="font-mono font-semibold text-on-surface">{meeting.materials.length}</dd></div>
+                    <div><dt className="text-on-surface-variant">Total Materi</dt><dd className="font-mono font-semibold text-on-surface">{materials.length}</dd></div>
                     <div><dt className="text-on-surface-variant">Status Presensi</dt><dd className="font-semibold text-on-surface">{sessionStatus}</dd></div>
                     <div><dt className="text-on-surface-variant">Jumlah Hadir</dt><dd className="font-mono font-semibold text-on-surface">{canManage ? (recordsQuery.data?.summary?.hadir ?? '—') : '—'}</dd></div>
                     <div><dt className="text-on-surface-variant">Tanggal</dt><dd className="text-on-surface">{meeting.scheduled_at ? formatDateTime(meeting.scheduled_at) : '—'}</dd></div>

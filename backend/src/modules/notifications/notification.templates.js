@@ -135,3 +135,20 @@ export function buildQuizPublishedNotification({ quizTitle, closeAt, className, 
     link: classId && quizId ? `/classes/${classId}/quizzes/${quizId}` : null,
   };
 }
+
+/** UTS/UAS diterbitkan dosen. */
+export function buildExamPublishedNotification({
+  examTitle,
+  assessmentType,
+  closeAt,
+  className,
+  classId,
+  examId,
+}) {
+  return {
+    type: NotificationType.EXAM_PUBLISHED,
+    title: `${assessmentType} baru diterbitkan`,
+    message: `Ujian "${examTitle}" pada kelas ${className} telah diterbitkan. Selesaikan sebelum ${formatDateTime(closeAt)}.`,
+    link: classId && examId ? `/classes/${classId}/exams/${examId}` : null,
+  };
+}

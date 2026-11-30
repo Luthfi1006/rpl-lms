@@ -1,4 +1,4 @@
-﻿/**
+/**
  * review C — services/download.ts: blob + Content-Disposition + fallback nama + 403.
  */
 import { describe, expect, it } from 'vitest';

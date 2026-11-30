@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AttendanceRecapPage — Rekapitulasi Kehadiran Kelas (MVP 2 Fase 5; rute `/classes/:classId/attendance`).
  *
  * - `GET /api/classes/:classId/attendance-recap`.
@@ -50,6 +50,7 @@ export default function AttendanceRecapPage() {
   // Ambang informatif dari konfigurasi admin (GET /api/admin/config; admin-only → fallback 70 untuk dosen).
   const configQuery = useQuery<SystemConfig | null>({
     queryKey: ['system-config'],
+    enabled: canManage,
     queryFn: async () => {
       try { return await getSystemConfig(); } catch { return null; }
     },

@@ -163,6 +163,25 @@ export const handlers = [
       },
     })
   ),
+  // Default GET /api/classes (mahasiswa/dosen) & GET /api/admin/classes —
+  // daftar kosong; varian berisi data ditimpa per-test via server.use(...).
+  http.get(`${API}/classes`, async () =>
+    HttpResponse.json({
+      success: true,
+      message: 'Daftar kelas berhasil diambil',
+      data: [],
+      meta: { page: 1, limit: 12, total: 0, totalPages: 0 },
+    })
+  ),
+
+  http.get(`${API}/admin/classes`, async () =>
+    HttpResponse.json({
+      success: true,
+      message: 'Daftar kelas perkuliahan berhasil diambil',
+      data: [],
+      meta: { page: 1, limit: 12, total: 0, totalPages: 0 },
+    })
+  ),
 ];
 
 // ---------------------------------------------------------------------------

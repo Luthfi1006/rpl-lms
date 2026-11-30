@@ -21,7 +21,7 @@ export interface MeetingTimelineProps {
 }
 
 function materialCount(meeting: MeetingSummary): number {
-  return meeting.material_count ?? meeting._count?.materials ?? meeting.materials?.length ?? 0;
+  return meeting.material_count ?? meeting.materials?.length ?? 0;
 }
 
 export function MeetingTimeline({ meetings, classId, canManage, synthesizeMissing = false }: MeetingTimelineProps) {
@@ -98,6 +98,7 @@ export function MeetingTimeline({ meetings, classId, canManage, synthesizeMissin
 function placeholderMeeting(number: number): MeetingSummary {
   return {
     id: `placeholder-${number}`,
+    class_id: '',
     meeting_number: number,
     title: `Pertemuan ${number}`,
     description: null,
@@ -105,6 +106,7 @@ function placeholderMeeting(number: number): MeetingSummary {
     is_exam: number === 8 || number === 16,
     exam_type: number === 8 ? 'UTS' : number === 16 ? 'UAS' : 'NONE',
     is_published: false,
+    scheduled_at: null,
     material_count: 0,
     attendance_session: null,
   };

@@ -1,126 +1,205 @@
 /**
- * ClassDetailPage — Ruang Kelas (MVP 2 Fase 2; rute `/classes/:classId`).
+ * features/kelas/ClassDetailPage.tsx
  *
- * Header kelas (MK, kode, SKS, dosen, tahun/semester, kapasitas, progress).
- * Siklus 16 pertemuan (`MeetingTimeline`), P8 UTS & P16 UAS.
- * Mahasiswa: rekap kehadiran pribadi (progress ring). Dosen/Admin (canManage):
- * tautan rekap kehadiran; kelola per pertemuan di halaman detail.
- * Skeleton; empty state; error + retry; responsif; mahasiswa tidak melihat konten tak terbit.
+ * Ruang Kelas — Fase 2 MVP 2. Header kelas (MK, dosen, tahun/semester,
+ * kapasitas, progress pertemuan) dari `GET /classes/:id` (admin via
+ * `GET /admin/classes/:id`) + timeline 16 pertemuan dari
+ * `GET /classes/:classId/meetings` via `useMeetings()`.
+ *
+ * Dosen pengampu/Admin dapat menyunting metadata pertemuan (judul ≤150,
+ * deskripsi ≤2000, status publikasi) melalui MeetingEditDialog.
+ * Tidak ada fixture/mock pada produksi.
  */
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 
-import { useParams, Link } from 'react-router-dom';
 import AppShell from '../../components/AppShell';
-import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { SkeletonCard } from '../../components/ui/Skeleton';
+import { Alert, Button, Skeleton } from '../../components/ui';
 import { useLegacyNavigate } from '../../routes/legacy';
+import { useAuthStore } from '../../stores/authStore';
 import { useClassDetail } from './hooks/useClassDetail';
-import { useAttendanceRecap } from './hooks/useAttendance';
-import { MeetingTimeline, TOTAL_MEETINGS } from './components/MeetingTimeline';
-import { ProgressRing } from './components/ProgressRing';
-import { semesterLabel } from './components/ClassCard';
+import { useMeetings } from './hooks/useMeetings';
+import MeetingTimeline from './MeetingTimeline';
+import MeetingEditDialog from './components/MeetingEditDialog';
+import { semesterLabel } from './ClassCard';
+import type { Meeting } from '../../types/kelas';
 
 export default function ClassDetailPage() {
+  const navigate = useLegacyNavigate();
   const { classId } = useParams<{ classId: string }>();
-  const legacyNavigate = useLegacyNavigate();
-  const { classQuery, meetingsQuery, role } = useClassDetail(classId);
-  const recapQuery = useAttendanceRecap(classId, true);
+  const role = useAuthStore((s) => s.getCurrentRole());
+  const canManage = role === 'dosen' || role === 'admin';
 
-  const klass = classQuery.data;
-  const meetings = meetingsQuery.data ?? klass?.meetings ?? [];
-  const canManage = role !== 'mahasiswa';
-  const isMahasiswa = role === 'mahasiswa';
+  // Dosen pengampu & admin melihat seluruh 16 pertemuan; mahasiswa hanya
+  // yang dipublikasikan (backend memfilter). Aksi sunting hanya dosen/admin.
+  const canManageThisClass = canManage;
 
-  const ownRecap = recapQuery.data?.recap?.[0];
-  const ownPct = ownRecap?.percentage ?? 0;
+  const classDetail = useClassDetail(classId);
+  const meetings = useMeetings(classId);
 
-  const loading = classQuery.isLoading || meetingsQuery.isLoading;
-  const isError = classQuery.isError || meetingsQuery.isError;
+  const [editingMeeting, setEditingMeeting] = useState<Meeting | null>(null);
 
-  // Progress pertemuan terbit (untuk mahasiswa = yang terlihat).
-  const totalMeetings = klass?.total_meetings ?? TOTAL_MEETINGS;
-  const publishedCount = meetings.filter((m) => m.is_published).length;
+  const detail = classDetail.data;
+  const meetingList = meetings.data ?? [];
+  const totalMeetings = detail?.total_meetings ?? 16;
+  const availableMeetings = meetings.isSuccess ? meetingList.length : null;
 
   return (
-    <AppShell activeNavPath="/classes" onNavChange={legacyNavigate}>
-      <div className="flex flex-col w-full pb-16">
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="mb-3 text-sm text-on-surface-variant">
-          <Link to="/dashboard" className="hover:text-primary">Dasbor</Link>
-          <span aria-hidden="true"> / </span>
-          <Link to="/classes" className="hover:text-primary">{isMahasiswa ? 'Kelas Saya' : canManage ? 'Kelas Diampu' : 'Kelas'}</Link>
-          <span aria-hidden="true"> / </span>
-          <span className="text-on-surface font-medium">{klass?.course.name ?? '…'}</span>
+    <AppShell activeNavPath={role === 'dosen' ? 'kelas-diampu' : role === 'mahasiswa' ? 'kelas-saya-mahasiswa' : undefined} onNavChange={navigate}>
+      <div className="flex flex-col gap-space-lg w-full py-space-md">
+        {/* Navigasi kembali */}
+        <nav aria-label="Navigasi kelas">
+          <Link
+            to="/classes"
+            className="inline-flex items-center gap-1.5 font-label-md text-label-md text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            Daftar Kelas
+          </Link>
         </nav>
 
-        {loading ? (
-          <div className="grid gap-4"><SkeletonCard className="h-32" /><SkeletonCard className="h-64" /></div>
-        ) : isError ? (
-          <div className="rounded-2xl border border-danger-border bg-danger-soft p-6 text-center" role="alert">
-            <p className="font-semibold text-danger-ink">Gagal memuat ruang kelas</p>
-            <p className="text-sm text-danger-ink/80 mt-1">{(classQuery.error as Error)?.message ?? (meetingsQuery.error as Error)?.message ?? 'Terjadi kesalahan.'}</p>
-            <Button className="mt-4" onClick={() => { void classQuery.refetch(); void meetingsQuery.refetch(); }}>Coba Lagi</Button>
-          </div>
-        ) : !klass ? (
-          <EmptyState icon="school" title="Kelas tidak ditemukan" description="Kelas tidak tersedia atau Anda tidak memiliki akses." />
+        {/* Header kelas */}
+        {classDetail.isLoading ? (
+          <section className="rounded-2xl border border-outline-variant/40 bg-surface-container p-space-lg space-y-3" aria-label="Memuat detail kelas">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-2 w-full" />
+          </section>
+        ) : classDetail.isError || !detail ? (
+          <Alert variant="error" title="Gagal memuat ruang kelas">
+            <p>
+              {classDetail.error instanceof Error ? classDetail.error.message : 'Terjadi kesalahan tak terduga.'}
+            </p>
+            <div className="flex gap-2 mt-space-sm">
+              <Button variant="outlined" size="sm" loading={classDetail.isFetching} onClick={() => void classDetail.refetch()}>
+                Coba Lagi
+              </Button>
+              <Link
+                to="/classes"
+                className="inline-flex items-center h-8 px-3 rounded-lg border border-outline text-primary font-label-sm text-label-sm hover:bg-primary/8 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Kembali ke Daftar Kelas
+              </Link>
+            </div>
+          </Alert>
         ) : (
-          <>
-            {/* Header kelas */}
-            <section className="rounded-2xl border border-outline-variant/30 bg-surface p-6 mb-6">
-              <div className="flex flex-col lg:flex-row justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-primary-container text-on-primary-container">{klass.name}</span>
-                    <span className="font-mono text-xs px-2 py-1 rounded-full bg-surface-container-high text-on-surface-variant">{klass.course.code}</span>
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant">{klass.course.credits} SKS</span>
-                  </div>
-                  <h1 className="font-headline-md text-headline-md text-on-surface font-bold">{klass.course.name}</h1>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-on-surface-variant">
-                    <span className="inline-flex items-center gap-1"><span className="material-symbols-outlined text-[16px]" aria-hidden="true">person</span>{klass.lecturer.formatted_name ?? klass.lecturer.full_name ?? '—'}</span>
-                    <span className="inline-flex items-center gap-1"><span className="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_today</span>Semester {semesterLabel(klass.semester)} {klass.academic_year}</span>
-                    <span className="inline-flex items-center gap-1"><span className="material-symbols-outlined text-[16px]" aria-hidden="true">groups</span>{klass.enrolled_count} / {klass.capacity} terdaftar</span>
-                    <span className="inline-flex items-center gap-1"><span className="material-symbols-outlined text-[16px]" aria-hidden="true">event_note</span>{totalMeetings} Pertemuan Terstruktur</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
-                  {isMahasiswa ? (
-                    <ProgressRing percentage={ownPct} label="Kehadiran Saya" caption={`${ownRecap?.total_hadir ?? 0} dari ${recapQuery.data?.total_sessions ?? 0} sesi`} />
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      <Link to={`/classes/${klass.id}/attendance`}>
-                        <Button variant="outlined" icon={<span className="material-symbols-outlined text-[18px]" aria-hidden="true">table_chart</span>}>Rekap Kehadiran</Button>
-                      </Link>
-                    </div>
-                  )}
-                  {isMahasiswa && (
-                    <Link to={`/classes/${klass.id}/my-attendance`}>
-                      <Button variant="outlined" fullWidth>Rekap Kehadiran Saya</Button>
-                    </Link>
-                  )}
+          <header className="rounded-2xl border border-outline-variant/30 bg-surface-container p-space-lg shadow-[0px_1px_3px_rgba(15,23,42,0.08)]">
+            <div className="flex flex-col lg:flex-row lg:items-start gap-space-md">
+              <div
+                className="w-14 h-14 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shrink-0"
+                aria-hidden="true"
+              >
+                <span className="material-symbols-outlined text-3xl">school</span>
+              </div>
+              <div className="flex flex-col gap-1 flex-1 min-w-0">
+                <span className="self-start px-2.5 py-0.5 rounded-full bg-primary-container/40 text-primary font-caption text-caption font-bold font-mono uppercase tracking-wider">
+                  {detail.course?.code ?? '—'}
+                </span>
+                <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">
+                  {detail.course?.name ?? detail.name}
+                </h1>
+                <p className="font-body-md text-body-md text-on-surface-variant">
+                  {detail.name} • {detail.course?.credits ?? 0} SKS
+                </p>
+                <div className="flex flex-wrap items-center gap-x-space-md gap-y-1 font-body-sm text-body-sm text-on-surface-variant mt-1">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">co_present</span>
+                    Dosen Pengampu: {detail.lecturer?.formatted_name ?? detail.lecturer?.full_name ?? '—'}
+                  </span>
+                  <span className="text-outline" aria-hidden="true">•</span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[18px] text-outline" aria-hidden="true">calendar_month</span>
+                    {detail.academic_year ?? '—'} • Semester {semesterLabel(detail.semester)}
+                  </span>
+                  <span className="text-outline" aria-hidden="true">•</span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[18px] text-outline" aria-hidden="true">group</span>
+                    {detail.enrolled_count}/{detail.capacity} mahasiswa
+                  </span>
                 </div>
               </div>
+            </div>
 
-              {/* Progress */}
-              <div className="mt-4 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-on-surface-variant">Progres Kelas</span>
-                  <span className="text-on-surface font-mono">{publishedCount} / {totalMeetings} pertemuan terbit</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
-                  <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${Math.round((publishedCount / totalMeetings) * 100)}%` }} />
-                </div>
+            {/* Progress pertemuan */}
+            <div className="mt-space-md" role="status" aria-label={`Progress pertemuan: ${availableMeetings ?? 0} dari ${totalMeetings} tersedia`}>
+              <div className="flex items-center justify-between font-caption text-caption text-on-surface-variant mb-1">
+                <span>Progress pertemuan</span>
+                <span>
+                  {availableMeetings ?? '…'} dari {totalMeetings} pertemuan tersedia
+                </span>
               </div>
-            </section>
-
-            {/* Timeline */}
-            {meetings.length === 0 && !canManage ? (
-              <EmptyState icon="event_note" title="Belum ada pertemuan yang dibuka" description="Seluruh pertemuan belum dibuka oleh Dosen Pengampu." />
-            ) : (
-              <MeetingTimeline meetings={meetings} classId={klass.id} canManage={canManage} synthesizeMissing={isMahasiswa} />
-            )}
-          </>
+              <div
+                className="h-2 rounded-full bg-surface-container-highest overflow-hidden"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={totalMeetings}
+                aria-valuenow={availableMeetings ?? 0}
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${Math.min(100, ((availableMeetings ?? 0) / totalMeetings) * 100)}%` }}
+                />
+              </div>
+            </div>
+          </header>
         )}
+
+        {/* Timeline 16 pertemuan */}
+        <section aria-labelledby="meetings-heading" className="flex flex-col gap-space-md">
+          <div className="flex items-center justify-between gap-space-sm flex-wrap">
+            <div className="flex items-center gap-space-sm">
+              <span className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center" aria-hidden="true">
+                <span className="material-symbols-outlined text-primary text-[22px]">timeline</span>
+              </span>
+              <div>
+                <h2 id="meetings-heading" className="font-headline-md text-title-lg text-on-surface font-bold tracking-tight">
+                  Pertemuan
+                </h2>
+                <p className="font-body-sm text-body-md text-on-surface-variant">
+                  Siklus 16 pertemuan: materi, presensi, dan ujian.
+                </p>
+              </div>
+            </div>
+            {canManageThisClass && (
+              <span className="font-caption text-caption text-on-surface-variant">
+                Gunakan tombol Sunting untuk mengubah topik & publikasi pertemuan.
+              </span>
+            )}
+          </div>
+
+          {meetings.isLoading ? (
+            <div className="flex flex-col gap-space-sm" role="status" aria-label="Memuat pertemuan">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="flex items-center gap-space-md rounded-2xl border border-outline-variant/40 bg-surface-container p-space-md">
+                  <Skeleton className="w-11 h-11 rounded-xl shrink-0" />
+                  <div className="flex flex-col gap-2 flex-1">
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                  <Skeleton className="h-8 w-20 rounded-lg" />
+                </div>
+              ))}
+            </div>
+          ) : meetings.isError ? (
+            <Alert variant="error" title="Gagal memuat daftar pertemuan">
+              <p>{meetings.error instanceof Error ? meetings.error.message : 'Terjadi kesalahan tak terduga.'}</p>
+              <Button variant="outlined" size="sm" className="mt-space-sm" loading={meetings.isFetching} onClick={() => void meetings.refetch()}>
+                Coba Lagi
+              </Button>
+            </Alert>
+          ) : (
+            <MeetingTimeline
+              classId={classId ?? ''}
+              meetings={meetingList}
+              canManage={canManageThisClass}
+              onEdit={setEditingMeeting}
+            />
+          )}
+        </section>
+
+        {/* Dialog sunting pertemuan (dosen pengampu/admin) */}
+        <MeetingEditDialog meeting={editingMeeting} open={editingMeeting !== null} onClose={() => setEditingMeeting(null)} />
       </div>
     </AppShell>
   );

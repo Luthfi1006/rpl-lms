@@ -444,6 +444,12 @@ enum QuizAttemptStatus {
   GRADED
 }
 
+enum AssessmentType {
+  QUIZ
+  UTS
+  UAS
+}
+
 /// Kuis terikat pertemuan; terpisah dari Assignment (kuis bukan tugas).
 model Quiz {
   id               String   @id @default(uuid()) @db.Uuid
@@ -454,6 +460,7 @@ model Quiz {
   open_at          DateTime
   close_at         DateTime
   is_published     Boolean  @default(false)
+  assessment_type  AssessmentType @default(QUIZ)
   created_at       DateTime @default(now())
   updated_at       DateTime @updatedAt
 
@@ -464,6 +471,7 @@ model Quiz {
 
   @@index([meeting_id])
   @@index([open_at, close_at])
+  @@index([assessment_type])
   @@map("quizzes")
 }
 
@@ -560,6 +568,7 @@ enum NotificationType {
   GRADE_PUBLISHED
   ENROLLMENT_CREATED
   QUIZ_PUBLISHED
+  EXAM_PUBLISHED
 }
 
 /// Notifikasi internal best-effort; dedupe via `dedupe_key` per pengguna.

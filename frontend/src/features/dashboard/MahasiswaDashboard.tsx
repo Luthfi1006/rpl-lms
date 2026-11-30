@@ -153,7 +153,7 @@ export default function MahasiswaDashboard() {
               <Button
                 variant="outlined"
                 size="sm"
-                onClick={() => navigate('kelas-saya-mahasiswa')}
+                onClick={() => navigate('/classes')}
                 icon={<span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>}
               >
                 Lihat Semua Kelas
@@ -281,21 +281,18 @@ function EnrolledClassCard({ kelas, onOpen }: { kelas: EnrolledClass; onOpen: (r
  * (`status`/`class_status`/`enrollment_status`, bila ada). Backend MVP 1
  * tidak mengirim field status kelas; kelas ini ada di `enrolled_classes`
  * (data API) sehingga keanggotaan "Terdaftar" benar; TIDAK mengarang status
- * seperti "Aktif"/"Ditutup". Bila status kelas tidak tersedia, tampilkan
- * keterangan sesuai.
+ * seperti "Aktif"/"Ditutup". Catatan kontrak ini hanya di komentar kode,
+ * tidak dirender ke pengguna.
  */
 function ClassStatus({ kelas }: { kelas: EnrolledClass }) {
   const raw = kelas.status ?? kelas.class_status ?? kelas.enrollment_status ?? null;
   const apiLabel = classStatusLabel(raw);
   return (
-    <span className="inline-flex flex-col items-end gap-0.5 shrink-0">
+    <span className="shrink-0">
       <Badge variant={apiLabel ? classStatusVariant(apiLabel) : 'success'}>
         <span className="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
         {apiLabel ?? 'Terdaftar'}
       </Badge>
-      <span className="font-caption text-caption text-on-surface-variant">
-        {apiLabel ? 'Status kelas' : 'Status kelas tidak dari API'}
-      </span>
     </span>
   );
 }

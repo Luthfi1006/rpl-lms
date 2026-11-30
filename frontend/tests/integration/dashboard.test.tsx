@@ -290,7 +290,7 @@ describe('Dashboard Mahasiswa (GET /api/dashboard, role mahasiswa)', () => {
     expect(screen.queryByText(/^ditutup$/i)).not.toBeInTheDocument();
   });
 
-  it('STATUS KELAS tidak dari API tidak diarang; keterangan sesuai ditampilkan', async () => {
+  it('STATUS KELAS tidak dari API tidak diarang; hanya badge keanggotaan "Terdaftar"', async () => {
     seedSession('mahasiswa');
     mockProfile('mahasiswa');
     mockDashboard(mahasiswaPayload); // payload kelas TANPA field status kelas
@@ -299,8 +299,8 @@ describe('Dashboard Mahasiswa (GET /api/dashboard, role mahasiswa)', () => {
     expect(await screen.findByRole('heading', { name: /dimas arya pratama/i })).toBeInTheDocument();
     // keanggotaan enrollment dari API
     expect(screen.getAllByText(/terdaftar/i).length).toBeGreaterThan(0);
-    // status kelas tidak tersedia → keterangan, bukan status dibuat sendiri
-    expect(screen.getAllByText(/status kelas tidak dari api/i).length).toBeGreaterThan(0);
+    // catatan kontrak ("tidak dari API") tidak bocor ke UI pengguna
+    expect(screen.queryByText(/status kelas tidak dari api/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/status kelas: aktif/i)).not.toBeInTheDocument();
   });
 

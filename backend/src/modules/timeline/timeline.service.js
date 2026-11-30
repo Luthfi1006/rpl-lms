@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma.js';
 import { AppError } from '../../utils/errors.js';
 import { ROLES } from '../../constants/roles.js';
+import { ASSESSMENT_TYPE } from '../../constants/quiz.js';
 import { OWNERSHIP_MESSAGES, getStudentRecordOrThrow, getLecturerRecordOrThrow } from '../../utils/ownership.js';
 import {
   TIMELINE_TYPES,
@@ -132,6 +133,7 @@ export class TimelineService {
   static async #collectQuizItems({ classIds, from, to, now, studentId }) {
     const quizzes = await prisma.quiz.findMany({
       where: {
+        assessment_type: ASSESSMENT_TYPE.QUIZ,
         meeting: { class_id: { in: classIds } },
         is_published: true,
         open_at: { lte: to },

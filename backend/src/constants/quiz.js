@@ -9,6 +9,9 @@
 /** Rentang durasi kuis dalam menit. */
 export const QUIZ_DURATION_LIMITS = Object.freeze({ MIN_MINUTES: 1, MAX_MINUTES: 180 });
 
+/** Rentang durasi ujian UTS/UAS dalam menit (sesuai kontrak OpenAPI & Bab 3.3). */
+export const EXAM_DURATION_LIMITS = Object.freeze({ MIN_MINUTES: 1, MAX_MINUTES: 300 });
+
 /** Rentang poin per soal (2 desimal, disimpan Decimal(5,2)). */
 export const QUIZ_POINTS_LIMITS = Object.freeze({ MIN: 0.01, MAX: 100 });
 
@@ -34,6 +37,15 @@ export const QUIZ_ATTEMPT_STATUS = Object.freeze({
   GRADED: 'GRADED',
 });
 
+/** Jenis asesmen yang disimpan pada tabel `quizzes` (MVP 5). */
+export const ASSESSMENT_TYPE = Object.freeze({
+  QUIZ: 'QUIZ',
+  UTS: 'UTS',
+  UAS: 'UAS',
+});
+
+/** Jenis asesmen yang diperlakukan sebagai ujian UTS/UAS. */
+export const EXAM_ASSESSMENT_TYPES = Object.freeze([ASSESSMENT_TYPE.UTS, ASSESSMENT_TYPE.UAS]);
 /** Tipe soal kuis. */
 export const QUIZ_QUESTION_TYPES = Object.freeze({
   MULTIPLE_CHOICE: 'MULTIPLE_CHOICE',

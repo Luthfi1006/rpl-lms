@@ -15,6 +15,7 @@ import { RequireRole } from './RequireRole';
 import {
   LEGACY_PAGES,
   LegacyPageAdapter,
+  isKnownLegacySlug,
   useLegacyNavigate,
 } from './legacy';
 
@@ -31,14 +32,15 @@ import KonfigurasiSistemPage from '../pages/KonfigurasiSistem';
 import MahasiswaDashboard from '../features/dashboard/MahasiswaDashboard';
 import DosenDashboard from '../features/dashboard/DosenDashboard';
 import AdminDashboard from '../features/dashboard/AdminDashboard';
-import { useAuthStore } from '../stores/authStore';
-
-// MVP 2 — Ruang Kelas 16 Pertemuan, Materi, Presensi Digital
 import ClassListPage from '../features/kelas/ClassListPage';
 import ClassDetailPage from '../features/kelas/ClassDetailPage';
 import MeetingDetailPage from '../features/kelas/MeetingDetailPage';
 import AttendanceRecapPage from '../features/kelas/AttendanceRecapPage';
 import MyAttendancePage from '../features/kelas/MyAttendancePage';
+import AssignmentListPage from '../features/tugas/AssignmentListPage';
+import AssignmentDetailPage from '../features/tugas/AssignmentDetailPage';
+import AssignmentRoutePending from '../features/tugas/AssignmentRoutePending';
+import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
 // Redirect bookmark lama `?page=...&role=...` → path baru
@@ -49,7 +51,9 @@ function LegacyQueryParamRedirect() {
   const params = new URLSearchParams(location.search);
   const page = params.get('page');
 
-  if (!page) {
+  // Hanya nilai slug legacy yang dikenal diarahkan; nilai lain (mis. `?page=2`
+  // pada pagination /classes MVP 2) dibiarkan agar tidak salah redirect.
+  if (!page || !isKnownLegacySlug(page)) {
     return <Outlet />;
   }
 
@@ -204,6 +208,44 @@ export function AppRoutes() {
               element={<LegacyPageAdapter routeKey="konfigurasi-sistem" component={KonfigurasiSistemPage} />}
             />
           </Route>
+
+          {/* Rute MVP 2 — Kelas. Semua rute privat; pembatasan data per peran
+              ditegakkan backend (Bab 3.1). Rekap kehadiran dibatasi dosen/admin
+              (guard peran); mahasiswa memakai halaman presensi pribadi. */}
+          <Route path="/classes" element={<ClassListPage />} />
+          <Route path="/classes/:classId" element={<ClassDetailPage />} />
+          <Route
+            path="/classes/:classId/meetings/:meetingId"
+            element={<MeetingDetailPage />}
+          />
+          <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route path="/classes/:classId/attendance" element={<AttendanceRecapPage />} />
+            <Route path="/classes/:classId/attendance-recap" element={<AttendanceRecapPage />} />
+          </Route>
+          <Route path="/classes/:classId/my-attendance" element={<MyAttendancePage />} />
+
+          {/* Rute MVP 3 — Tugas (Bab 3.1 IMPLEMENTATION_PLAN_MVP3_FRONTEND).
+              Daftar & detail aktif sejak Fase 1; form (Fase 2) & roster
+              submission (Fase 4) sementara halaman pending agar deep-link
+              notifikasi/tombol tidak mati. Rute detail wajib cocok dengan
+              `link` notifikasi backend: /classes/:classId/assignments/:assignmentId. */}
+          <Route path="/classes/:classId/assignments" element={<AssignmentListPage />} />
+          <Route
+            path="/classes/:classId/assignments/:assignmentId"
+            element={<AssignmentDetailPage />}
+          />
+          <Route
+            path="/classes/:classId/assignments/:assignmentId/edit"
+            element={<AssignmentRoutePending section="form" />}
+          />
+          <Route
+            path="/classes/:classId/assignments/:assignmentId/submissions"
+            element={<AssignmentRoutePending section="roster" />}
+          />
+          <Route
+            path="/classes/:classId/meetings/:meetingId/assignments/new"
+            element={<AssignmentRoutePending section="form" />}
+          />
 
           {/* Rute legacy MVP 2–5 (sementara, dihapus saat migrasi) */}
           {LEGACY_PAGES.map(({ key, component }) => (

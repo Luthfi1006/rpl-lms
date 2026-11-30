@@ -1,34 +1,25 @@
 /**
  * features/kelas/hooks/useClassDetail.ts
  *
- * Detail kelas + daftar pertemuan. Dua sumber ditarik paralel:
- * - header kelas (GET /classes/:id atau /admin/classes/:id)
- * - 16 pertemuan (GET /classes/:classId/meetings)
- * Query key `['class', classId]` + `['meetings', classId]`.
+ * Hook TanStack Query detail ruang kelas (Fase 2):
+ * query key `['class', classId]`, staleTime 60 detik.
  */
-
 import { useQuery } from '@tanstack/react-query';
-import { useAuthStore } from '../../../stores/authStore';
-import { getClassDetail, getClassMeetings } from '../../../services/endpoints/classes';
-import type { ClassDetail, MeetingSummary } from '../../../types/kelas';
+import { getClassDetail } from '../../../services/endpoints/classes';
+import type { ClassDetail } from '../../../types/kelas';
+
+export const CLASS_QUERY_KEY = 'class';
+
+export function classQueryKey(classId: string | undefined) {
+  return [CLASS_QUERY_KEY, classId] as const;
+}
 
 export function useClassDetail(classId: string | undefined) {
-  const role = useAuthStore((s) => s.getCurrentRole());
-  const enabled = Boolean(classId);
-
-  const classQuery = useQuery<ClassDetail>({
-    queryKey: ['class', classId],
-    queryFn: () => getClassDetail(classId as string, role),
-    enabled,
-    staleTime: 30_000,
+  return useQuery<ClassDetail, Error>({
+    queryKey: classQueryKey(classId),
+    queryFn: () => getClassDetail(classId as string),
+    enabled: Boolean(classId),
+    staleTime: 60_000,
+    retry: 1,
   });
-
-  const meetingsQuery = useQuery<MeetingSummary[]>({
-    queryKey: ['meetings', classId],
-    queryFn: () => getClassMeetings(classId as string),
-    enabled,
-    staleTime: 30_000,
-  });
-
-  return { classQuery, meetingsQuery, role };
 }

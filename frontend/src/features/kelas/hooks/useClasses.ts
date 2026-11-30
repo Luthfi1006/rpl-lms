@@ -1,20 +1,26 @@
 /**
  * features/kelas/hooks/useClasses.ts
  *
- * Daftar kelas (TanStack Query). Query key `['classes', ...]` (Bab 3.2 MVP 2).
- * staleTime 60 detik. Peran dari sesi (authStore).
+ * Hook TanStack Query daftar kelas (Bab 3.2 IMPLEMENTATION_PLAN_MVP2_FRONTEND):
+ * query key `['classes', params]`, staleTime 60 detik.
  */
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { getClasses } from '../../../services/endpoints/classes';
+import type { ClassListParams, ClassListResult } from '../../../types/kelas';
 
-import { useQuery } from '@tanstack/react-query';
-import { useAuthStore } from '../../../stores/authStore';
-import { getClasses, type ClassListParams } from '../../../services/endpoints/classes';
-import type { ClassListResult } from '../../../types/kelas';
+export const CLASSES_QUERY_KEY = 'classes';
+
+export function classesQueryKey(params: ClassListParams) {
+  return [CLASSES_QUERY_KEY, params] as const;
+}
 
 export function useClasses(params: ClassListParams = {}) {
-  const role = useAuthStore((s) => s.getCurrentRole());
-  return useQuery<ClassListResult>({
-    queryKey: ['classes', role, params],
-    queryFn: () => getClasses(role, params),
+  return useQuery<ClassListResult, Error>({
+    queryKey: classesQueryKey(params),
+    queryFn: () => getClasses(params),
     staleTime: 60_000,
+    // Saat pindah halaman/filter, tampilkan data terakhir alih-alih skeleton.
+    placeholderData: keepPreviousData,
+    retry: 1,
   });
 }

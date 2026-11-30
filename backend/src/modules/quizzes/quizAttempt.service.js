@@ -7,6 +7,7 @@ import { ensureCanManageClass, ensureEnrolledInClass } from '../../utils/ownersh
 import {
   QUIZ_QUESTION_TYPES,
   QUIZ_ATTEMPT_STATUS,
+  ASSESSMENT_TYPE,
   roundQuizScore,
 } from '../../constants/quiz.js';
 
@@ -81,7 +82,7 @@ export class QuizAttemptService {
       where: { id: attemptId },
       include: quizAttemptInclude,
     });
-    if (!attempt) {
+    if (!attempt || attempt.quiz.assessment_type !== ASSESSMENT_TYPE.QUIZ) {
       throw new AppError('Percobaan kuis tidak ditemukan', 404);
     }
     return attempt;
@@ -208,8 +209,8 @@ export class QuizAttemptService {
    * @returns {Promise<{attempt: object, created: boolean}>}
    */
   static async startAttempt({ quizId, user }) {
-    const quiz = await prisma.quiz.findUnique({
-      where: { id: quizId },
+    const quiz = await prisma.quiz.findFirst({
+      where: { id: quizId, assessment_type: ASSESSMENT_TYPE.QUIZ },
       include: {
         meeting: { include: { class: { include: { lecturer: true } } } },
         questions: { orderBy: { order_index: 'asc' }, include: { options: true } },
