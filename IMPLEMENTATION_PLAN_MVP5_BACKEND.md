@@ -318,7 +318,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 **Langkah:**
 
-- [x] Buat `examAttempt.service.js` sebagai delegasi `QuizAttemptService` dengan `assessment_type` terverifikasi dan gatekeeping.
+- [x] Buat `examAttempt.service.js` sebagai service terdedikasi (pola `ExamService`; deviasi dari frasa "delegasi `QuizAttemptService`" — lihat §9.3) dengan `assessment_type` terverifikasi dan gatekeeping.
 - [x] Tambahkan penolakan eligibility pada start/lanjutkan attempt.
 - [x] Buat endpoint eligibility + roster/export/monitoring.
 - [x] Pastikan `exam-attempts` tidak dapat dipakai untuk kuis reguler dan sebaliknya (cek `assessment_type`).
