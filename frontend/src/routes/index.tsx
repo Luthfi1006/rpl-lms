@@ -41,6 +41,7 @@ import AssignmentListPage from '../features/tugas/AssignmentListPage';
 import AssignmentDetailPage from '../features/tugas/AssignmentDetailPage';
 import SubmissionRosterPage from '../features/tugas/SubmissionRosterPage';
 import AssignmentRoutePending from '../features/tugas/AssignmentRoutePending';
+import TimelinePage from '../features/timeline/TimelinePage';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -169,6 +170,12 @@ export function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route path="/dashboard" element={<DashboardRouter />} />
           <Route path="/profile" element={<ProfilePage />} />
+
+          {/* Rute MVP 4 — Central Timeline (Bab 3.1 IMPLEMENTATION_PLAN_MVP4_FRONTEND).
+              Seluruh item dari GET /timeline; slug legacy /central-timeline
+              diarahkan ke sini. Deep-link item cocok dengan `link` backend. */}
+          <Route path="/timeline" element={<TimelinePage />} />
+          <Route path="/central-timeline" element={<Navigate to="/timeline" replace />} />
 
           {/* Rute MVP 2 — Ruang Kelas 16 Pertemuan, Materi & Presensi Digital */}
           <Route path="/classes" element={<ClassListPage />} />
