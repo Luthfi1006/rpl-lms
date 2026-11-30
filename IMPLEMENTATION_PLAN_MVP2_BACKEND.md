@@ -275,7 +275,7 @@ Tiga komponen berikut dipakai berulang oleh Fase 2–5 namun **belum ada di MVP 
 
 ---
 
-### Fase 3: Modul Unggah & Distribusi Materi Terproteksi (Hari 4–5)
+### Fase 3: Modul Unggah & Distribusi Materi Terproteksi (Hari 4–5) ✅ **SELESAI**
 
 - [x] Gunakan middleware upload materi dengan penyimpanan di direktori lokal privat `storage/private/materials/`.
 - [x] Implementasi endpoint `POST /api/meetings/:meetingId/materials` dan `DELETE /api/materials/:id`.
@@ -303,7 +303,7 @@ Tiga komponen berikut dipakai berulang oleh Fase 2–5 namun **belum ada di MVP 
 
 ---
 
-### Fase 5: Layanan Rekapitulasi Kehadiran & Kalkulasi Persentase (Hari 8)
+### Fase 5: Layanan Rekapitulasi Kehadiran & Kalkulasi Persentase (Hari 8) ✅ **SELESAI**
 
 - [x] Implementasi endpoint rekapitulasi kehadiran kelas `GET /api/classes/:classId/attendance-recap`.
 - [x] Algoritma perhitungan persentase kehadiran mahasiswa:
@@ -315,7 +315,7 @@ Tiga komponen berikut dipakai berulang oleh Fase 2–5 namun **belum ada di MVP 
 
 ---
 
-### Fase 6: Pengujian Unit/Integration, Validasi Keamanan & Handoff (Hari 9–10)
+### Fase 6: Pengujian Unit/Integration, Validasi Keamanan & Handoff (Hari 9–10) ✅ **SELESAI**
 
 - [x] Pengujian otomatis terpisah untuk Fase 2–5 (`tests/mvp2-phase2.test.js` sampai `tests/mvp2-phase5.test.js`).
 - [x] Pengujian integrasi lintas-modul (`tests/mvp2-phase6.test.js`):
