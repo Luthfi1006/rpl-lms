@@ -21,12 +21,6 @@ Dokumen ini adalah rencana eksekusi sisi **Backend** untuk **MVP 5** sesuai [SRS
 - `npx prisma validate` → valid; `prisma migrate status` → 8 migrasi, tanpa drift.
 - OpenAPI **1.5.0**; `tests/phase6.test.js` hijau. Kontrak attempt ujian kini memisahkan `ExamStudentQuestion` (tanpa kunci) dan `ExamGraderQuestion` (dengan kunci).
 
-**Verifikasi terkini (2026-11-30, setelah Fase 3 selesai):**
-
-- `npm test` → **353/353 lulus**, 63 suite, 0 gagal, 0 skip.
-- `npx prisma validate` → valid; `prisma migrate status` → 8 migrasi, *"Database schema is up to date!"* (tanpa drift).
-- OpenAPI **1.5.0** memuat `GradeRecap`, `GradeRecapItem`, `StudentProgress`, `StudentProgressItem`, dan operasi `/classes/{classId}/grade-recap[/export]` + `/classes/{classId}/progress`.
-
 Dokumen ini **melanjutkan** [IMPLEMENTATION_PLAN_MVP4_BACKEND.md](IMPLEMENTATION_PLAN_MVP4_BACKEND.md) dan mempertahankan seluruh konvensi backend yang berlaku:
 
 - Modular Express berlapis: `routes → middlewares → controller → service → Prisma`.
@@ -365,7 +359,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
       "is_complete": false,
       "eligibility": {
         "uts": { "eligible": true, "attendance_percentage": 71.43, "threshold_percentage": 70 },
-        "uas": { "eligible": false, "attendance_percentage": 71.43, "threshold_percentage": 70 }
+        "uas": { "eligible": true, "attendance_percentage": 71.43, "threshold_percentage": 70 }
       }
     }
   ],
@@ -381,6 +375,25 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 - `uts` / `uas` = `score` attempt ujian; `null` bila belum ada attempt/nilai.
 - `final_score = Σ(component × weight) / 100` bila **seluruh** komponen non-null; selain itu `null`.
 - Nilai dibulatkan 2 desimal (`round2`), konsisten dengan kuis.
+
+**Matriks keputusan `null` vs `0` (wajib dipatuhi backend maupun frontend):**
+
+| Kondisi data | Nilai komponen | Alasan |
+|---|---|---|
+| Tidak ada tugas terbit | `null` | Belum ada aktivitas tugas |
+| Ada tugas terbit, mahasiswa tidak punya submission sama sekali | `0` | Aktivitas ada, tidak dikumpulkan |
+| Submission ada, seluruhnya belum dinilai | `null` | Menunggu penilaian dosen |
+| Sebagian submission sudah dinilai | rata-rata berbobot dari yang dinilai (submission kosong/belum dinilai tidak menambah penyebut) | Mengikuti rumus §3.5 |
+| Tidak ada kuis terbit | `null` | Belum ada aktivitas kuis |
+| Ada kuis terbit, tanpa attempt | `0` | Aktivitas ada, tidak dikerjakan |
+| Ada attempt kuis yang belum dinilai (esai) | `null` | Menunggu penilaian |
+| Belum ada sesi presensi dibuka | `null` | Belum ada aktivitas presensi |
+| Ujian UTS/UAS belum dibuat | `null` | Bukan `0`/`false` |
+| Ujian ada tetapi belum ada attempt / belum dinilai | `null` | Menunggu pengerjaan/penilaian |
+| `final_score` | `null` kecuali kelima komponen non-null | Tidak ada nilai akhir parsial |
+| `eligibility.uts`/`uas` | `null` bila ujian belum dibuat (atau belum terbit bagi mahasiswa) | Membedakan "tidak ada ujian" dari "tidak eligible" |
+
+Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh sesi presensi yang pernah dibuka** (sama dengan rekap MVP 2), sedangkan `eligibility` memakai sesi reguler sebelum pertemuan ujian. Keduanya sengaja berbeda dan didokumentasikan agar frontend tidak membandingkan angkanya secara langsung.
 
 **Progres (`progress`):**
 
@@ -402,24 +415,27 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 }
 ```
 
-- "completed" = ada kehadiran / submission / attempt; "total" = aktivitas terbit yang relevan.
+- "completed" = presensi `HADIR`, submission terkumpul, atau attempt kuis/ujian berstatus `SUBMITTED`/`GRADED`; attempt `IN_PROGRESS` **tidak** dihitung selesai. "total" = aktivitas terbit yang relevan.
+- Kategori tanpa aktivitas (`total = 0`) mengirim `percentage: null`; `overall_percentage` adalah rata-rata kategori yang non-null (bukan dihitung sebagai 0). Bila seluruh kategori kosong, `overall_percentage = null`.
 - Tidak ada pelacakan "materi dibaca" pada MVP 5; progres materi ditandai `null` dan dijelaskan di handoff.
 - Mahasiswa hanya menerima barisnya sendiri (BR-003).
 
 **Ekspor:**
 
 - CSV: header `NIM,Nama,Tugas,Kuis,Presensi,UTS,UAS,Nilai Akhir,Eligible UTS,Eligible UAS`.
-- Nilai kosong ditulis `—` atau sel kosong yang konsisten; jangan menulis `0` untuk data yang belum ada.
-- `xlsx`: gunakan `exceljs` bila dependensi disetujui; jika tidak, `400`.
+- Nilai kosong ditulis sebagai sel kosong (bukan `0`/`—`), konsisten dengan ekspor roster ujian; BOM UTF-8 disertakan agar Excel membaca UTF-8.
+- `xlsx`: `400` eksplisit selama dependensi `exceljs` belum disetujui; format lain ditolak `400`.
 - Nama file: `rekap-nilai-<kode-kelas>-<tahun>-<semester>.csv`.
 - Audit ekspor tidak wajib (read-only), tetapi dicatat pada log aplikasi.
 
+**Filter akademik:** `academic_year` dan `semester` opsional. Bila dikirim dan tidak cocok dengan kelas, endpoint mengembalikan `400` (bukan mengabaikan filter) agar frontend tidak menampilkan data kelas lain.
+
 **Langkah:**
 
-- [x] Implementasikan `gradeRecap.service.js` dengan query agregat terbatas pada kelas (komponen terbobot, `null` eksplisit, eligibility UTS/UAS tanpa N+1).
-- [x] Implementasikan `progress.service.js` (reuse rekap/presensi/attempt; `progress.materials` selalu `null`).
-- [x] Implementasikan ekspor CSV UTF-8 + BOM dengan escaping RFC 4180 dan guard maksimal 10.000 baris; `xlsx` → `400`.
-- [x] Tambahkan tes: bobot tugas tidak 100%, submission belum dinilai, esai belum dinilai, mahasiswa tanpa submission, kelas tanpa aktivitas, RBAC, format CSV, filter akademik, guard batas ekspor.
+- [x] Implementasikan `gradeRecap.service.js` dengan query agregat terbatas pada kelas.
+- [x] Implementasikan `progress.service.js` (reuse rekap/presensi/attempt).
+- [x] Implementasikan ekspor CSV (+ XLSX ditunda) dengan batas baris aman (10.000 baris).
+- [x] Tambahkan tes: bobot tugas tidak 100%, submission belum dinilai, esai belum dinilai, mahasiswa tanpa submission, kelas tanpa aktivitas, RBAC, format CSV, filter akademik.
 - [x] Perbarui OpenAPI + `REQUIRED_OPERATIONS`.
 
 ### 3.6 Monitoring Admin & Audit Lanjutan (Fase 4)
@@ -492,7 +508,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | Eligibility | `backend/src/modules/exams/examEligibility.service.js` | 0 |
 | Ujian | `backend/src/modules/exams/exam.service.js`, `exam.controller.js`, `exam.routes.js`, `exam.dto.js` | 1 |
 | Attempt ujian | `backend/src/modules/exams/examAttempt.service.js`, `examAttempt.controller.js`, `examAttempt.dto.js` | 2 |
-| Rekap/progres | `backend/src/modules/classes/gradeRecap.service.js`, `progress.service.js`, `gradeRecap.controller.js`, `gradeRecap.dto.js`, `gradeRecap.routes.js` | 3 |
+| Rekap/progres | `backend/src/modules/exams/gradeRecap.service.js`, `progress.service.js`, `export.service.js` | 3 |
 | Monitoring | `backend/src/modules/monitoring/monitoring.service.js`, `monitoring.controller.js`, `monitoring.routes.js` | 4 |
 | Audit | `backend/src/modules/audit-log/audit-log.controller.js`, `audit-log.routes.js`, `audit-log.service.js` | 4 |
 | Notifikasi | `backend/src/modules/notifications/notification.templates.js`, pemanggil exam service | 1 |
@@ -607,7 +623,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 **Mulai:** — **Selesai:** —
 
-- [ ] Jalankan `npm test` penuh dan catat jumlah akhir (target: baseline 327 + tes baru, 0 gagal).
+- [ ] Jalankan `npm test` penuh dan catat jumlah akhir (target: baseline 350 + tes baru, 0 gagal).
 - [ ] Jalankan `npx prisma validate` dan `prisma migrate status`; pastikan tanpa drift.
 - [ ] Finalisasi OpenAPI **1.5.0** dan pastikan `tests/phase6.test.js` hijau.
 - [ ] Sinkronkan `RTM.md` (FR-026/027/028/042/043/051/055/056/058, BR-012) dan `TEST_PLAN.md`.
@@ -647,7 +663,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | T5-24 | `phase6.test.js` | Kontrak OpenAPI 1.5.0 | Seluruh operasi baru terdaftar & tervalidasi |
 | T5-25 | `mvp5-phase*` | Audit mutasi ujian/nilai | Baris audit dengan old/new values |
 
-**Target regresi:** baseline **327 lulus** → **≥ 353 lulus, 0 gagal** (perkiraan 26+ tes baru; jumlah final dicatat di log).
+**Target regresi:** baseline **350 lulus** → **≥354 lulus, 0 gagal** (4 tes baru Fase 3; jumlah final dicatat di log).
 
 ---
 
@@ -677,7 +693,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | 0 — Skema & Eligibility | ✅ | 2026-11-29 | 2026-11-29 | `npm test` 339/339 lulus (12/12 phase0) | Skema aditif, migrasi tanpa drift, ambang dinamis di seluruh jalur, revisi review PR #87 |
 | 1 — Manajemen Ujian | ✅ | 2026-11-29 | 2026-11-30 | `mvp5-phase1.test.js` 5/5; `npm test` 344/344 lulus | Review PR #90 ditutup: isolasi `assessment_type`, kontrak OpenAPI, guard mutasi/duplikasi, validasi opsi, dan regresi; commit 2f9310c |
 | 2 — Gatekeeping & Pelaksanaan | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase2.test.js` 6/6; `npm test` 350/350 lulus | Endpoint eligibility, start/lanjutkan 403 fail-closed, autosave/submit, auto-submit deadline, grading esai R-01, roster/CSV, audit log exams, OpenAPI 1.5.0; temuan review PR #99 ditutup + kontrak `graded_at`/kunci jawaban diselaraskan |
-| 3 — Rekap Nilai, Progres & Ekspor | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase3.test.js` 3/3; `npm test` 353/353 lulus (63 suite) | Rekap nilai terbobot + `null` eksplisit, progres aktivitas (`materials: null`), ekspor CSV BOM + guard 10.000 baris, eligibility tanpa N+1, kontrak OpenAPI `GradeRecap`/`StudentProgress`; commit `fa98017` |
+| 3 — Rekap Nilai, Progres & Ekspor | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase3.test.js` 4/4; `npm test` 354/354 lulus | `grade-recap`, `progress`, ekspor CSV (BOM/RFC 4180), `xlsx` → 400, eligibility batch, RBAC BR-003, filter akademik, isolasi `system_configs`; OpenAPI 1.5.0 |
 | 4 — Monitoring Admin & Audit | ⬜ | — | — | — | — |
 | 5 — Regresi, Kontrak & Handoff | ⬜ | — | — | — | — |
 
@@ -694,8 +710,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | 2026-11-30 | 2 | Implementasi Fase 2 (Gatekeeping & Pelaksanaan Ujian): endpoint eligibility, start/continue attempt dengan 403 fail-closed dan payload eligibility, autosave, submit, lazy auto-submit saat deadline terlewat, penilaian esai (R-01), monitoring roster (NOT_STARTED + sisa waktu) + ekspor CSV, isolasi assessment_type, audit log START/SUBMIT/AUTO_SUBMIT/GRADE_EXAM_ATTEMPT, kontrak OpenAPI, dan pengujian integrasi penuh. | `examAttempt.service.js`, `examAttempt.dto.js`, `examAttempt.controller.js`, `examAttempt.routes.js`, `exam.routes.js`, `app.js`, `errors.js`, `apiResponse.js`, `error.middleware.js`, `openapi.yaml`, `openapi.js`, `mvp5-phase2.test.js` | `mvp5-phase2.test.js` 4/4 lulus; `npm test` 348/348 lulus, 62 suite, 0 gagal | `152b06c` |
 | 2026-11-30 | 2 | Menutup temuan review PR #99: `graded_at` pada ujian PG otomatis, larangan total kebocoran `is_correct`/`answer_key` ke mahasiswa, audit lazy auto-submit yang idempoten, finalisasi lazy pada roster/ekspor/penilaian dosen, delegasi aturan inti ke `attemptRules.js`, BOM UTF-8 CSV, serta tes RBAC/parity. | `examAttempt.service.js`, `examAttempt.controller.js`, `examAttempt.dto.js`, `exam.routes.js`, `attemptRules.js`, `quizAttempt.service.js`, `mvp5-phase2.test.js` | `mvp5-phase2.test.js` 5/5 lulus; `npm test` 349/349 lulus, 62 suite, 0 gagal | `290bedf` |
 | 2026-11-30 | 2 | Menutup temuan sisa pasca-merge PR #99: `graded_at` dan `student` pada skema `ExamAttempt`, pemisahan `ExamStudentQuestion` (tanpa kunci) vs `ExamGraderQuestion`, penghapusan `is_correct` dari respons attempt, tes submit PG langsung, perbaikan indentasi serializer, dan finalisasi roster memakai attempt terbaru. | `openapi.yaml`, `examAttempt.service.js`, `mvp5-phase2.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase2.test.js` 6/6 lulus; `npm test` 350/350 lulus, 62 suite, 0 gagal | `4ba9713` |
-| 2026-11-30 | 3 | Implementasi Fase 3 (Rekap Nilai, Progres & Ekspor): `gradeRecap.service.js` (komponen terbobot, `null` eksplisit, eligibility via `computeEligibility` tanpa N+1), `progress.service.js` (`materials: null`), ekspor CSV UTF-8 + BOM dengan guard 10.000 baris, kontrak OpenAPI `GradeRecap`/`GradeRecapItem`/`StudentProgress`/`StudentProgressItem`, serta tes bobot/RBAC/filter/ekspor. | `gradeRecap.service.js`, `progress.service.js`, `gradeRecap.controller.js`, `gradeRecap.dto.js`, `gradeRecap.routes.js`, `app.js`, `openapi.yaml`, `openapi.js`, `mvp5-phase3.test.js` | `mvp5-phase3.test.js` 3/3 lulus; `npm test` 353/353 lulus, 63 suite, 0 gagal; `prisma validate` valid; `prisma migrate status` 8 migrasi tanpa drift | `fa98017` |
-
+| 2026-11-30 | 3 | Implementasi Fase 3 (Rekap Nilai, Progres & Ekspor): komponen nilai dari tugas berbobot/kuis/presensi/UTS/UAS dengan `null` eksplisit, `final_score` hanya bila lengkap, eligibility UTS/UAS batch, progres per kategori (attempt `IN_PROGRESS` tidak selesai), ekspor CSV RFC 4180 + BOM, `xlsx` → 400, filter akademik, RBAC BR-003; isolasi `system_configs` di setup tes dan konflik enrollment dikembalikan `409` terstruktur. | `gradeRecap.service.js`, `progress.service.js`, `gradeRecap.controller.js`, `gradeRecap.dto.js`, `gradeRecap.routes.js`, `academicFilter.js`, `csv.js`, `app.js`, `openapi.yaml`, `tests/openapi.js`, `tests/setup.js`, `enrollments.service.js`, `mvp5-phase3.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase3.test.js` 4/4 lulus; `npm test` 354/354 lulus, 63 suite, 0 gagal; `prisma validate` valid; `migrate status` DB uji up to date | `f400b5e` |
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
 ```text
@@ -740,6 +755,17 @@ Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesa
 - `AppError`, `apiResponse.error`, dan `errorHandler` diperluas secara aditif dengan field opsional `data` agar respons `403` gatekeeping dapat mengembalikan objek `eligibility` lengkap sesuai kontrak §3.4.
 - Kunci jawaban **tidak pernah** dikirim ke mahasiswa — `answer_key` maupun `is_correct` tetap disaring setelah submit. Kontrak OpenAPI membedakan `ExamStudentQuestion` (tanpa kunci) dan `ExamGraderQuestion` (dengan kunci untuk dosen/Admin), serta mendokumentasikan `graded_at` dan `student` pada `ExamAttempt`. Ujian pilihan ganda yang selesai otomatis langsung berstatus `GRADED` dengan `graded_at` terisi.
 
+### 9.4 Catatan implementasi Fase 3 dan deviasi desain
+
+- Rekap nilai dan progres diimplementasikan sebagai modul read-only di `modules/exams/` (`gradeRecap.service.js`, `progress.service.js`) karena keduanya membaca asesmen UTS/UAS yang tersimpan pada `Quiz`/`QuizAttempt`. Tidak ada tabel baru dan tidak ada migrasi.
+- Perhitungan komponen memakai konstanta bersama `ACADEMIC.GRADE_WEIGHTS`, `computeWeightedAssignmentScore`, `computeFinalGrade`, dan `roundAcademicValue` — tidak ada duplikasi rumus di service. `final_score` memakai normalisasi bobot aktual sehingga tetap benar bila total bobot tidak 100.
+- Eligibility pada rekap dihitung **batch** dari sesi yang sudah dimuat per kelas (bukan memanggil `ExamEligibilityService` per mahasiswa × ujian), sehingga tidak ada N+1. Rumusnya tetap `computeEligibility` yang sama dengan gatekeeping.
+- Bila ujian UTS/UAS belum dibuat, `eligibility.<jenis>` bernilai `null` (bukan `false`). Mahasiswa tidak melihat eligibility ujian yang belum terbit.
+- Komponen `attendance` memakai denominator seluruh sesi yang pernah dibuka (konsisten rekap MVP 2), sedangkan eligibility memakai sesi reguler sebelum pertemuan ujian. Perbedaan ini eksplisit di §3.5 dan kontrak OpenAPI.
+- `GET /api/classes/:classId/grade-recap/export` mengembalikan `400` untuk `format=xlsx` karena `exceljs` belum disetujui (Keputusan 8); CSV memakai util bersama `src/utils/csv.js` (RFC 4180 + BOM UTF-8) dan sel kosong untuk nilai `null`.
+- Rute rekap dipasang sebelum `userClassesRoutes` pada `/api/classes` agar Admin (yang tidak memakai `/api/classes/*` pada MVP 1) tetap dapat mengekspor sesuai §3.5; otorisasi tetap ditegakkan `ensureCanReadClass` dan `requireRole` per operasi.
+- Isolasi tes diperkuat: `tests/setup.js` mereset `system_configs` (prefix `attendance.`/`file.`) sebelum setiap berkas uji, dan konflik konkurensi `P2034` pada enrollment yang habis di-retry kini dikembalikan sebagai `409 CONCURRENCY_CONFLICT` yang terstruktur (bukan `500`).
+
 1. **Endpoint ujian baru** — `/api/classes/:classId/exams`, `/api/exams/:id`, `/api/exams/:id/publish`, `/api/exams/:id/questions`, `/api/exams/:id/attempts`, `/api/exam-attempts/:attemptId`. Pola meniru kuis MVP 4 sehingga komponentimer/navigator/autosave dapat dipakai ulang.
 2. **Eligibility** — `GET /api/classes/:classId/exams/:examId/eligibility` mengembalikan `eligible`, `attendance_percentage`, `threshold_percentage`, `attended`, `total_sessions`, `sessions_needed`, `shortfall_percentage`, dan `reason`. Frontend **tidak** menghitung sendiri dan wajib fail-closed bila request gagal. *Catatan deviasi/signature:* `getExamEligibility({ user, classId, examId, studentId })` mewajibkan `studentId` untuk Dosen/Admin (`400` bila kosong), sedangkan untuk Mahasiswa target otomatis diambil dari record diri sendiri.
 3. **Penolakan start** — `POST /api/exams/:id/attempts` mengembalikan `403` dengan detail eligibility bila tidak memenuhi syarat; tampilkan pesan dan alasan dari server.
@@ -748,14 +774,6 @@ Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesa
 6. **Ekspor** — CSV/`xlsx` dikirim sebagai blob dengan `Content-Disposition`; hormati nama file server.
 7. **Monitoring Admin** — `GET /api/admin/monitoring` mengirim ringkasan, tabel kelas, at-risk, dan feed aktivitas; `GET /api/admin/audit-logs/export` untuk ekspor audit.
 8. **Kompatibilitas** — endpoint kuis MVP 4 tidak berubah; kuis reguler tetap ditolak pada pertemuan ujian. Semua endpoint baru memakai envelope `apiResponse` yang sama.
-
-### 9.4 Catatan implementasi Fase 3 dan deviasi desain
-
-- **Lokasi modul.** `gradeRecap.service.js` dan `progress.service.js` ditempatkan di `src/modules/classes/` (bukan `modules/exams/`) karena seluruh endpoint berada di bawah `/api/classes/:classId/...`, memakai helper kelas yang sama, dan harus tetap dapat diakses Admin. `gradeRecapRoutes` didaftarkan **sebelum** `userClassesRoutes` pada `/api/classes` di `app.js` agar middleware `requireRole(MAHASISWA, DOSEN)` milik `userClassesRoutes` tidak memblokir Admin pada endpoint rekap/progres.
-- **Eligibility rekap tanpa N+1.** `GradeRecapService` memuat seluruh sesi presensi satu kali, mengambil ambang dari `ConfigService` satu kali per request, lalu memakai `computeEligibility` (fungsi murni Fase 0) per mahasiswa. Ini menjaga rumus identik dengan endpoint eligibility/start attempt sekaligus menghindari 2 query tambahan per mahasiswa.
-- **Progres materi.** Sesuai §3.5, `progress.materials` selalu `null` karena MVP 5 tidak melacak "materi dibaca". Field ini **tidak** dimasukkan ke pembagi `overall_percentage`; kategori dengan `total = 0` juga tidak ikut dihitung, dan `overall_percentage = null` bila belum ada aktivitas terbit.
-- **Ekspor read-only.** `format=xlsx` mengembalikan `400` (dependensi `exceljs` belum disetujui). CSV memakai UTF-8 + BOM, escaping RFC 4180, nilai kosong `—`, dan ditolak `400` bila jumlah baris melebihi `MAX_GRADE_RECAP_EXPORT_ROWS = 10000`. Ekspor hanya untuk dosen pengampu/Admin; mahasiswa mendapat `403`.
-- **Filter akademik & RBAC.** `academic_year`/`semester` yang tidak cocok dengan kelas mengembalikan `404`; mahasiswa hanya menerima baris dirinya sendiri (BR-003); dosen non-pengampu dan mahasiswa luar kelas mendapat `403`.
 
 ---
 

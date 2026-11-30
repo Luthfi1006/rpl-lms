@@ -76,6 +76,9 @@ interface QuizDetailOptions {
   openOffsetMs?: number;
   closeOffsetMs?: number;
   isPublished?: boolean;
+  /** Override daftar soal (versi dosen — memuat kunci jawaban). */
+  questions?: typeof DOSEN_QUESTIONS;
+  attemptCount?: number;
 }
 
 /** Detail kuis (`GET /quizzes/:id`) sesuai peran. */
@@ -86,7 +89,10 @@ export function quizDetailPayload({
   openOffsetMs = OPEN_OFFSET_MS,
   closeOffsetMs = CLOSE_OFFSET_MS,
   isPublished = true,
+  questions = DOSEN_QUESTIONS,
+  attemptCount = 12,
 }: QuizDetailOptions = {}) {
+  const totalPoints = questions.reduce((sum, question) => sum + question.points, 0);
   return {
     id,
     meeting_id: MEETING_ID,
@@ -101,10 +107,61 @@ export function quizDetailPayload({
     open_at: iso(openOffsetMs),
     close_at: iso(closeOffsetMs),
     is_published: isPublished,
-    total_points: 20,
-    question_count: 2,
-    ...(role !== 'mahasiswa' ? { attempt_count: 12 } : {}),
-    questions: role === 'mahasiswa' ? sanitizeQuestions(DOSEN_QUESTIONS) : DOSEN_QUESTIONS,
+    total_points: Math.round(totalPoints * 100) / 100,
+    question_count: questions.length,
+    ...(role !== 'mahasiswa' ? { attempt_count: attemptCount } : {}),
+    questions: role === 'mahasiswa' ? sanitizeQuestions(questions) : questions,
+  };
+}
+
+/**
+ * Baris mentah hasil mutasi kuis (`POST /meetings/:meetingId/quizzes`,
+ * `PUT /quizzes/:id`, `PATCH /quizzes/:id/publish`) — bentuk baris Prisma
+ * tanpa soal/total poin, sesuai quiz.controller.js.
+ */
+export function quizMutationPayload({
+  id = QUIZ_ID,
+  title = 'Kuis Baru — Uji Coba',
+  isPublished = false,
+  openOffsetMs = DAY,
+  closeOffsetMs = 2 * DAY,
+} = {}) {
+  return {
+    id,
+    meeting_id: MEETING_ID,
+    title,
+    instructions: null,
+    duration_minutes: 60,
+    open_at: iso(openOffsetMs),
+    close_at: iso(closeOffsetMs),
+    is_published: isPublished,
+    created_at: iso(0),
+    updated_at: iso(0),
+  };
+}
+
+/** Butir soal hasil `POST|PUT /quizzes/:id/questions` (versi dosen). */
+export function questionPayload({
+  id = 'q-baru',
+  questionText = 'Soal baru',
+  type = 'MULTIPLE_CHOICE' as const,
+  points = 10,
+  orderIndex = 3,
+} = {}) {
+  return {
+    id,
+    question_text: questionText,
+    type,
+    points,
+    answer_key: null,
+    order_index: orderIndex,
+    options:
+      type === 'MULTIPLE_CHOICE'
+        ? [
+            { id: `${id}-opt-1`, option_text: 'Opsi A', is_correct: true, order_index: 1 },
+            { id: `${id}-opt-2`, option_text: 'Opsi B', is_correct: false, order_index: 2 },
+          ]
+        : [],
   };
 }
 

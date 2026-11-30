@@ -109,9 +109,6 @@ export const REQUIRED_OPERATIONS = Object.freeze([
   // === MVP 2 — Pertemuan, materi, presensi ===
   ['/classes/{classId}/meetings', 'get'],
   ['/classes/{classId}/attendance-recap', 'get'],
-  ['/classes/{classId}/grade-recap', 'get'],
-  ['/classes/{classId}/grade-recap/export', 'get'],
-  ['/classes/{classId}/progress', 'get'],
   ['/meetings/{id}', 'get'],
   ['/meetings/{id}', 'put'],
   ['/meetings/{meetingId}/materials', 'post'],
@@ -171,6 +168,10 @@ export const REQUIRED_OPERATIONS = Object.freeze([
   ['/exam-attempts/{attemptId}/answers', 'put'],
   ['/exam-attempts/{attemptId}/submit', 'post'],
   ['/exam-attempts/{attemptId}/grade', 'put'],
+  // === MVP 5 — Rekap nilai, progres, dan ekspor (Fase 3) ===
+  ['/classes/{classId}/grade-recap', 'get'],
+  ['/classes/{classId}/grade-recap/export', 'get'],
+  ['/classes/{classId}/progress', 'get'],
   ['/notifications', 'get'],
   ['/notifications/unread-count', 'get'],
   ['/notifications/read-all', 'patch'],

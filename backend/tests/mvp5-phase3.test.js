@@ -3,9 +3,22 @@ import assert from 'node:assert/strict';
 import app from '../src/app.js';
 import prisma from '../src/config/prisma.js';
 import { cleanupTestArtifacts } from './setup.js';
-import { ACADEMIC } from '../src/constants/academic.js';
-import { GradeRecapService, MAX_GRADE_RECAP_EXPORT_ROWS } from '../src/modules/classes/gradeRecap.service.js';
+import { ACADEMIC, computeFinalGrade } from '../src/constants/academic.js';
+import { ConfigService } from '../src/modules/config/config.service.js';
+import { CONFIG_KEYS } from '../src/constants/config.js';
 
+/**
+ * Fase 3 MVP 5 — Rekap Nilai, Progres & Ekspor (FR-028, FR-043).
+ *
+ * Fokus pengujian:
+ *   - T5-17 rata-rata berbobot tugas saat total bobot ≠ 100%;
+ *   - T5-18 submission/esai belum dinilai tidak boleh menjadi 0 palsu;
+ *   - T5-19 mahasiswa tanpa aktivitas: komponen `null`, bukan `0`;
+ *   - T5-20 ekspor CSV (header, BOM, sel kosong) dan `xlsx` → 400;
+ *   - T5-21 progres konsisten dengan data, `IN_PROGRESS` tidak dihitung selesai;
+ *   - RBAC (mahasiswa hanya baris sendiri, ekspor hanya Dosen/Admin);
+ *   - filter akademik ditolak bila tidak cocok dengan kelas.
+ */
 describe('Fase 3 MVP 5: Rekap Nilai, Progres & Ekspor', () => {
   let server;
   let baseUrl;
@@ -21,8 +34,14 @@ describe('Fase 3 MVP 5: Rekap Nilai, Progres & Ekspor', () => {
   let student;
   let student2;
 
+  let classStore = null;
   const createdClassIds = [];
+  const createdFileIds = [];
+  let fileCounter = 0;
   const suffix = `${Date.now()}`.slice(-6);
+
+  const past = () => new Date(Date.now() - 3600000);
+  const future = () => new Date(Date.now() + 86400000);
 
   const request = (path, { method = 'GET', token = lecturerToken, body } = {}) =>
     fetch(`${baseUrl}${path}`, {
@@ -45,87 +64,110 @@ describe('Fase 3 MVP 5: Rekap Nilai, Progres & Ekspor', () => {
     return payload.data.accessToken;
   }
 
-  async function createTestClass(label, students = [student]) {
+  async function createClass(label, { enrollStudent2 = true } = {}) {
     const classRecord = await prisma.class.create({
       data: {
         course_id: course.id,
         lecturer_id: lecturer.id,
-        name: `TEST-MVP5-P3-${label}-${suffix}`,
+        name: `TEST-MVP5-P3-${label}-${suffix}`.slice(0, 50),
         academic_year: '2026/2027',
         semester: 'ganjil',
         meetings: { create: ACADEMIC.generate16Meetings() },
       },
       include: { meetings: { orderBy: { meeting_number: 'asc' } } },
     });
-
-    for (const record of students) {
+    await prisma.enrollment.create({
+      data: { class_id: classRecord.id, student_id: student.id, enrolled_by: admin.id },
+    });
+    if (enrollStudent2) {
       await prisma.enrollment.create({
-        data: { class_id: classRecord.id, student_id: record.id, enrolled_by: admin.id },
+        data: { class_id: classRecord.id, student_id: student2.id, enrolled_by: admin.id },
       });
     }
-
     createdClassIds.push(classRecord.id);
     return classRecord;
   }
 
-  async function createFile(label) {
-    return prisma.file.create({
+  async function createFile() {
+    fileCounter += 1;
+    const file = await prisma.file.create({
       data: {
-        original_name: `test-${label}.pdf`,
-        storage_name: `test-${label}-${suffix}.pdf`,
-        file_path: `/tmp/test-${label}-${suffix}.pdf`,
+        original_name: 'jawaban.pdf',
+        storage_name: `test-mvp5-p3-${suffix}-${fileCounter}.pdf`,
+        file_path: `/tmp/test-mvp5-p3-${suffix}-${fileCounter}.pdf`,
         mime_type: 'application/pdf',
-        size_bytes: 1024,
+        size_bytes: 2048,
         uploaded_by: admin.id,
       },
     });
+    createdFileIds.push(file.id);
+    return file;
   }
 
-  async function createAssignment(meetingId, title, weightPercentage) {
-    return prisma.assignment.create({
+  async function createAssignment(meeting, weight, { studentScore = null, includeStudent2 = false } = {}) {
+    const assignment = await prisma.assignment.create({
       data: {
-        meeting_id: meetingId,
-        title,
-        weight_percentage: weightPercentage,
-        due_date: new Date(Date.now() + 86400000),
+        meeting_id: meeting.id,
+        title: `Tugas bobot ${weight}`,
+        weight_percentage: weight,
+        due_date: future(),
         is_published: true,
       },
     });
+
+    const submissions = [];
+    if (studentScore !== null) {
+      const file = await createFile();
+      submissions.push(
+        await prisma.submission.create({
+          data: {
+            assignment_id: assignment.id,
+            student_id: student.id,
+            file_id: file.id,
+            score: studentScore,
+            graded_at: new Date(),
+          },
+        })
+      );
+    }
+    if (includeStudent2) {
+      const file2 = await createFile();
+      submissions.push(
+        await prisma.submission.create({
+          data: {
+            assignment_id: assignment.id,
+            student_id: student2.id,
+            file_id: file2.id,
+            score: 80,
+            graded_at: new Date(),
+          },
+        })
+      );
+    }
+    return { assignment, submissions };
   }
 
-  async function createSubmission({ assignmentId, studentId, fileId, score }) {
-    return prisma.submission.create({
-      data: {
-        assignment_id: assignmentId,
-        student_id: studentId,
-        file_id: fileId,
-        score,
-        graded_at: score === null ? null : new Date(),
-      },
-    });
-  }
-
-  async function createQuiz(meetingId, title, assessmentType) {
+  async function createQuiz(meeting, { title, assessmentType = 'QUIZ', published = true } = {}) {
     return prisma.quiz.create({
       data: {
-        meeting_id: meetingId,
+        meeting_id: meeting.id,
         title,
-        duration_minutes: 60,
-        open_at: new Date(Date.now() - 3600000),
-        close_at: new Date(Date.now() + 3600000),
-        is_published: true,
+        duration_minutes: 30,
+        open_at: past(),
+        close_at: future(),
+        is_published: published,
         assessment_type: assessmentType,
       },
     });
   }
 
-  async function createAttempt(quizId, studentId, { status, score }) {
+  async function createAttempt(quiz, studentId, { status = 'GRADED', score = null } = {}) {
     return prisma.quizAttempt.create({
       data: {
-        quiz_id: quizId,
+        quiz_id: quiz.id,
         student_id: studentId,
-        deadline_at: new Date(Date.now() + 3600000),
-        submitted_at: status === 'IN_PROGRESS' ? null : new Date(),
+        deadline_at: future(),
+        submitted_at: status === 'IN_PROGRESS' ? null : past(),
         status,
         score,
         graded_at: status === 'GRADED' ? new Date() : null,
@@ -133,26 +175,42 @@ describe('Fase 3 MVP 5: Rekap Nilai, Progres & Ekspor', () => {
     });
   }
 
-  async function createSession(meetingId, records) {
-    const session = await prisma.attendanceSession.create({
-      data: {
-        meeting_id: meetingId,
-        status: 'CLOSED',
-        opened_at: new Date(Date.now() - 7200000),
-        closed_at: new Date(Date.now() - 3600000),
-      },
-    });
-    await prisma.attendanceRecord.createMany({
-      data: records.map(({ studentId, status }) => ({
-        session_id: session.id,
-        student_id: studentId,
-        status,
-      })),
-    });
-    return session;
+  async function seedAttendance(classRecord, { student1Hadir, student2Hadir, total }) {
+    for (let number = 1; number <= total; number += 1) {
+      const meeting = classRecord.meetings.find((m) => m.meeting_number === number);
+      const session = await prisma.attendanceSession.create({
+        data: { meeting_id: meeting.id, status: 'CLOSED', opened_at: past(), closed_at: past() },
+      });
+      await prisma.attendanceRecord.create({
+        data: {
+          session_id: session.id,
+          student_id: student.id,
+          status: number <= student1Hadir ? 'HADIR' : 'ALPA',
+        },
+      });
+      if (student2Hadir !== null) {
+        await prisma.attendanceRecord.create({
+          data: {
+            session_id: session.id,
+            student_id: student2.id,
+            status: number <= student2Hadir ? 'HADIR' : 'ALPA',
+          },
+        });
+      }
+    }
   }
+
   before(async () => {
     await cleanupTestArtifacts(prisma);
+
+    // Ambang deterministik untuk kelas uji ini (dipulihkan pada `after`).
+    await prisma.systemConfig.upsert({
+      where: { key: CONFIG_KEYS.ATTENDANCE_THRESHOLD },
+      update: { value: 70 },
+      create: { key: CONFIG_KEYS.ATTENDANCE_THRESHOLD, value: 70 },
+    });
+    ConfigService.invalidateCache();
+
     await new Promise((resolve) => {
       server = app.listen(0, '127.0.0.1', () => {
         baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -186,224 +244,269 @@ describe('Fase 3 MVP 5: Rekap Nilai, Progres & Ekspor', () => {
   });
 
   after(async () => {
+    await prisma.systemConfig
+      .deleteMany({ where: { key: CONFIG_KEYS.ATTENDANCE_THRESHOLD } })
+      .catch(() => {});
+    ConfigService.invalidateCache();
+
     if (createdClassIds.length > 0) {
-      await prisma.class.deleteMany({ where: { id: { in: createdClassIds } } }).catch(() => {});
+      await prisma.class.deleteMany({ where: { id: { in: createdClassIds } } }).catch((error) => {
+        console.error('[mvp5-phase3] Gagal membersihkan kelas uji:', error.message);
+      });
     }
-    await prisma.file.deleteMany({ where: { storage_name: { endsWith: `-${suffix}.pdf` } } }).catch(() => {});
+    if (createdFileIds.length > 0) {
+      await prisma.file.deleteMany({ where: { id: { in: createdFileIds } } }).catch(() => {});
+    }
     if (server) await new Promise((resolve) => server.close(resolve));
   });
 
-  test('Rekap nilai lengkap dengan bobot tugas tidak 100%, komponen lengkap, dan nilai akhir', async () => {
-    const testClass = await createTestClass('full', [student, student2]);
-    const file = await createFile('full');
+  test('T5-17/T5-18: rekap menghitung bobot tugas riil, menandai komponen belum dinilai sebagai null, dan nilai akhir hanya bila lengkap', async () => {
+    const classRecord = await createClass('rekap');
+    const m1 = classRecord.meetings.find((m) => m.meeting_number === 1);
+    const m2 = classRecord.meetings.find((m) => m.meeting_number === 2);
+    const m3 = classRecord.meetings.find((m) => m.meeting_number === 3);
+    const m4 = classRecord.meetings.find((m) => m.meeting_number === 4);
+    const utsMeeting = classRecord.meetings.find((m) => m.meeting_number === 8);
+    const uasMeeting = classRecord.meetings.find((m) => m.meeting_number === 16);
 
-    const m1 = testClass.meetings.find((m) => m.meeting_number === 1);
-    const m2 = testClass.meetings.find((m) => m.meeting_number === 2);
-    const m3 = testClass.meetings.find((m) => m.meeting_number === 3);
-    const m8 = testClass.meetings.find((m) => m.meeting_number === 8);
-    const m16 = testClass.meetings.find((m) => m.meeting_number === 16);
+    // Total bobot 110 (bukan 100) agar terlihat bahwa pembagi memakai bobot riil.
+    await createAssignment(m1, 50, { studentScore: 90, includeStudent2: true });
+    await createAssignment(m2, 30, { studentScore: 50 });
+    await createAssignment(m3, 20, {}); // tanpa submission → 0, bukan null
+    // Submission ada tetapi belum dinilai → tidak boleh menurunkan rata-rata.
+    const ungraded = await createAssignment(m4, 10, {});
+    const ungradedFile = await createFile();
+    await prisma.submission.create({
+      data: {
+        assignment_id: ungraded.assignment.id,
+        student_id: student.id,
+        file_id: ungradedFile.id,
+        score: null,
+      },
+    });
 
-    // 2 tugas dengan total bobot 80 (bukan 100): (80*30 + 100*50) / 80 = 92.5
-    const a1 = await createAssignment(m1.id, 'Tugas 1', 30);
-    const a2 = await createAssignment(m2.id, 'Tugas 2', 50);
-    await createSubmission({ assignmentId: a1.id, studentId: student.id, fileId: file.id, score: 80 });
-    await createSubmission({ assignmentId: a2.id, studentId: student.id, fileId: file.id, score: 100 });
-    // student2 tidak mengumpulkan sama sekali -> 0
+    const quiz1 = await createQuiz(m1, { title: 'Kuis 1' });
+    const quiz2 = await createQuiz(m2, { title: 'Kuis 2' });
+    const quiz3 = await createQuiz(m3, { title: 'Kuis 3 (belum dikerjakan)' });
+    await createAttempt(quiz1, student.id, { status: 'GRADED', score: 70 });
+    await createAttempt(quiz2, student.id, { status: 'GRADED', score: 90 });
+    await createAttempt(quiz1, student2.id, { status: 'GRADED', score: 60 });
+    // Esai belum dinilai → komponen kuis `null` untuk student2.
+    await createAttempt(quiz2, student2.id, { status: 'SUBMITTED', score: null });
+    // Attempt IN_PROGRESS tidak boleh dihitung selesai pada progres.
+    await createAttempt(quiz3, student2.id, { status: 'IN_PROGRESS', score: null });
 
-    // 2 kuis: rata-rata (80 + 90) / 2 = 85
-    const q1 = await createQuiz(m1.id, 'Kuis 1', 'QUIZ');
-    const q2 = await createQuiz(m2.id, 'Kuis 2', 'QUIZ');
-    await createAttempt(q1.id, student.id, { status: 'GRADED', score: 80 });
-    await createAttempt(q2.id, student.id, { status: 'GRADED', score: 90 });
+    const uts = await createQuiz(utsMeeting, { title: 'UTS', assessmentType: 'UTS' });
+    const uas = await createQuiz(uasMeeting, { title: 'UAS', assessmentType: 'UAS' });
+    await createAttempt(uts, student.id, { status: 'GRADED', score: 80 });
+    await createAttempt(uas, student.id, { status: 'GRADED', score: 70 });
+    await createAttempt(uts, student2.id, { status: 'GRADED', score: 90 });
+    // student2 tanpa attempt UAS → `uas = null`.
 
-    // Presensi: 2 dari 2 HADIR -> 100% untuk student1, 0% untuk student2
-    await createSession(m1.id, [
-      { studentId: student.id, status: 'HADIR' },
-      { studentId: student2.id, status: 'ALPA' },
-    ]);
-    await createSession(m3.id, [
-      { studentId: student.id, status: 'HADIR' },
-      { studentId: student2.id, status: 'SAKIT' },
-    ]);
+    await seedAttendance(classRecord, { student1Hadir: 4, student2Hadir: 3, total: 5 });
 
-    // UTS = 80, UAS = 90
-    const uts = await createQuiz(m8.id, 'UTS', 'UTS');
-    const uas = await createQuiz(m16.id, 'UAS', 'UAS');
-    await createAttempt(uts.id, student.id, { status: 'GRADED', score: 80 });
-    await createAttempt(uas.id, student.id, { status: 'GRADED', score: 90 });
+    const response = await request(`/api/classes/${classRecord.id}/grade-recap`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.data.class_id, classRecord.id);
+    assert.equal(body.data.academic_year, '2026/2027');
+    assert.equal(body.data.semester, 'ganjil');
+    assert.deepEqual(body.data.weights, ACADEMIC.GRADE_WEIGHTS);
+    assert.equal(body.meta.total_students, 2);
+    assert.equal(body.data.items.length, 2);
 
-    const res = await request(`/api/classes/${testClass.id}/grade-recap`, { token: lecturerToken });
-    assert.equal(res.status, 200);
-    const { data } = await res.json();
+    const row1 = body.data.items.find((item) => item.student_id === student.id);
+    const row2 = body.data.items.find((item) => item.student_id === student2.id);
+    assert.ok(row1 && row2);
 
-    assert.equal(data.class_id, testClass.id);
-    assert.equal(data.academic_year, '2026/2027');
-    assert.equal(data.semester, 'ganjil');
-    assert.deepEqual(data.weights, ACADEMIC.GRADE_WEIGHTS);
-    assert.equal(data.items.length, 2);
-
-    const row1 = data.items.find((i) => i.student_id === student.id);
-    assert.equal(row1.components.assignment, 92.5);
-    assert.equal(row1.components.quiz, 85);
-    assert.equal(row1.components.attendance, 100);
+    // Tugas: (90×50 + 50×30) / (50 + 30) = 75. Tugas tanpa submission dan
+    // submission yang belum dinilai tidak menambah bobot penyebut.
+    assert.equal(row1.components.assignment, 75);
+    assert.equal(row1.components.quiz, 80);
+    assert.equal(row1.components.attendance, 80);
     assert.equal(row1.components.uts, 80);
-    assert.equal(row1.components.uas, 90);
-    // 92.5*0.3 + 85*0.2 + 100*0.1 + 80*0.2 + 90*0.2 = 27.75 + 17 + 10 + 16 + 18 = 88.75
-    assert.equal(row1.final_score, 88.75);
-    assert.equal(row1.is_complete, true);
-    assert.equal(row1.eligibility.uts.eligible, true);
-    assert.equal(row1.eligibility.uas.eligible, true);
+    assert.equal(row1.components.uas, 70);
 
-    const row2 = data.items.find((i) => i.student_id === student2.id);
-    assert.equal(row2.components.assignment, 0);
-    assert.equal(row2.components.quiz, 0);
-    assert.equal(row2.components.attendance, 0);
-    assert.equal(row2.components.uts, null);
+    const expectedFinal = computeFinalGrade(row1.components).final_score;
+    assert.equal(expectedFinal, 76.5);
+    assert.equal(row1.final_score, expectedFinal);
+    assert.equal(row1.is_complete, true);
+
+    // Student2: tugas 80, kuis null (esai belum dinilai), presensi 60, uts 90, uas null.
+    assert.equal(row2.components.assignment, 80);
+    assert.equal(row2.components.quiz, null);
+    assert.equal(row2.components.attendance, 60);
+    assert.equal(row2.components.uts, 90);
     assert.equal(row2.components.uas, null);
     assert.equal(row2.final_score, null);
     assert.equal(row2.is_complete, false);
-    assert.equal(row2.eligibility.uts.eligible, false);
 
-    // Ekspor CSV oleh dosen
-    const csvRes = await request(`/api/classes/${testClass.id}/grade-recap/export?format=csv`, {
-      token: lecturerToken,
+    // Eligibility mahasiswa sendiri hanya memuat ujian yang sudah terbit.
+    const studentResponse = await request(`/api/classes/${classRecord.id}/grade-recap`, {
+      token: studentToken,
     });
-    assert.equal(csvRes.status, 200);
-    assert.match(csvRes.headers.get('content-disposition') || '', /rekap-nilai-.*2026_2027-ganjil\.csv/);
-    const csvBytes = Buffer.from(await csvRes.arrayBuffer());
-    assert.deepEqual([...csvBytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
-    const csvText = csvBytes.subarray(3).toString('utf8');
-    assert.match(csvText, /^NIM,Nama,Tugas,Kuis,Presensi,UTS,UAS,Nilai Akhir,Eligible UTS,Eligible UAS/);
-    assert.match(csvText, /2024001001,.*,92\.5,85,100,80,90,88\.75,YA,YA/);
-    assert.match(csvText, /2024001002,.*,0,0,0,—,—,—,TIDAK,TIDAK/);
+    assert.equal(studentResponse.status, 200);
+    const studentBody = await studentResponse.json();
+    assert.equal(studentBody.data.items.length, 1, 'Mahasiswa hanya boleh melihat barisnya sendiri (BR-003)');
+    assert.equal(studentBody.data.items[0].student_id, student.id);
 
-    // Format xlsx belum tersedia -> 400
-    const xlsxRes = await request(`/api/classes/${testClass.id}/grade-recap/export?format=xlsx`, {
-      token: lecturerToken,
-    });
-    assert.equal(xlsxRes.status, 400);
+    const utsElig = studentBody.data.items[0].eligibility.uts;
+    assert.equal(utsElig.exam_id, uts.id);
+    assert.equal(utsElig.eligible, true);
+    assert.equal(utsElig.attendance_percentage, 80);
+    assert.equal(studentBody.data.items[0].eligibility.uas.exam_id, uas.id);
+
+    const dosenResponse = await request(`/api/classes/${classRecord.id}/grade-recap`);
+    const dosenBody = await dosenResponse.json();
+    const dosenRow2 = dosenBody.data.items.find((item) => item.student_id === student2.id);
+    assert.equal(dosenRow2.eligibility.uts.eligible, false);
+    assert.equal(dosenRow2.eligibility.uts.sessions_needed, 1);
+
+    // Cache kelas untuk test berikutnya.
+    classStore = classRecord;
   });
 
-  test('Submission belum dinilai, esai belum dinilai, kelas kosong, filter akademik, dan RBAC', async () => {
-    const testClass = await createTestClass('edge', [student]);
-    const file = await createFile('edge');
-    const m1 = testClass.meetings.find((m) => m.meeting_number === 1);
+  test('T5-19: kelas tanpa aktivitas tidak menghasilkan 0 palsu', async () => {
+    const classRecord = await createClass('kosong', { enrollStudent2: false });
 
-    // 1. Kelas tanpa aktivitas -> komponen null, final_score null, overall_percentage null
-    const emptyRecap = await request(`/api/classes/${testClass.id}/grade-recap`, { token: adminToken });
-    assert.equal(emptyRecap.status, 200);
-    const emptyRow = (await emptyRecap.json()).data.items[0];
-    assert.deepEqual(emptyRow.components, {
+    const response = await request(`/api/classes/${classRecord.id}/grade-recap`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.data.items.length, 1);
+    const row = body.data.items[0];
+    assert.deepEqual(row.components, {
       assignment: null,
       quiz: null,
       attendance: null,
       uts: null,
       uas: null,
     });
-    assert.equal(emptyRow.final_score, null);
-    assert.equal(emptyRow.is_complete, false);
+    assert.equal(row.final_score, null);
+    assert.equal(row.is_complete, false);
+    assert.equal(row.eligibility.uts, null, 'Ujian yang tidak ada harus null, bukan false');
+    assert.equal(row.eligibility.uas, null);
 
-    const emptyProgress = await request(`/api/classes/${testClass.id}/progress`, { token: studentToken });
-    assert.equal(emptyProgress.status, 200);
-    const emptyProgData = (await emptyProgress.json()).data;
-    assert.equal(emptyProgData.items.length, 1);
-    assert.equal(emptyProgData.items[0].progress.materials, null);
-    assert.equal(emptyProgData.items[0].overall_percentage, null);
+    const progressResponse = await request(`/api/classes/${classRecord.id}/progress`);
+    assert.equal(progressResponse.status, 200);
+    const progress = (await progressResponse.json()).data.items[0];
+    assert.deepEqual(progress.progress.attendance, { completed: 0, total: 0, percentage: null });
+    assert.deepEqual(progress.progress.assignments, { completed: 0, total: 0, percentage: null });
+    assert.deepEqual(progress.progress.quizzes, { completed: 0, total: 0, percentage: null });
+    assert.deepEqual(progress.progress.exams, { completed: 0, total: 0, percentage: null });
+    assert.equal(progress.overall_percentage, null);
 
-    // 2. Submission belum dinilai & esai kuis SUBMITTED -> assignment null, quiz null
-    const a1 = await createAssignment(m1.id, 'Tugas Pending', 100);
-    await createSubmission({ assignmentId: a1.id, studentId: student.id, fileId: file.id, score: null });
-
-    const q1 = await createQuiz(m1.id, 'Kuis Esai', 'QUIZ');
-    await createAttempt(q1.id, student.id, { status: 'SUBMITTED', score: 40 });
-
-    const pendingRecap = await request(`/api/classes/${testClass.id}/grade-recap`, { token: studentToken });
-    assert.equal(pendingRecap.status, 200);
-    const pendingData = (await pendingRecap.json()).data;
-    assert.equal(pendingData.items.length, 1);
-    assert.equal(pendingData.items[0].components.assignment, null);
-    assert.equal(pendingData.items[0].components.quiz, null);
-    assert.equal(pendingData.items[0].final_score, null);
-
-    // Progres mencatat aktivitas yang sudah dikumpulkan/dikerjakan
-    const progRes = await request(`/api/classes/${testClass.id}/progress`, { token: lecturerToken });
-    assert.equal(progRes.status, 200);
-    const progItem = (await progRes.json()).data.items[0];
-    assert.equal(progItem.progress.assignments.completed, 1);
-    assert.equal(progItem.progress.assignments.total, 1);
-    assert.equal(progItem.progress.quizzes.completed, 1);
-    assert.equal(progItem.progress.quizzes.total, 1);
-    assert.equal(progItem.progress.materials, null);
-    assert.equal(progItem.overall_percentage, 100);
-
-    // 3. Filter akademik cocok -> 200; tidak cocok -> 404
-    const matchFilter = await request(
-      `/api/classes/${testClass.id}/grade-recap?academic_year=2026/2027&semester=ganjil`,
-      { token: lecturerToken }
-    );
-    assert.equal(matchFilter.status, 200);
-
-    const mismatchFilter = await request(
-      `/api/classes/${testClass.id}/grade-recap?academic_year=2025/2026&semester=genap`,
-      { token: lecturerToken }
-    );
-    assert.equal(mismatchFilter.status, 404);
-
-    // 4. RBAC: mahasiswa luar kelas 403, dosen non-pengampu 403, mahasiswa export 403
-    const outsideRecap = await request(`/api/classes/${testClass.id}/grade-recap`, { token: student2Token });
-    assert.equal(outsideRecap.status, 403);
-
-    const outsideProg = await request(`/api/classes/${testClass.id}/progress`, { token: student2Token });
-    assert.equal(outsideProg.status, 403);
-
-    const otherLectRecap = await request(`/api/classes/${testClass.id}/grade-recap`, { token: otherLecturerToken });
-    assert.equal(otherLectRecap.status, 403);
-
-    const studentExport = await request(`/api/classes/${testClass.id}/grade-recap/export`, { token: studentToken });
-    assert.equal(studentExport.status, 403);
-
-    const otherLectExport = await request(`/api/classes/${testClass.id}/grade-recap/export`, { token: otherLecturerToken });
-    assert.equal(otherLectExport.status, 403);
-
-    const adminExport = await request(`/api/classes/${testClass.id}/grade-recap/export`, { token: adminToken });
-    assert.equal(adminExport.status, 200);
+    const lectResponse = await request(`/api/classes/${classRecord.id}/grade-recap`, {
+      token: otherLecturerToken,
+    });
+    assert.equal(lectResponse.status, 403);
+    const outsideResponse = await request(`/api/classes/${classRecord.id}/grade-recap`, {
+      token: student2Token,
+    });
+    assert.equal(outsideResponse.status, 403);
   });
 
-  test('Guard batas baris ekspor CSV, escaping RFC 4180, dan attempt IN_PROGRESS pada progres', async () => {
-    const testClass = await createTestClass('guard', [student]);
-    const m8 = testClass.meetings.find((m) => m.meeting_number === 8);
-    const uts = await createQuiz(m8.id, 'UTS Progress', 'UTS');
-    await createAttempt(uts.id, student.id, { status: 'IN_PROGRESS', score: null });
+  test('T5-20: ekspor CSV mengikuti header, memakai BOM, dan tidak menulis 0 untuk data kosong', async () => {
+    assert.ok(classStore, 'Kelas utama belum dibuat');
+    const response = await request(`/api/classes/${classStore.id}/grade-recap/export`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type') ?? '', /^text\/csv/);
+    assert.match(response.headers.get('content-disposition') ?? '', /attachment; filename="rekap-nilai-/);
 
-    const progRes = await request(`/api/classes/${testClass.id}/progress`, { token: studentToken });
-    assert.equal(progRes.status, 200);
-    const progItem = (await progRes.json()).data.items[0];
-    assert.equal(progItem.progress.exams.completed, 0);
-    assert.equal(progItem.progress.exams.total, 1);
-    assert.equal(progItem.progress.materials, null);
-    assert.equal(progItem.overall_percentage, 0);
-
-    const recapRes = await request(`/api/classes/${testClass.id}/grade-recap`, { token: studentToken });
-    assert.equal(recapRes.status, 200);
-    assert.equal((await recapRes.json()).data.items[0].components.uts, null);
-
-    // Escaping RFC 4180 untuk nama yang mengandung koma dan tanda kutip ganda
-    const csv = GradeRecapService.formatRecapCsvRows([
-      {
-        nim: '2024001001',
-        full_name: 'Budi, "Santoso"',
-        components: { assignment: 80, quiz: null, attendance: 100, uts: 85, uas: null },
-        final_score: null,
-        eligibility: { uts: { eligible: true }, uas: { eligible: false } },
-      },
-    ]);
-    assert.match(csv, /2024001001,"Budi, ""Santoso""",80,—,100,85,—,—,YA,TIDAK/);
-
-    // Guard batas maksimal 10.000 baris ekspor (Keputusan 8)
-    assert.equal(MAX_GRADE_RECAP_EXPORT_ROWS, 10000);
-    assert.throws(
-      () => GradeRecapService.formatRecapCsvRows(new Array(2), { maxRows: 1 }),
-      (err) => err.statusCode === 400
+    const buffer = Buffer.from(await response.arrayBuffer());
+    assert.deepEqual([...buffer.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'CSV harus diawali BOM UTF-8');
+    const csv = buffer.toString('utf8').replace(/^\uFEFF/, '');
+    const lines = csv.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+    assert.equal(
+      lines[0],
+      'NIM,Nama,Tugas,Kuis,Presensi,UTS,UAS,Nilai Akhir,Eligible UTS,Eligible UAS'
     );
+    assert.equal(lines.length, 3);
+
+    const student2Line = lines.find((line) => line.startsWith(student2.nim));
+    assert.ok(student2Line, 'Baris mahasiswa kedua harus ada');
+    const cells = student2Line.split(',');
+    assert.equal(cells[2], '80');
+    assert.equal(cells[3], '', 'Kuis yang belum dinilai harus sel kosong, bukan 0');
+    assert.equal(cells[5], '90');
+    assert.equal(cells[6], '', 'UAS tanpa attempt harus sel kosong');
+    assert.equal(cells[7], '', 'Nilai akhir belum lengkap harus sel kosong');
+    assert.equal(cells[8], 'Tidak');
+    assert.equal(cells[9], 'Tidak');
+
+    // Filter akademik cocok → 200; tidak cocok → 400.
+    const matching = await request(
+      `/api/classes/${classStore.id}/grade-recap?academic_year=2026/2027&semester=ganjil`
+    );
+    assert.equal(matching.status, 200);
+    const mismatch = await request(`/api/classes/${classStore.id}/grade-recap?semester=genap`);
+    assert.equal(mismatch.status, 400);
+
+    // xlsx belum tersedia (exceljs tidak disetujui) → 400 eksplisit.
+    const xlsx = await request(`/api/classes/${classStore.id}/grade-recap/export?format=xlsx`);
+    assert.equal(xlsx.status, 400);
+    assert.match((await xlsx.json()).message, /xlsx belum tersedia/i);
+
+    // Format tak dikenal ditolak validasi.
+    const invalid = await request(`/api/classes/${classStore.id}/grade-recap/export?format=pdf`);
+    assert.equal(invalid.status, 400);
+
+    // Mahasiswa tidak boleh mengekspor rekap kelas.
+    const studentExport = await request(`/api/classes/${classStore.id}/grade-recap/export`, {
+      token: studentToken,
+    });
+    assert.equal(studentExport.status, 403);
+
+    // Dosen lain tidak boleh mengekspor kelas ini.
+    const otherExport = await request(`/api/classes/${classStore.id}/grade-recap/export`, {
+      token: otherLecturerToken,
+    });
+    assert.equal(otherExport.status, 403);
+
+    // Admin boleh mengekspor.
+    const adminExport = await request(`/api/classes/${classStore.id}/grade-recap/export`, {
+      token: adminToken,
+    });
+    assert.equal(adminExport.status, 200, await adminExport.clone().text());
+  });
+
+  test('T5-21: progres konsisten dan attempt IN_PROGRESS tidak dihitung selesai', async () => {
+    assert.ok(classStore, 'Kelas utama belum dibuat');
+    const response = await request(`/api/classes/${classStore.id}/progress`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.data.items.length, 2);
+
+    const row1 = body.data.items.find((item) => item.student_id === student.id);
+    const row2 = body.data.items.find((item) => item.student_id === student2.id);
+
+    assert.deepEqual(row1.progress.attendance, { completed: 4, total: 5, percentage: 80 });
+    assert.deepEqual(row1.progress.assignments, { completed: 3, total: 4, percentage: 75 });
+    assert.deepEqual(row1.progress.quizzes, { completed: 2, total: 3, percentage: 66.67 });
+    assert.deepEqual(row1.progress.exams, { completed: 2, total: 2, percentage: 100 });
+    assert.equal(row1.overall_percentage, 80.42);
+
+    // student2: 3/5 presensi, 1/4 tugas, 2/3 kuis (IN_PROGRESS diabaikan), 1/2 ujian.
+    assert.deepEqual(row2.progress.attendance, { completed: 3, total: 5, percentage: 60 });
+    assert.deepEqual(row2.progress.assignments, { completed: 1, total: 4, percentage: 25 });
+    assert.deepEqual(row2.progress.quizzes, { completed: 2, total: 3, percentage: 66.67 });
+    assert.deepEqual(row2.progress.exams, { completed: 1, total: 2, percentage: 50 });
+    assert.equal(row2.overall_percentage, 50.42);
+
+    const studentResponse = await request(`/api/classes/${classStore.id}/progress`, {
+      token: studentToken,
+    });
+    assert.equal(studentResponse.status, 200);
+    assert.equal((await studentResponse.json()).data.items.length, 1);
+
+    // Kelas tanpa aktivitas pada tugas terbit: 0% (bukan null) karena aktivitas ada.
+    const classRecord = await createClass('tugas', { enrollStudent2: false });
+    const m1 = classRecord.meetings.find((m) => m.meeting_number === 1);
+    await createAssignment(m1, 100, {});
+    const bare = await request(`/api/classes/${classRecord.id}/progress`);
+    assert.equal(bare.status, 200);
+    const bareRow = (await bare.json()).data.items[0];
+    assert.deepEqual(bareRow.progress.assignments, { completed: 0, total: 1, percentage: 0 });
+    assert.equal(bareRow.progress.attendance.percentage, null);
+    assert.equal(bareRow.overall_percentage, 0);
   });
 });

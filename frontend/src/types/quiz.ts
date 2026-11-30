@@ -120,3 +120,78 @@ export interface StartQuizAttemptResult {
   attempt: QuizAttempt;
   created: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Payload mutasi editor kuis & bank soal (Fase 4 — FR-025, FR-040)
+// ---------------------------------------------------------------------------
+
+/**
+ * Payload `POST /meetings/:meetingId/quizzes` (CreateQuizRequest OpenAPI
+ * v1.4.1). Kuis baru selalu draft (`is_published: false` di backend).
+ */
+export interface CreateQuizPayload {
+  title: string;
+  instructions?: string;
+  /** Durasi pengerjaan 1–180 menit. */
+  duration_minutes: number;
+  /** ISO 8601 ber-offset (`open_at < close_at` ditengahkan backend). */
+  open_at: string;
+  close_at: string;
+}
+
+/** Payload `PUT /quizzes/:id` (UpdateQuizRequest, partial). */
+export type UpdateQuizPayload = Partial<CreateQuizPayload>;
+
+/**
+ * Opsi pilihan ganda pada payload soal — tanpa `id` karena backend
+ * mengganti ulang seluruh opsi saat `options` dikirim (Bab 4.2).
+ */
+export interface QuizOptionInput {
+  option_text: string;
+  is_correct: boolean;
+  order_index?: number;
+}
+
+/** Payload `POST /quizzes/:id/questions` (CreateQuizQuestionRequest). */
+export interface CreateQuestionPayload {
+  question_text: string;
+  type: QuizQuestionType;
+  /** 0.01–100; backend default 1 bila dikosongkan. */
+  points?: number;
+  answer_key?: string | null;
+  options?: QuizOptionInput[];
+}
+
+/**
+ * Payload `PUT /quizzes/:id/questions/:questionId` (UpdateQuestionRequest,
+ * partial & strict — tipe soal tidak dapat diubah setelah dibuat).
+ */
+export interface UpdateQuestionPayload {
+  question_text?: string;
+  points?: number;
+  answer_key?: string | null;
+  order_index?: number;
+  options?: QuizOptionInput[];
+}
+
+/**
+ * Baris kuis mentah hasil mutasi (`POST /meetings/:meetingId/quizzes`,
+ * `PUT /quizzes/:id`, `PATCH /quizzes/:id/publish`): backend mengembalikan
+ * baris Prisma tanpa soal/total poin — cukup untuk navigasi & invalidasi.
+ */
+export interface QuizMutationResult {
+  id: string;
+  meeting_id: string;
+  title: string;
+  instructions: string | null;
+  duration_minutes: number;
+  open_at: string;
+  close_at: string;
+  is_published: boolean;
+}
+
+/** Hasil endpoint mutasi kuis + waktu server dari header `Date`. */
+export interface QuizMutationResultEnvelope {
+  quiz: QuizMutationResult;
+  serverTime: string | null;
+}

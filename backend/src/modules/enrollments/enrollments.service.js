@@ -5,19 +5,30 @@ import { NotificationService } from '../notifications/notification.service.js';
 import { buildEnrollmentCreatedNotification } from '../notifications/notification.templates.js';
 import { ACADEMIC } from '../../constants/academic.js';
 
-async function executeWithRetry(operation, maxRetries = 3) {
+async function executeWithRetry(operation, maxRetries = 5) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       return await operation();
     } catch (err) {
+      // P2034: write conflict/deadlock pada transaksi Serializable.
       if (err.code === 'P2034' && attempt < maxRetries) {
         const jitter = Math.random() * 50;
         await new Promise((r) => setTimeout(r, attempt * 80 + jitter));
         continue;
       }
+      if (err.code === 'P2034') break;
       throw err;
     }
   }
+
+  // Retry habis: jangan biarkan konflik konkurensi menjadi 500 yang tidak
+  // terstruktur. 409 memberi klien sinyal untuk mencoba ulang.
+  throw new AppError(
+    'Terjadi konflik konkurensi saat memproses permintaan. Silakan coba lagi.',
+    409,
+    null,
+    'CONCURRENCY_CONFLICT'
+  );
 }
 
 export class EnrollmentsService {
