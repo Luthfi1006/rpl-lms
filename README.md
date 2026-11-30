@@ -15,26 +15,28 @@ Ruang lingkup sistem sengaja dipisahkan dari modul administrasi kampus (SIA, PMB
 
 | Modul | Cakupan | Status |
 | --- | --- | --- |
-| **Autentikasi & Sesi** | Login multi-kredensial (username/email/NIM/NIDN/NIP), JWT access + refresh token, logout/revocation | ✅ Backend |
-| **Profil Pengguna** | Data identitas, kontak, bio, avatar privat (JPG/PNG maks 2MB), ganti kata sandi | ✅ Backend |
-| **Manajemen Pengguna** | CRUD akun, filter role/status, reset password, status `ACTIVE`/`INACTIVE`/`SUSPENDED` | ✅ Backend |
-| **Master Mata Kuliah** | CRUD, validasi SKS 1–6, penonaktifan tanpa menghapus riwayat kelas | ✅ Backend |
-| **Pembukaan Kelas** | CRUD kelas, penetapan dosen pengampu, validasi kapasitas, auto-generate 16 pertemuan | ✅ Backend |
-| **Direct Enrollment** | Pendaftaran mahasiswa ke kelas (individu/batch), pencabutan kepesertaan | ✅ Backend |
-| **Ruang Kelas & 16 Pertemuan** | Daftar pertemuan, detail pertemuan, pengubahan topik/deskripsi/publikasi oleh dosen | ✅ Backend |
-| **Materi Perkuliahan** | Unggah (PDF/DOCX/XLSX/ZIP maks 10MB), ubah metadata, hapus, unduh terproteksi | ✅ Backend |
-| **Presensi Digital** | Buka/tutup sesi, check-in mahasiswa saat sesi `OPEN`, koreksi status, auto-close berbasis toleransi | ✅ Backend |
-| **Rekap Kehadiran** | Matriks kehadiran 16 pertemuan dan persentase kehadiran per mahasiswa | ✅ Backend |
-| **Dasbor Kontekstual** | Ringkasan data sesuai role Admin, Dosen, dan Mahasiswa | ✅ Backend |
-| **Audit Trail** | Pencatatan mutasi data sensitif + endpoint peninjauan audit untuk Admin | ✅ Backend |
-| **Antarmuka UI** | Seluruh halaman dasbor, ruang kelas, modul admin, dosen, dan mahasiswa | 🟡 UI selesai, data masih mock |
-| **Integrasi Frontend–API** | Koneksi HTTP client, sesi, dan pemanggilan endpoint | 🟡 Sebagian (logout terintegrasi) |
-| **Tugas & Penilaian** | Penerbitan tugas, validasi berkas submission, penilaian skor 0–100 + feedback | ✅ Backend |
-| **Timeline & Kuis Interaktif** | Timeline terpusat, bank soal PG/esai, attempt berbasis timer, roster lengkap & ekspor CSV | ✅ Backend |
-| **Notifikasi Internal** | Notifikasi tugas, kuis, presensi, nilai rilis, dan pengingat deadline | ✅ Backend |
-| **UTS/UAS & Rekap Nilai** | Gatekeeping kehadiran, rekap nilai akhir, ekspor, monitoring admin | ✅ Backend |
+| **Autentikasi & Sesi** | Login multi-kredensial (username/email/NIM/NIDN/NIP), JWT access + refresh token, logout/revocation | ✅ Full-stack |
+| **Profil Pengguna** | Data identitas, kontak, bio, avatar privat (JPG/PNG maks 2MB), ganti kata sandi | ✅ Full-stack |
+| **Manajemen Pengguna** | CRUD akun, filter role/status, reset password, status `ACTIVE`/`INACTIVE`/`SUSPENDED` | ✅ Full-stack |
+| **Master Mata Kuliah** | CRUD, validasi SKS 1–6, penonaktifan tanpa menghapus riwayat kelas | ✅ Full-stack |
+| **Pembukaan Kelas** | CRUD kelas, penetapan dosen pengampu, validasi kapasitas, auto-generate 16 pertemuan | ✅ Full-stack |
+| **Direct Enrollment** | Pendaftaran mahasiswa ke kelas (individu/batch), pencabutan kepesertaan | ✅ Full-stack |
+| **Ruang Kelas & 16 Pertemuan** | Daftar pertemuan, detail pertemuan, pengubahan topik/deskripsi/publikasi oleh dosen | ✅ Full-stack |
+| **Materi Perkuliahan** | Unggah (PDF/DOCX/XLSX/ZIP maks 10MB), ubah metadata, hapus, unduh terproteksi | ✅ Full-stack |
+| **Presensi Digital** | Buka/tutup sesi, check-in mahasiswa saat sesi `OPEN`, koreksi status, auto-close berbasis toleransi | ✅ Full-stack |
+| **Rekap Kehadiran** | Matriks kehadiran 16 pertemuan dan persentase kehadiran per mahasiswa | ✅ Full-stack |
+| **Dasbor Kontekstual** | Ringkasan data sesuai role Admin, Dosen, dan Mahasiswa | ✅ Full-stack |
+| **Audit Trail** | Pencatatan mutasi data sensitif + peninjauan, filter, diff masking, dan ekspor CSV untuk Admin | ✅ Full-stack |
+| **Tugas & Penilaian** | Penerbitan tugas, validasi berkas submission, penilaian skor 0–100 + feedback, roster & unduh berkas | ✅ Full-stack |
+| **Timeline & Kuis Interaktif** | Timeline terpusat, bank soal PG/esai, attempt berbasis timer server, roster lengkap & ekspor CSV, penilaian esai | ✅ Full-stack |
+| **Notifikasi Internal** | Notifikasi tugas, kuis, presensi, nilai rilis, pengingat deadline, dengan deep-link & tandai dibaca | ✅ Full-stack |
+| **UTS/UAS & Gatekeeping** | Ujian di atas mesin kuis, eligibility kehadiran *fail-closed*, monitoring peserta & penilaian esai | ✅ Full-stack |
+| **Rekap Nilai & Ekspor** | Rekap komponen nilai + nilai akhir, badge kelayakan UTS/UAS, ekspor CSV (XLSX menunggu `exceljs` backend) | ✅ Full-stack |
+| **Monitoring Admin** | Agregat aktivitas lintas kelas, tabel kelas terpaginasi, feed aktivitas terbaru dari audit log | ✅ Full-stack |
+| **Konfigurasi Sistem** | Ambang kehadiran UTS/UAS & validasi berkas global, tersimpan di audit trail | ✅ Full-stack |
+| **Antarmuka UI** | Routing path-based React Router 6, guard RBAC klien, tema terang/gelap, responsif 375/768/1440 | ✅ Frontend |
 
-> **Catatan status frontend:** seluruh halaman sudah tersedia dan dapat dinavigasi, tetapi sebagian besar masih memakai data *fixture*/*mock* lokal. Login saat ini masih berupa *mock login* di sisi klien, dan hanya aksi logout yang memanggil API backend. Integrasi penuh ke endpoint backend adalah pekerjaan lanjutan.
+> **Catatan status frontend:** seluruh halaman modul MVP 1–5 (dasbor, profil, admin, kelas, materi, presensi, tugas, kuis, ujian, rekap nilai, monitoring, timeline, notifikasi) terintegrasi penuh ke API backend dengan validasi kontrak Zod. Halaman *legacy* MVP 2 awal (`/kelas-saya`, `/ruang-kelas`, `/rekap-kehadiran`, `/kelola-kelas`, `/daftar-hadir-koreksi`, `/pemeriksaan-tugas`, dll.) masih memakai data *fixture* lokal dan tetap dapat dijangkau lewat bookmark lama; fungsinya telah digantikan halaman path-based terintegrasi (`/classes/...`).
 
 ## Arsitektur
 
@@ -48,12 +50,16 @@ Ruang lingkup sistem sengaja dipisahkan dari modul administrasi kampus (SIA, PMB
 | Validasi | Zod |
 | Keamanan HTTP | Helmet, CORS terproteksi, express-rate-limit |
 | Upload Berkas | Multer + penyimpanan privat di luar web root (BR-009) |
-| Frontend | React 18 + Vite 5 |
+| Frontend | React 18 + TypeScript 5.9 + Vite 5 |
+| Routing | React Router 6 (path-based, guard `RequireAuth`/`RequireRole`) |
 | Styling | Tailwind CSS 3.4 (design token kustom) |
 | HTTP Client | Axios |
+| State Server | TanStack Query 5 (cache, retry, invalidasi) |
 | State Sesi | Store kompatibel-Zustand berbasis `useSyncExternalStore` |
+| Validasi Kontrak | Zod — skema respons API divalidasi *fail-closed* (`E_CONTRACT`) |
+| Form | React Hook Form + resolver Zod |
 | Pengujian Backend | Node.js native test runner + embedded-postgres |
-| Pengujian Frontend | Belum terpasang |
+| Pengujian Frontend | Vitest + Testing Library + MSW (57 file, 579 test) · E2E Playwright |
 
 ## Struktur Repositori
 
@@ -86,30 +92,49 @@ rpl-lms/
 │   └── tests/                     # Suite pengujian backend (MVP 1–5)
 ├── frontend/
 │   ├── src/
-│   │   ├── components/            # AppShell, Sidebar, Header, widget dasbor
-│   │   ├── features/              # Implementasi halaman per role
-│   │   │   ├── admin/             # DasborAdmin, ManajemenPengguna, MasterMataKuliah,
-│   │   │   │                      # PembukaanKelas, DirectEnrollment, JejakAudit, KonfigurasiSistem
-│   │   │   ├── dosen/             # DasborDosen, KelasDiampu, KelolaKls, UnggahMateri,
-│   │   │   │                      # ManajemenMaterial, DaftarHadirKoreksi, PemeriksaanTugas
-│   │   │   ├── mahasiswa/         # KlsSayaMahasiswa, StatusPresensi, PanduanBelajar
-│   │   │   ├── akademik/          # CentralTimeline, RekapKehadiran
-│   │   │   ├── kelas/             # RuangKelas
-│   │   │   ├── profile/           # Profile
-│   │   │   ├── auth/              # ChangePasswordModal, ForgotPassword
-│   │   │   └── shell/             # AppShellGlobal, fixtures
-│   │   ├── pages/                 # Wrapper tipis per rute
-│   │   ├── services/api.ts        # Axios client + klien API
+│   │   ├── components/            # AppShell, Sidebar, Header, UI kit (Button, Table, Modal, dst.)
+│   │   ├── features/              # Implementasi halaman per modul
+│   │   │   ├── admin/             # ManajemenPengguna, MasterMataKuliah, PembukaanKelas,
+│   │   │   │                      # DirectEnrollment, JejakAudit, KonfigurasiSistem,
+│   │   │   │                      # monitoring/ (MonitoringPage), config/ (ambang kehadiran)
+│   │   │   ├── kelas/             # ClassList, ClassDetail, MeetingDetail, AttendanceRecap, MyAttendance
+│   │   │   ├── tugas/             # AssignmentList, AssignmentDetail/Form, SubmissionRoster
+│   │   │   ├── kuis/              # QuizList/Detail/Editor/Attempt/Roster + AttemptWorkspace
+│   │   │   ├── ujian/             # ExamList/Detail/Editor/Attempt/Monitor/Eligibility + gatekeeping
+│   │   │   ├── nilai/             # GradeRecapPage + ekspor CSV/XLSX
+│   │   │   ├── timeline/          # CentralTimeline (GET /timeline + deep-link)
+│   │   │   ├── notifications/     # NotificationsPage (filter, read-all, deep-link)
+│   │   │   ├── dashboard/         # Dasbor kontekstual Admin/Dosen/Mahasiswa
+│   │   │   ├── profile/           # ProfilePage (kontak, avatar, kata sandi)
+│   │   │   ├── auth/              # LoginPage, ResetPasswordPage
+│   │   │   └── (mahasiswa/, dosen/, akademik/, kelas/, shell/)  # halaman legacy MVP 2 (fixture)
+│   │   ├── routes/                # Pohon rute React Router 6 + RequireAuth/RequireRole + legacy adapter
+│   │   ├── services/              # api.ts (Axios) + endpoints/ per modul (parseContract Zod)
+│   │   ├── types/                 # Tipe statis + skema Zod kontrak API
 │   │   ├── stores/                # authStore, themeStore
+│   │   ├── providers/             # AuthProvider (bootstrap sesi, silent refresh)
+│   │   ├── hooks/                 # useMediaQuery (useCompactView), dll.
+│   │   ├── lib/                   # format, serverTime, errors, validation, audit
 │   │   └── utils/                 # cn, uuid
+│   ├── tests/
+│   │   ├── unit/                  # Helper murni (format, meta, sanitizer)
+│   │   ├── integration/           # RTL + MSW per halaman/modul
+│   │   ├── contracts/             # (di integration) validasi skema Zod vs fixture
+│   │   ├── mocks/                 # Fixture MSW + handler
+│   │   └── e2e/                   # Playwright (auth, admin, materi, presensi)
 │   ├── index.html
 │   ├── tailwind.config.js
+│   ├── playwright.config.ts
 │   └── vite.config.js             # Proxy /api → http://localhost:5000
 ├── designs/                       # Aset desain
 ├── SRS.md                         # Software Requirements Specification
 ├── PRD.md                         # Product Requirements Document
+├── RTM.md                         # Requirements Traceability Matrix (FR/BR/NFR → test)
+├── TEST_PLAN.md                   # Strategi & rencana pengujian
+├── TEST_CASES.md                  # Detail skenario & kasus uji
 ├── DESIGN_SYSTEM.md               # Design system dan token
 ├── QA_TESTING_GUIDE.md            # Panduan pengujian
+├── IMPLEMENTATION_PLAN_MVP1..5_*.md # Rencana & status implementasi per MVP (backend/frontend)
 └── COLLABORATION_GUIDE.md         # Panduan kolaborasi tim
 ```
 
@@ -253,6 +278,10 @@ Sesuaikan `DATABASE_URL` menjadi `postgresql://postgres:password@localhost:5433/
 | `npm run dev` | Vite dev server (hot reload) |
 | `npm run build` | Build production |
 | `npm run preview` | Preview hasil build |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run test` | Vitest run (unit + integrasi + kontrak, MSW) |
+| `npm run test:watch` | Vitest watch mode |
+| `npm run test:e2e` | Playwright end-to-end |
 
 ## Pengujian
 
@@ -288,6 +317,24 @@ Suite yang tersedia mencakup:
 - MVP 4: timeline, kuis interaktif, notifikasi internal, keamanan email/token reset.
 - MVP 5: eligibility & gatekeeping, manajemen UTS/UAS, pelaksanaan ujian, rekap nilai & progres, ekspor, monitoring Admin & ekspor audit.
 - Kontrak: `tests/phase6.test.js` memvalidasi `docs/openapi.yaml` (OpenAPI 1.5.0) terhadap seluruh operasi backend.
+
+### Pengujian Frontend
+
+Frontend diuji dengan **Vitest + Testing Library + MSW** (jaringan di-*mock* sehingga cepat dan deterministik) serta **Playwright** untuk E2E.
+
+```bash
+cd frontend
+npm run typecheck        # tsc --noEmit
+npm run test             # 57 file, 579 test
+npm run test:e2e         # Playwright (butuh backend berjalan)
+```
+
+Cakupan suite:
+
+- **Unit** — helper murni: format angka/tanggal, meta kuis/ujian/nilai/monitoring, masking diff audit, validasi filter.
+- **Integrasi** (RTL + MSW) — render halaman per modul: auth, dasbor, admin (pengguna, mata kuliah, kelas, enrollment, jejak audit, konfigurasi, monitoring), kelas & materi, presensi, tugas, kuis, ujian & gatekeeping, rekap nilai & ekspor, timeline, notifikasi — termasuk state loading/error/empty, RBAC 403, dan paginasi.
+- **Kontrak** — skema Zod divalidasi terhadap fixture MSW; payload yang melanggar kontrak gagal tertutup (*fail-closed*, `E_CONTRACT`), tidak pernah dirender sebagai data.
+- **E2E (Playwright)** — skenario lintas halaman: auth, admin, materi, presensi (`tests/e2e/`).
 
 ## Akun Bawaan Seeder
 
@@ -500,7 +547,7 @@ Dokumentasi OpenAPI lengkap: [`backend/docs/openapi.yaml`](backend/docs/openapi.
 
 ## Skema Database
 
-`schema.prisma` mencakup **24 model** dan **9 enum** (MVP 1–4):
+`schema.prisma` mencakup **24 model** dan **10 enum** (MVP 1–5):
 
 | Model | Keterangan |
 | --- | --- |
@@ -556,39 +603,42 @@ Enum: `UserRole`, `UserStatus`, `Semester`, `ExamType`, `AttendanceStatus`, `Pre
 
 ### Frontend
 
-- ✅ Struktur aplikasi Vite + React 18 + Tailwind, routing berbasis query string (`?page=`, `?role=`).
-- ✅ Dasbor kontekstual 3 role, App Shell, sidebar, header, tema terang/gelap.
-- ✅ Halaman Admin: dasbor, manajemen pengguna, master mata kuliah, pembukaan kelas, direct enrollment, jejak audit, konfigurasi sistem.
-- ✅ Halaman Dosen: dasbor, kelas diampu, kelola kelas, unggah & manajemen materi, daftar hadir & koreksi, pemeriksaan tugas.
-- ✅ Halaman Mahasiswa: dasbor, kelas saya, ruang kelas, status presensi, panduan belajar, timeline, rekap kehadiran.
-- ✅ Halaman Profil dan Lupa Password (UI).
-- 🟡 Integrasi API masih parsial: `apiClient` dan `authStore` tersedia, logout sudah terhubung, tetapi login dan data halaman masih *mock*/*fixture*.
-- ⬜ Pengujian frontend (Vitest/RTL), penyempurnaan *silent refresh*, dan guard RBAC penuh di sisi klien.
+- ✅ **MVP 1** — Login terintegrasi `POST /auth/login` (React Hook Form + Zod), sesi & silent refresh via `AuthProvider`, guard `RequireAuth`/`RequireRole`, dasbor kontekstual 3 peran dari `GET /dashboard`, profil (kontak, avatar, kata sandi), modul admin (pengguna, mata kuliah, kelas, direct enrollment), routing path-based React Router 6.
+- ✅ **MVP 2** — Daftar & detail kelas, 16 pertemuan, detail pertemuan, materi (unggah/unduh terproteksi), presensi digital (buka/tutup/check-in/koreksi), rekap & status kehadiran.
+- ✅ **MVP 3** — Tugas (daftar, detail, form dosen), submission & unduh berkas, roster penilaian dosen.
+- ✅ **MVP 4** — Central Timeline dengan deep-link, kuis interaktif end-to-end (editor, bank soal, pengerjaan ber-timer server, roster & penilaian esai, ekspor CSV), notifikasi internal (filter, read-all, deep-link).
+- ✅ **MVP 5** — Ujian UTS/UAS & gatekeeping *fail-closed* (eligibility, attempt, monitoring, penilaian), rekap nilai & kehadiran + ekspor CSV, monitoring aktivitas Admin, ambang kehadiran dinamis, jejak audit (filter, diff masking, ekspor).
+- ✅ **Hardening** — Audit state UI/responsif/aksesibilitas/keamanan seluruh halaman MVP 5: tabel → kartu pada layar sempit (`useCompactView`), `aria-live` status dinamis, detail kelayakan teraksesibel screen reader, gating query per peran; validasi kontrak Zod *fail-closed* di seluruh endpoint.
+- 🟡 Halaman *legacy* MVP 2 (`/kelas-saya`, `/ruang-kelas`, `/rekap-kehadiran`, `/kelola-kelas`, `/daftar-hadir-koreksi`, `/pemeriksaan-tugas`, dll.) masih memakai *fixture* lokal; fungsinya telah digantikan halaman path-based terintegrasi dan menunggu penghapusan.
+- ✅ Pengujian frontend: Vitest + RTL + MSW (57 file, 579 test) dan E2E Playwright; `npm run typecheck` dan `npm run build` hijau.
 
 ## Roadmap
 
 | Tahap | Fokus |
 | --- | --- |
-| **MVP 1** | Fondasi & Akun — ✅ selesai |
-| **MVP 2** | Ruang Kelas & Materi, Presensi Digital — ✅ backend selesai; integrasi UI berjalan |
-| **MVP 3** | Tugas, Validasi File, Submission, Penilaian 0–100 — ✅ backend selesai |
-| **MVP 4** | Central Timeline, Kuis, Notifikasi — ✅ backend selesai |
-| **MVP 5** | UTS/UAS, Gatekeeping Presensi ≥70%, Rekap Nilai, Audit Lanjutan — ✅ backend selesai |
+| **MVP 1** | Fondasi & Akun — ✅ selesai (backend + frontend) |
+| **MVP 2** | Ruang Kelas & Materi, Presensi Digital — ✅ selesai (backend + frontend) |
+| **MVP 3** | Tugas, Validasi File, Submission, Penilaian 0–100 — ✅ selesai (backend + frontend) |
+| **MVP 4** | Central Timeline, Kuis, Notifikasi — ✅ selesai (backend + frontend) |
+| **MVP 5** | UTS/UAS, Gatekeeping Presensi ≥70%, Rekap Nilai, Monitoring, Audit Lanjutan — ✅ selesai (backend + frontend, termasuk hardening & sinkronisasi RTM) |
+| **Lanjutan** | Penghapusan halaman legacy MVP 2 ber-fixture, ekspor XLSX rekap nilai (menunggu `exceljs` backend), eksekusi QA manual sesuai `TEST_PLAN.md` |
 
 ## Dokumen Referensi
 
 - [`SRS.md`](SRS.md) — Software Requirements Specification (*single source of truth*)
 - [`PRD.md`](PRD.md) — Product Requirements Document
+- [`RTM.md`](RTM.md) — Requirements Traceability Matrix (FR/BR/NFR → test case → status)
+- [`TEST_PLAN.md`](TEST_PLAN.md) — Strategi & rencana pengujian
+- [`TEST_CASES.md`](TEST_CASES.md) — Detail skenario & kasus uji
 - [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) — Design system dan token
 - [`DESIGN_INSTRUCTIONS_MVP1_UIUX.md`](DESIGN_INSTRUCTIONS_MVP1_UIUX.md) — Instruksi desain UI/UX MVP 1
 - [`DESIGN_INSTRUCTIONS_MVP2_UIUX.md`](DESIGN_INSTRUCTIONS_MVP2_UIUX.md) — Instruksi desain UI/UX MVP 2
-- [`IMPLEMENTATION_PLAN_MVP1_BACKEND.md`](IMPLEMENTATION_PLAN_MVP1_BACKEND.md) — Rencana implementasi MVP 1 backend
-- [`IMPLEMENTATION_PLAN_MVP2_BACKEND.md`](IMPLEMENTATION_PLAN_MVP2_BACKEND.md) — Rencana implementasi MVP 2 backend
-- [`IMPLEMENTATION_PLAN_MVP1_FRONTEND.md`](IMPLEMENTATION_PLAN_MVP1_FRONTEND.md) — Rencana & status frontend
+- [`IMPLEMENTATION_PLAN_MVP1_BACKEND.md`](IMPLEMENTATION_PLAN_MVP1_BACKEND.md) s.d. [`IMPLEMENTATION_PLAN_MVP5_BACKEND.md`](IMPLEMENTATION_PLAN_MVP5_BACKEND.md) — Rencana implementasi backend per MVP
+- [`IMPLEMENTATION_PLAN_MVP1_FRONTEND.md`](IMPLEMENTATION_PLAN_MVP1_FRONTEND.md) s.d. [`IMPLEMENTATION_PLAN_MVP5_FRONTEND.md`](IMPLEMENTATION_PLAN_MVP5_FRONTEND.md) — Rencana & status frontend per MVP (MVP 5: Fase 1–6 ✅)
 - [`QA_TESTING_GUIDE.md`](QA_TESTING_GUIDE.md) — Panduan pengujian QA
 - [`COLLABORATION_GUIDE.md`](COLLABORATION_GUIDE.md) — Panduan kolaborasi tim
 - [`backend/README.md`](backend/README.md) — Dokumentasi teknis backend
-- [`backend/docs/openapi.yaml`](backend/docs/openapi.yaml) — Spesifikasi OpenAPI 3.0
+- [`backend/docs/openapi.yaml`](backend/docs/openapi.yaml) — Spesifikasi OpenAPI 3.0 (v1.5.0)
 
 ## Tim
 
