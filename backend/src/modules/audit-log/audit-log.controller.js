@@ -20,6 +20,21 @@ export class AuditLogController {
   }
 
   /**
+   * Ekspor jejak audit sebagai CSV dengan filter yang sama seperti daftar
+   * (FR-058, MVP 5 Fase 4). Read-only dan hanya untuk Admin.
+   */
+  static async exportAuditLogs(req, res, next) {
+    try {
+      const { filename, csv } = await AuditLogService.exportCsv(req.query);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      return res.status(200).send(Buffer.from(csv, 'utf8'));
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  /**
    * Detail rekaman jejak audit berdasarkan ID
    */
   static async getAuditLogById(req, res, next) {

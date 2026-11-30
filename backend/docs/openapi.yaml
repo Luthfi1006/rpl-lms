@@ -23,6 +23,8 @@ tags:
     description: Dasbor kontekstual mahasiswa, dosen, dan admin
   - name: Audit Logs
     description: Peninjau jejak audit mutasi sistem (Admin)
+  - name: Monitoring
+    description: Agregat pembelajaran lintas kelas (Admin)
   - name: Meetings
     description: Pertemuan terstruktur MVP 2
   - name: Materials
@@ -2104,6 +2106,149 @@ components:
                   type: string
                   format: date-time
 
+    AdminMonitoringSummary:
+      type: object
+      properties:
+        total_classes:
+          type: integer
+        total_students:
+          type: integer
+          description: Mahasiswa unik lintas kelas yang cocok dengan filter.
+        total_lecturers:
+          type: integer
+        active_assignments:
+          type: integer
+          description: Tugas terbit pada kelas yang cocok dengan filter.
+        published_quizzes:
+          type: integer
+        published_exams:
+          type: integer
+        submission_rate:
+          type: number
+          nullable: true
+          description: Persentase submission terhadap (tugas terbit × mahasiswa terdaftar).
+        quiz_completion_rate:
+          type: number
+          nullable: true
+        exam_completion_rate:
+          type: number
+          nullable: true
+        average_attendance_percentage:
+          type: number
+          nullable: true
+        at_risk_students:
+          type: integer
+          description: Jumlah baris mahasiswa-kelas dengan kehadiran di bawah ambang.
+
+    AdminMonitoringClass:
+      type: object
+      properties:
+        class_id:
+          type: string
+          format: uuid
+        course:
+          type: string
+          description: Kode mata kuliah.
+        course_name:
+          type: string
+        class_name:
+          type: string
+        academic_year:
+          type: string
+        semester:
+          type: string
+          enum: [ganjil, genap]
+        lecturer:
+          type: string
+          nullable: true
+        enrolled:
+          type: integer
+        submission_rate:
+          type: number
+          nullable: true
+        quiz_completion_rate:
+          type: number
+          nullable: true
+        exam_completion_rate:
+          type: number
+          nullable: true
+        average_attendance:
+          type: number
+          nullable: true
+        at_risk:
+          type: integer
+
+    AdminMonitoringActivity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        entity:
+          type: string
+        entity_id:
+          type: string
+          nullable: true
+        user:
+          type: object
+          nullable: true
+          properties:
+            username:
+              type: string
+            role:
+              type: string
+              enum: [ADMIN, DOSEN, MAHASISWA]
+            full_name:
+              type: string
+              nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    AdminMonitoring:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/AdminMonitoringSummary'
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMonitoringClass'
+        recent_activity:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMonitoringActivity'
+
+    AdminMonitoringResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AdminMonitoring'
+            meta:
+              type: object
+              properties:
+                page:
+                  type: integer
+                limit:
+                  type: integer
+                total:
+                  type: integer
+                total_pages:
+                  type: integer
+                has_next_page:
+                  type: boolean
+                has_prev_page:
+                  type: boolean
+                threshold_percentage:
+                  type: number
+                server_time:
+                  type: string
+                  format: date-time
+
     UpdateExamQuestionRequest:
       type: object
       additionalProperties: false
@@ -3326,6 +3471,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponse'
+
+  /admin/audit-logs/export:
+    get:
+      tags: [Audit Logs]
+      summary: Ekspor jejak audit sebagai CSV (Admin, FR-058)
+      description: |
+        Memakai filter yang sama dengan daftar audit dan maksimal 10.000 baris.
+        Respons berupa CSV UTF-8 + BOM; nilai `old_values`/`new_values` yang
+        memuat hash kata sandi, token, atau metadata berkas disamarkan.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - in: query
+          name: action
+          schema: { type: string }
+        - in: query
+          name: entity
+          schema: { type: string }
+        - in: query
+          name: userId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: user_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: startDate
+          schema: { type: string, format: date-time }
+        - in: query
+          name: endDate
+          schema: { type: string, format: date-time }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: sortBy
+          schema: { type: string, enum: [created_at, waktu, action, entity], default: created_at }
+        - in: query
+          name: sortOrder
+          schema: { type: string, enum: [asc, desc], default: desc }
+        - in: query
+          name: format
+          schema: { type: string, enum: [csv], default: csv }
+      responses:
+        '200':
+          description: Berkas CSV jejak audit (UTF-8 + BOM)
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Format tidak sah atau jumlah baris melebihi batas ekspor
+        '403':
+          description: Bukan Admin
+
+  /admin/monitoring:
+    get:
+      tags: [Monitoring]
+      summary: Agregat monitoring pembelajaran lintas kelas (Admin, FR-051)
+      description: |
+        Read-only. Ringkasan selalu mencakup seluruh kelas yang cocok dengan
+        filter akademik, sedangkan tabel `classes` dipaginasi. Metrik
+        `submission_rate`, `quiz_completion_rate`, dan `exam_completion_rate`
+        bernilai `null` bila belum ada aktivitas yang menjadi penyebut.
+        `at_risk_students` menghitung baris mahasiswa-kelas dengan persentase
+        kehadiran di bawah ambang konfigurasi.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: academic_year
+          required: false
+          schema: { type: string, example: '2026/2027' }
+        - in: query
+          name: semester
+          required: false
+          schema: { type: string, enum: [ganjil, genap] }
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Ringkasan monitoring, tabel kelas, dan feed aktivitas terbaru
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMonitoringResponse'
+        '400':
+          description: Parameter filter tidak valid
+        '403':
+          description: Bukan Admin
 
   /classes/{classId}/meetings:
     get:
