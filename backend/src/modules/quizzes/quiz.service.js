@@ -12,6 +12,7 @@ import {
 import {
   QUIZ_QUESTION_TYPES,
   QUIZ_ATTEMPT_STATUS,
+  ASSESSMENT_TYPE,
   roundQuizScore,
 } from '../../constants/quiz.js';
 import { NotificationService } from '../notifications/notification.service.js';
@@ -82,8 +83,8 @@ export class QuizService {
    * Ambil kuis beserta rantai ownership, atau lempar 404.
    */
   static async #getQuizOrThrow(quizId, include = quizOwnershipInclude) {
-    const quiz = await prisma.quiz.findUnique({
-      where: { id: quizId },
+    const quiz = await prisma.quiz.findFirst({
+      where: { id: quizId, assessment_type: ASSESSMENT_TYPE.QUIZ },
       include,
     });
     if (!quiz) {
@@ -203,6 +204,7 @@ export class QuizService {
     const isStudent = user.role === ROLES.MAHASISWA;
     const quizzes = await prisma.quiz.findMany({
       where: {
+        assessment_type: ASSESSMENT_TYPE.QUIZ,
         meeting: { class_id: classId },
         ...(isStudent ? { is_published: true } : {}),
       },
@@ -766,7 +768,7 @@ export class QuizService {
         answers: true,
       },
     });
-    if (!attempt) {
+    if (!attempt || attempt.quiz.assessment_type !== ASSESSMENT_TYPE.QUIZ) {
       throw new AppError('Percobaan kuis tidak ditemukan', 404);
     }
 

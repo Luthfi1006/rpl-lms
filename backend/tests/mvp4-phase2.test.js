@@ -198,7 +198,7 @@ describe('Fase 2 MVP 4: Central Timeline', () => {
   });
 
   test('Dosen melihat timeline kelas yang diampu', async () => {
-    const response = await request(`/api/timeline?class_id=${testClass.id}`);
+    const response = await request('/api/timeline');
     const payload = await response.json();
 
     assert.equal(response.status, 200);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { QUIZ_DURATION_LIMITS, QUIZ_POINTS_LIMITS, QUIZ_OPTION_LIMITS, QUIZ_QUESTION_TYPES } from '../../constants/quiz.js';
+import { EXAM_DURATION_LIMITS, QUIZ_POINTS_LIMITS, QUIZ_OPTION_LIMITS, QUIZ_QUESTION_TYPES } from '../../constants/quiz.js';
 
 const uuid = (label) => z.string().uuid({ message: `Format ${label} harus UUID valid` });
 const isoDateTime = (label) =>
@@ -20,7 +20,7 @@ export const createExamSchema = {
   body: z.object({
     title: z.string({ message: 'Judul ujian wajib diisi' }).trim().min(1, 'Judul ujian tidak boleh kosong').max(150),
     instructions: z.string().trim().max(2000).nullable().optional(),
-    duration_minutes: z.number().int().min(QUIZ_DURATION_LIMITS.MIN_MINUTES).max(QUIZ_DURATION_LIMITS.MAX_MINUTES),
+    duration_minutes: z.number().int().min(EXAM_DURATION_LIMITS.MIN_MINUTES).max(EXAM_DURATION_LIMITS.MAX_MINUTES),
     open_at: isoDateTime('Waktu buka ujian'),
     close_at: isoDateTime('Waktu tutup ujian'),
   }).strict().refine((data) => new Date(data.open_at) < new Date(data.close_at), {
@@ -33,7 +33,7 @@ export const updateExamSchema = {
   body: z.object({
     title: z.string().trim().min(1).max(150).optional(),
     instructions: z.string().trim().max(2000).nullable().optional(),
-    duration_minutes: z.number().int().min(QUIZ_DURATION_LIMITS.MIN_MINUTES).max(QUIZ_DURATION_LIMITS.MAX_MINUTES).optional(),
+    duration_minutes: z.number().int().min(EXAM_DURATION_LIMITS.MIN_MINUTES).max(EXAM_DURATION_LIMITS.MAX_MINUTES).optional(),
     open_at: isoDateTime('Waktu buka ujian').optional(),
     close_at: isoDateTime('Waktu tutup ujian').optional(),
   }).strict()
@@ -80,5 +80,18 @@ export const updateExamQuestionSchema = {
     answer_key: z.string().trim().max(5000).nullable().optional(),
     order_index: z.number().int().min(1).optional(),
     options: z.array(optionSchema).max(QUIZ_OPTION_LIMITS.MAX).optional(),
-  }).strict().refine((data) => Object.keys(data).length > 0, { message: 'Tidak ada data yang diperbarui' }),
+  }).strict()
+    .refine((data) => Object.keys(data).length > 0, { message: 'Tidak ada data yang diperbarui' })
+    .refine((data) => {
+      if (data.options !== undefined) {
+        return (
+          data.options.length >= QUIZ_OPTION_LIMITS.MIN &&
+          data.options.length <= QUIZ_OPTION_LIMITS.MAX &&
+          data.options.filter((option) => option.is_correct).length === 1
+        );
+      }
+      return true;
+    }, {
+      message: `Pilihan ganda wajib memiliki ${QUIZ_OPTION_LIMITS.MIN}–${QUIZ_OPTION_LIMITS.MAX} opsi dengan tepat satu kunci jawaban`,
+    }),
 };

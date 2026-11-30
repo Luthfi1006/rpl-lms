@@ -1,12 +1,23 @@
 import prisma from '../../config/prisma.js';
 import { AppError } from '../../utils/errors.js';
 import { ROLES } from '../../constants/roles.js';
-import { AUDIT_ENTITIES } from '../../constants/auditEntities.js';
-import { QUIZ_QUESTION_TYPES, roundQuizScore } from '../../constants/quiz.js';
+import { AUDIT_ENTITIES, EXAM_AUDIT_ACTIONS } from '../../constants/auditEntities.js';
+import {
+  EXAM_ASSESSMENT_TYPES,
+  QUIZ_OPTION_LIMITS,
+  QUIZ_QUESTION_TYPES,
+  roundQuizScore,
+} from '../../constants/quiz.js';
 import { AuditLogService } from '../audit-log/audit-log.service.js';
+import { ConfigService } from '../config/config.service.js';
 import { NotificationService } from '../notifications/notification.service.js';
 import { buildExamPublishedNotification } from '../notifications/notification.templates.js';
-import { ensureCanManageClass, ensureCanReadClass, ensureEnrolledInClass, getStudentRecordOrThrow } from '../../utils/ownership.js';
+import {
+  ensureCanManageClass,
+  ensureCanReadClass,
+  ensureEnrolledInClass,
+  getStudentRecordOrThrow,
+} from '../../utils/ownership.js';
 import { ExamEligibilityService } from './examEligibility.service.js';
 
 const examOwnershipInclude = {
@@ -67,7 +78,7 @@ function sanitizeQuestion(question, forStudent) {
 export class ExamService {
   static async #getExamOrThrow(examId, include = examOwnershipInclude) {
     const exam = await prisma.quiz.findFirst({
-      where: { id: examId, assessment_type: { in: ['UTS', 'UAS'] } },
+      where: { id: examId, assessment_type: { in: EXAM_ASSESSMENT_TYPES } },
       include,
     });
     if (!exam) throw new AppError('Ujian tidak ditemukan', 404);
@@ -91,7 +102,7 @@ export class ExamService {
 
     const exams = await prisma.quiz.findMany({
       where: {
-        assessment_type: { in: ['UTS', 'UAS'] },
+        assessment_type: { in: EXAM_ASSESSMENT_TYPES },
         meeting: { class_id: classId },
         ...(user.role === ROLES.MAHASISWA ? { is_published: true } : {}),
       },
@@ -103,17 +114,35 @@ export class ExamService {
     });
 
     let eligibilityByExam = {};
-    if (user.role === ROLES.MAHASISWA) {
-      for (const exam of exams) {
-        try {
-          eligibilityByExam[exam.id] = await ExamEligibilityService.getExamEligibility({
-            user,
-            classId,
-            examId: exam.id,
-          });
-        } catch {
-          eligibilityByExam[exam.id] = null;
-        }
+    if (user.role === ROLES.MAHASISWA && exams.length > 0) {
+      try {
+        const [student, threshold] = await Promise.all([
+          getStudentRecordOrThrow(user.id),
+          ConfigService.getAttendanceThreshold(),
+        ]);
+        await Promise.all(
+          exams.map(async (exam) => {
+            try {
+              const result = await ExamEligibilityService.getStudentEligibilityForExam({
+                classId,
+                studentId: student.id,
+                examMeetingNumber: exam.meeting.meeting_number,
+                thresholdPercentage: threshold,
+              });
+              eligibilityByExam[exam.id] = {
+                exam_id: exam.id,
+                assessment_type: exam.assessment_type,
+                student_id: student.id,
+                ...result,
+              };
+            } catch (error) {
+              console.warn(`[ExamService.listExams] Gagal menghitung eligibility ujian ${exam.id}:`, error.message);
+              eligibilityByExam[exam.id] = null;
+            }
+          })
+        );
+      } catch (error) {
+        console.warn('[ExamService.listExams] Gagal memuat konteks eligibility mahasiswa:', error.message);
       }
     }
 
@@ -141,35 +170,46 @@ export class ExamService {
     });
     if (!meeting) throw new AppError('Pertemuan tidak ditemukan', 404);
     ensureCanManageClass(meeting.class, user);
-    if (!meeting.is_exam || !['UTS', 'UAS'].includes(meeting.exam_type)) {
+    if (!meeting.is_exam || !EXAM_ASSESSMENT_TYPES.includes(meeting.exam_type)) {
       throw new AppError('Ujian hanya dapat dibuat pada pertemuan UTS atau UAS', 400);
     }
 
-    const existing = await prisma.quiz.findFirst({
-      where: {
-        meeting: { class_id: meeting.class_id },
-        assessment_type: meeting.exam_type,
-      },
-      select: { id: true },
-    });
-    if (existing) throw new AppError('UTS/UAS untuk kelas ini sudah ada', 409);
+    let exam;
+    try {
+      exam = await prisma.$transaction(async (tx) => {
+        const existing = await tx.quiz.findFirst({
+          where: {
+            meeting: { class_id: meeting.class_id },
+            assessment_type: meeting.exam_type,
+          },
+          select: { id: true },
+        });
+        if (existing) throw new AppError('UTS/UAS untuk kelas ini sudah ada', 409);
 
-    const exam = await prisma.quiz.create({
-      data: {
-        meeting_id: meetingId,
-        title: payload.title,
-        instructions: payload.instructions ?? null,
-        duration_minutes: payload.duration_minutes,
-        open_at: new Date(payload.open_at),
-        close_at: new Date(payload.close_at),
-        is_published: false,
-        assessment_type: meeting.exam_type,
-      },
-    });
+        return tx.quiz.create({
+          data: {
+            meeting_id: meetingId,
+            title: payload.title,
+            instructions: payload.instructions ?? null,
+            duration_minutes: payload.duration_minutes,
+            open_at: new Date(payload.open_at),
+            close_at: new Date(payload.close_at),
+            is_published: false,
+            assessment_type: meeting.exam_type,
+          },
+        });
+      }, { isolationLevel: 'Serializable', timeout: 10000 });
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      if (error?.code === 'P2002' || error?.code === 'P2034') {
+        throw new AppError('UTS/UAS untuk kelas ini sudah ada', 409);
+      }
+      throw error;
+    }
 
     await AuditLogService.record({
       userId: user.id,
-      action: 'CREATE_EXAM',
+      action: EXAM_AUDIT_ACTIONS.CREATE_EXAM,
       entity: AUDIT_ENTITIES.EXAMS,
       entityId: exam.id,
       newValues: {
@@ -221,6 +261,7 @@ export class ExamService {
   static async updateExam({ examId, payload, user, ipAddress, userAgent }) {
     const exam = await this.#getExamOrThrow(examId);
     ensureCanManageClass(exam.meeting.class, user);
+    await this.#assertNoAttempts(examId);
 
     const openAt = payload.open_at ? new Date(payload.open_at) : exam.open_at;
     const closeAt = payload.close_at ? new Date(payload.close_at) : exam.close_at;
@@ -238,7 +279,7 @@ export class ExamService {
     });
     await AuditLogService.record({
       userId: user.id,
-      action: 'UPDATE_EXAM',
+      action: EXAM_AUDIT_ACTIONS.UPDATE_EXAM,
       entity: AUDIT_ENTITIES.EXAMS,
       entityId: examId,
       oldValues: { title: exam.title, duration_minutes: exam.duration_minutes, open_at: exam.open_at, close_at: exam.close_at },
@@ -256,7 +297,7 @@ export class ExamService {
     await prisma.quiz.delete({ where: { id: examId } });
     await AuditLogService.record({
       userId: user.id,
-      action: 'DELETE_EXAM',
+      action: EXAM_AUDIT_ACTIONS.DELETE_EXAM,
       entity: AUDIT_ENTITIES.EXAMS,
       entityId: examId,
       oldValues: { title: exam.title, assessment_type: exam.assessment_type, meeting_id: exam.meeting_id },
@@ -272,6 +313,9 @@ export class ExamService {
       questions: { include: { options: true } },
     });
     ensureCanManageClass(exam.meeting.class, user);
+    if (!payload.is_published && exam.is_published) {
+      await this.#assertNoAttempts(examId);
+    }
     if (payload.is_published && !exam.is_published) {
       if (!exam.questions || exam.questions.length === 0) {
         throw new AppError('Ujian minimal harus memiliki satu butir soal sebelum diterbitkan', 400);
@@ -289,7 +333,7 @@ export class ExamService {
     const updated = await prisma.quiz.update({ where: { id: examId }, data: { is_published: payload.is_published } });
     await AuditLogService.record({
       userId: user.id,
-      action: 'PUBLISH_EXAM',
+      action: EXAM_AUDIT_ACTIONS.PUBLISH_EXAM,
       entity: AUDIT_ENTITIES.EXAMS,
       entityId: examId,
       oldValues: { is_published: exam.is_published },
@@ -359,7 +403,7 @@ export class ExamService {
     }
     await AuditLogService.record({
       userId: user.id,
-      action: 'CREATE_EXAM_QUESTION',
+      action: EXAM_AUDIT_ACTIONS.CREATE_EXAM_QUESTION,
       entity: AUDIT_ENTITIES.EXAMS,
       entityId: examId,
       newValues: { question_id: question.id, type: question.type, points: Number(question.points), order_index: question.order_index },
@@ -378,8 +422,16 @@ export class ExamService {
       include: { options: { orderBy: { order_index: 'asc' } } },
     });
     if (!question || question.quiz_id !== examId) throw new AppError('Butir soal tidak ditemukan', 404);
-    if (question.type === QUIZ_QUESTION_TYPES.ESSAY && payload.options?.length > 0) {
-      throw new AppError('Soal esai tidak boleh memiliki opsi jawaban', 400);
+    if (payload.options !== undefined) {
+      if (question.type === QUIZ_QUESTION_TYPES.ESSAY && payload.options.length > 0) {
+        throw new AppError('Soal esai tidak boleh memiliki opsi jawaban', 400);
+      }
+      if (question.type === QUIZ_QUESTION_TYPES.MULTIPLE_CHOICE) {
+        const correctCount = payload.options.filter((option) => option.is_correct).length;
+        if (payload.options.length < QUIZ_OPTION_LIMITS.MIN || payload.options.length > QUIZ_OPTION_LIMITS.MAX || correctCount !== 1) {
+          throw new AppError(`Soal pilihan ganda wajib memiliki ${QUIZ_OPTION_LIMITS.MIN}–${QUIZ_OPTION_LIMITS.MAX} opsi dengan tepat satu kunci jawaban`, 400);
+        }
+      }
     }
     let updated;
     try {
@@ -409,7 +461,7 @@ export class ExamService {
     }
     await AuditLogService.record({
       userId: user.id,
-      action: 'UPDATE_EXAM_QUESTION',
+      action: EXAM_AUDIT_ACTIONS.UPDATE_EXAM_QUESTION,
       entity: AUDIT_ENTITIES.EXAMS,
       entityId: examId,
       oldValues: { question_id: questionId },
@@ -429,7 +481,7 @@ export class ExamService {
     await prisma.quizQuestion.delete({ where: { id: questionId } });
     await AuditLogService.record({
       userId: user.id,
-      action: 'DELETE_EXAM_QUESTION',
+      action: EXAM_AUDIT_ACTIONS.DELETE_EXAM_QUESTION,
       entity: AUDIT_ENTITIES.EXAMS,
       entityId: examId,
       oldValues: { question_id: questionId },

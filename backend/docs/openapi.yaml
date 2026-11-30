@@ -1497,6 +1497,72 @@ components:
             data:
               $ref: '#/components/schemas/ExamDetail'
 
+    ExamEligibilitySummary:
+      type: object
+      properties:
+        exam_id:
+          type: string
+          format: uuid
+        assessment_type:
+          type: string
+          enum: [UTS, UAS]
+        student_id:
+          type: string
+          format: uuid
+        attended:
+          type: integer
+        total_sessions:
+          type: integer
+        attendance_percentage:
+          type: number
+        threshold_percentage:
+          type: integer
+        eligible:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+        sessions_needed:
+          type: integer
+        shortfall_percentage:
+          type: number
+
+    ExamSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        meeting_id:
+          type: string
+          format: uuid
+        meeting_number:
+          type: integer
+        assessment_type:
+          type: string
+          enum: [UTS, UAS]
+        title:
+          type: string
+        instructions:
+          type: string
+          nullable: true
+        duration_minutes:
+          type: integer
+        open_at:
+          type: string
+          format: date-time
+        close_at:
+          type: string
+          format: date-time
+        is_published:
+          type: boolean
+        question_count:
+          type: integer
+        attempt_count:
+          type: integer
+        eligibility:
+          $ref: '#/components/schemas/ExamEligibilitySummary'
+
     ExamListResponse:
       allOf:
         - $ref: '#/components/schemas/ApiResponse'
@@ -1505,7 +1571,51 @@ components:
             data:
               type: array
               items:
-                $ref: '#/components/schemas/ExamDetail'
+                $ref: '#/components/schemas/ExamSummary'
+
+    ExamQuestionResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/QuizQuestion'
+
+    UpdateExamQuestionRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        question_text:
+          type: string
+          maxLength: 5000
+        points:
+          type: number
+          minimum: 0.01
+          maximum: 100
+        answer_key:
+          type: string
+          nullable: true
+          maxLength: 5000
+        order_index:
+          type: integer
+          minimum: 1
+        options:
+          type: array
+          minItems: 2
+          maxItems: 10
+          items:
+            type: object
+            required: [option_text, is_correct]
+            properties:
+              option_text:
+                type: string
+                maxLength: 500
+              is_correct:
+                type: boolean
+              order_index:
+                type: integer
+                minimum: 1
 
     CreateExamRequest:
       type: object
@@ -1849,7 +1959,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [ASSIGNMENT_CREATED, DEADLINE_REMINDER, ATTENDANCE_OPENED, ATTENDANCE_UPDATED, GRADE_PUBLISHED, ENROLLMENT_CREATED, QUIZ_PUBLISHED]
+          enum: [ASSIGNMENT_CREATED, DEADLINE_REMINDER, ATTENDANCE_OPENED, ATTENDANCE_UPDATED, GRADE_PUBLISHED, ENROLLMENT_CREATED, QUIZ_PUBLISHED, EXAM_PUBLISHED]
         title:
           type: string
         message:
@@ -3420,6 +3530,8 @@ paths:
           description: Pertemuan bukan UTS/UAS atau jendela waktu tidak valid
         '403':
           description: Bukan dosen pengampu/Admin
+        '404':
+          description: Pertemuan tidak ditemukan
         '409':
           description: UTS/UAS untuk kelas sudah ada
 
@@ -3443,6 +3555,8 @@ paths:
                 $ref: '#/components/schemas/ExamListResponse'
         '403':
           description: Tidak terdaftar/tidak mengampu kelas
+        '404':
+          description: Kelas perkuliahan tidak ditemukan
 
   /exams/{id}:
     get:
@@ -3532,9 +3646,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ExamResponse'
         '400':
-          description: Ujian belum memiliki soal atau soal tidak lengkap
+          description: Ujian belum memiliki soal, soal tidak lengkap, atau waktu tutup sudah lewat
         '403':
           description: Bukan dosen pengampu/Admin
+        '404':
+          description: Ujian tidak ditemukan
+        '409':
+          description: Publikasi tidak dapat ditarik karena sudah ada percobaan mahasiswa
 
   /exams/{id}/questions:
     post:
@@ -3556,11 +3674,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/QuizResponse'
+                $ref: '#/components/schemas/ExamQuestionResponse'
         '400':
           description: Struktur soal tidak valid
         '403':
           description: Bukan dosen pengampu/Admin
+        '404':
+          description: Ujian tidak ditemukan
         '409':
           description: Sudah ada percobaan atau urutan soal duplikat
 
@@ -3581,14 +3701,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateQuizQuestionRequest'
+              $ref: '#/components/schemas/UpdateExamQuestionRequest'
       responses:
         '200':
           description: Butir soal diperbarui
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/QuizResponse'
+                $ref: '#/components/schemas/ExamQuestionResponse'
         '400':
           description: Struktur soal tidak valid
         '403':
@@ -4089,7 +4209,7 @@ paths:
           name: type
           schema:
             type: string
-            enum: [ASSIGNMENT_CREATED, DEADLINE_REMINDER, ATTENDANCE_OPENED, ATTENDANCE_UPDATED, GRADE_PUBLISHED, ENROLLMENT_CREATED, QUIZ_PUBLISHED]
+            enum: [ASSIGNMENT_CREATED, DEADLINE_REMINDER, ATTENDANCE_OPENED, ATTENDANCE_UPDATED, GRADE_PUBLISHED, ENROLLMENT_CREATED, QUIZ_PUBLISHED, EXAM_PUBLISHED]
       responses:
         '200':
           description: Daftar notifikasi terurut terbaru
