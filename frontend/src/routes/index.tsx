@@ -51,7 +51,7 @@ import QuizListPage from '../features/kuis/QuizListPage';
 import QuizDetailPage from '../features/kuis/QuizDetailPage';
 import QuizEditorPage from '../features/kuis/QuizEditorPage';
 import QuizAttemptPage from '../features/kuis/QuizAttemptPage';
-import QuizRoutePending from '../features/kuis/QuizRoutePending';
+import QuizRosterPage from '../features/kuis/QuizRosterPage';
 import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
 import { useAuthStore } from '../stores/authStore';
 
@@ -235,8 +235,8 @@ export function AppRoutes() {
               Daftar & detail aktif sejak Fase 3; editor & bank soal (Fase 4)
               dan pembuatan kuis dari pertemuan aktif sejak Fase 4 dengan
               guard dosen/Admin (403 backend tetap ditegakkan). Pengerjaan
-              kuis (Fase 5) aktif; roster penilaian (Fase 6) sementara
-              halaman pending agar deep-link notifikasi/timeline tidak mati.
+              kuis (Fase 5) aktif; roster & penilaian esai (Fase 6) memakai
+              QuizRosterPage dengan guard dosen/Admin.
               Rute detail wajib cocok dengan `link` notifikasi backend:
               /classes/:classId/quizzes/:quizId. */}
           <Route path="/classes/:classId/quizzes" element={<QuizListPage />} />
@@ -252,7 +252,7 @@ export function AppRoutes() {
             />
             <Route
               path="/classes/:classId/quizzes/:quizId/attempts"
-              element={<QuizRoutePending />}
+              element={<QuizRosterPage />}
             />
           </Route>
           <Route path="/quiz-attempts/:attemptId" element={<QuizAttemptPage />} />

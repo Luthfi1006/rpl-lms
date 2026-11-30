@@ -336,3 +336,129 @@ export function attemptDetailPayload({
     }),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Fase 6 — roster & penilaian esai
+// ---------------------------------------------------------------------------
+
+/** Baris roster hasil kuis (`GET /quizzes/:id/attempts`) — R-10. */
+export function quizRosterPayload({ quizId = QUIZ_ID, title = 'Kuis 1 — Domain Modeling' } = {}) {
+  return {
+    quiz: {
+      id: quizId,
+      title,
+      total_points: 20,
+      question_count: DOSEN_QUESTIONS.length,
+      is_published: true,
+    },
+    total_enrolled: 4,
+    total_started: 3,
+    total_students: 3,
+    roster: [
+      {
+        attempt_id: 'att-1',
+        student_id: 'mhs-1',
+        nim: '22670014',
+        full_name: 'Dimas Arya Pratama',
+        status: 'GRADED' as const,
+        score: 85,
+        started_at: iso(-3 * HOUR),
+        submitted_at: iso(-2 * HOUR),
+        graded_at: iso(-1 * HOUR),
+      },
+      {
+        attempt_id: 'att-2',
+        student_id: 'mhs-2',
+        nim: '22670015',
+        full_name: 'Ahmad Fauzi',
+        status: 'SUBMITTED' as const,
+        score: 50,
+        started_at: iso(-2 * HOUR),
+        submitted_at: iso(-1 * HOUR),
+        graded_at: null,
+      },
+      {
+        attempt_id: 'att-3',
+        student_id: 'mhs-3',
+        nim: '22670016',
+        full_name: 'Putri Ayu Lestari',
+        status: 'IN_PROGRESS' as const,
+        score: null,
+        started_at: iso(-30 * MINUTE),
+        submitted_at: null,
+        graded_at: null,
+      },
+      {
+        attempt_id: null,
+        student_id: 'mhs-4',
+        nim: '22670017',
+        full_name: 'Rizky Pratama',
+        status: 'NOT_STARTED' as const,
+        score: null,
+        started_at: null,
+        submitted_at: null,
+        graded_at: null,
+      },
+    ],
+  };
+}
+
+interface GraderAttemptOptions {
+  attemptId?: string;
+  quizId?: string;
+  status?: 'SUBMITTED' | 'GRADED';
+  score?: number | null;
+  nim?: string;
+  fullName?: string;
+  /** Poin & feedback esai yang sudah tersimpan (q-2). */
+  essayPoints?: number | null;
+  essayFeedback?: string | null;
+}
+
+/**
+ * Detail percobaan versi dosen (`GET /quiz-attempts/:attemptId`),
+ * `serializeAttemptForGrader` quizAttempt.service.js: soal memuat kunci
+ * jawaban, jawaban memuat `id` untuk payload penilaian.
+ */
+export function graderAttemptPayload({
+  attemptId = 'att-2',
+  quizId = QUIZ_ID,
+  status = 'SUBMITTED',
+  score = 50,
+  nim = '22670015',
+  fullName = 'Ahmad Fauzi',
+  essayPoints = null,
+  essayFeedback = null,
+}: GraderAttemptOptions = {}) {
+  return {
+    attempt: {
+      id: attemptId,
+      quiz_id: quizId,
+      student: { id: 'mhs-2', nim, full_name: fullName },
+      status,
+      started_at: iso(-2 * HOUR),
+      deadline_at: iso(-30 * MINUTE),
+      submitted_at: iso(-1 * HOUR),
+      score,
+    },
+    questions: DOSEN_QUESTIONS,
+    answers: [
+      {
+        id: 'ans-1',
+        question_id: 'q-1',
+        selected_option_id: 'opt-1',
+        answer_text: null,
+        points_awarded: 10,
+        feedback: null,
+      },
+      {
+        id: 'ans-2',
+        question_id: 'q-2',
+        selected_option_id: null,
+        answer_text: 'Validasi memastikan produk yang dibangun benar-benar dibutuhkan.',
+        points_awarded: essayPoints,
+        feedback: essayFeedback,
+      },
+    ],
+  };
+}

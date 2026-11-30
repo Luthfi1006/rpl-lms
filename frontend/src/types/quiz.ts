@@ -214,6 +214,112 @@ export interface UpdateQuestionPayload {
   options?: QuizOptionInput[];
 }
 
+// ---------------------------------------------------------------------------
+// Roster & penilaian esai (Fase 6 — FR-041)
+// ---------------------------------------------------------------------------
+
+/**
+ * Status baris roster kuis. Berbeda dari `QuizAttemptStatus` karena roster
+ * melampirkan mahasiswa ter-enroll yang belum memulai percobaan
+ * (`NOT_STARTED`, tanpa attempt — R-10 `quiz.service.js`).
+ */
+export type QuizRosterStatus = 'NOT_STARTED' | QuizAttemptStatus;
+
+/** Satu baris roster hasil kuis (`GET /quizzes/:id/attempts`). */
+export interface QuizRosterEntry {
+  /** Null bila mahasiswa belum memulai percobaan. */
+  attempt_id: string | null;
+  student_id: string;
+  nim: string;
+  full_name: string;
+  status: QuizRosterStatus;
+  /** Skor persentase 0–100; null bila belum dinilai penuh. */
+  score: number | null;
+  started_at: string | null;
+  submitted_at: string | null;
+  graded_at: string | null;
+}
+
+/** Respons `GET /quizzes/:id/attempts` (roster dosen pengampu/Admin). */
+export interface QuizRoster {
+  quiz: {
+    id: string;
+    title: string;
+    total_points: number;
+    question_count: number;
+    is_published: boolean;
+  };
+  /** Seluruh mahasiswa ter-enroll (termasuk yang belum memulai). */
+  total_enrolled: number;
+  /** Jumlah percobaan yang sudah dimulai. */
+  total_started: number;
+  /** Alias `total_started` pada kontrak lama. */
+  total_students: number;
+  roster: QuizRosterEntry[];
+}
+
+/** Satu entri payload `PUT /quiz-attempts/:attemptId/grade`. */
+export interface QuizGradeAnswerInput {
+  /** `answers[].id` dari detail percobaan versi dosen. */
+  answer_id: string;
+  /** 0 .. `question.points`. */
+  points_awarded: number;
+  /** Opsional ≤ 2000 karakter; `null` mengosongkan feedback. */
+  feedback?: string | null;
+}
+
+/** Payload `PUT /quiz-attempts/:attemptId/grade` (`GradeQuizAttemptRequest`). */
+export interface QuizGradePayload {
+  answers: QuizGradeAnswerInput[];
+}
+
+/** Respons `PUT /quiz-attempts/:attemptId/grade`. */
+export interface QuizGradeResult {
+  attempt_id: string;
+  status: QuizAttemptStatus;
+  score: number | null;
+  /** True bila seluruh esai telah dinilai → status `GRADED`. */
+  fully_graded: boolean;
+}
+
+/** Jawaban pada detail percobaan versi dosen — memuat `id` untuk penilaian. */
+export interface QuizGraderAttemptAnswer {
+  /** Null bila baris jawaban belum ada (normalnya selalu ada untuk esai). */
+  id: string | null;
+  question_id: string;
+  selected_option_id: string | null;
+  answer_text: string | null;
+  points_awarded: number | null;
+  feedback: string | null;
+}
+
+/** Informasi mahasiswa pemilik percobaan (detail versi dosen). */
+export interface QuizGraderStudent {
+  id: string;
+  nim: string;
+  full_name: string;
+}
+
+/**
+ * Detail percobaan versi dosen/Admin (`GET /quiz-attempts/:attemptId`) —
+ * `serializeAttemptForGrader` `quizAttempt.service.js`: soal memuat
+ * `answer_key`/`is_correct` dan jawaban memuat `id` agar dapat dinilai.
+ */
+export interface QuizGraderAttemptDetail {
+  attempt: {
+    id: string;
+    quiz_id: string;
+    student: QuizGraderStudent;
+    status: QuizAttemptStatus;
+    started_at: string;
+    deadline_at: string;
+    submitted_at: string | null;
+    score: number | null;
+  };
+  questions: QuizQuestion[];
+  answers: QuizGraderAttemptAnswer[];
+}
+
 /**
  * Baris kuis mentah hasil mutasi (`POST /meetings/:meetingId/quizzes`,
  * `PUT /quizzes/:id`, `PATCH /quizzes/:id/publish`): backend mengembalikan
