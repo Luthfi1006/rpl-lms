@@ -178,6 +178,21 @@ describe('SubmissionRosterPage — roster penilaian', () => {
     expect(screen.getByText(/terdinilai 2 dari 12 mahasiswa/i)).toBeInTheDocument();
   });
 
+  it('tampilan mobile: data roster juga dirender sebagai kartu (responsif Fase 5)', async () => {
+    mockDosenContext();
+    renderAt('dosen', ROSTER_PATH);
+
+    await screen.findByRole('table', { name: /roster submission/i }, { timeout: 4000 });
+
+    // Kartu mobile dirender berdampingan dengan tabel (disembunyikan via CSS).
+    const cards = screen.getByRole('list', { name: /roster submission \(tampilan mobile\)/i });
+    expect(within(cards).getByText('Mahasiswa 1')).toBeInTheDocument();
+    expect(within(cards).getByText('NIM 22670001')).toBeInTheDocument();
+    // Aksi ramah sentuh tersedia pada kartu.
+    expect(within(cards).getAllByRole('button', { name: /nilai/i }).length).toBeGreaterThan(0);
+    expect(within(cards).getAllByRole('button', { name: /unduh/i }).length).toBeGreaterThan(0);
+  });
+
   it('filter "Belum mengumpulkan" hanya menampilkan baris NOT_SUBMITTED', async () => {
     mockDosenContext();
     const user = userEvent.setup();
