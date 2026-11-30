@@ -24,7 +24,8 @@ export function normalizeMeeting(row: RawMeeting): Meeting {
   const { _count, ...rest } = row;
   return {
     ...rest,
-    material_count: _count?.materials ?? 0,
+    materials: rest.materials ?? [],
+    material_count: _count?.materials ?? rest.materials?.length ?? 0,
   };
 }
 

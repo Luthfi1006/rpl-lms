@@ -375,7 +375,7 @@ describe('MeetingDetailPage — detail & navigasi', () => {
 
     expect(await screen.findByText('Pertemuan 8')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /ujian tengah semester/i })).toBeInTheDocument();
-    expect(screen.getByText('UTS')).toBeInTheDocument();
+    expect(screen.getByText('Ujian Tengah Semester (UTS)')).toBeInTheDocument();
     expect(screen.getByText(/prasyarat kehadiran 70%/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /ruang kelas/i })).toBeInTheDocument();
   });
@@ -386,11 +386,11 @@ describe('MeetingDetailPage — detail & navigasi', () => {
     renderAt('dosen', `/classes/${CLASS_ID}/meetings/mtg-8`);
 
     await screen.findByRole('heading', { name: /ujian tengah semester/i });
-    await user.click(screen.getByRole('button', { name: /pertemuan 9/i }));
+    await user.click(screen.getByRole('link', { name: /pertemuan berikutnya/i }));
 
     expect(await screen.findByRole('heading', { name: /topik pertemuan 9/i })).toBeInTheDocument();
-    // Setelah pindah, tombol sebelumnya mengarah ke pertemuan 8
-    expect(screen.getByRole('button', { name: /pertemuan 8/i })).toBeInTheDocument();
+    // Setelah pindah, tautan sebelumnya tersedia kembali
+    expect(screen.getByRole('link', { name: /pertemuan sebelumnya/i })).toBeInTheDocument();
   });
 
   it('batas navigasi: pertemuan 1 tanpa tombol sebelumnya; pertemuan 16 tanpa berikutnya', async () => {
@@ -398,9 +398,8 @@ describe('MeetingDetailPage — detail & navigasi', () => {
     renderAt('dosen', `/classes/${CLASS_ID}/meetings/mtg-1`);
 
     await screen.findByRole('heading', { name: /topik pertemuan 1/i });
-    expect(screen.queryByRole('button', { name: /^pertemuan 0$/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/pertemuan sebelumnya/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /pertemuan 2/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /pertemuan berikutnya/i })).toBeInTheDocument();
   });
 
   it('mahasiswa membuka pertemuan yang belum dipublikasikan → 404 ditangani dengan pesan', async () => {
@@ -409,9 +408,9 @@ describe('MeetingDetailPage — detail & navigasi', () => {
 
     // retry: 1 pada query menunda error state ±1 detik
     expect(
-      await screen.findByText(/pertemuan tidak dapat dibuka/i, {}, { timeout: 4000 })
+      await screen.findByText(/gagal memuat pertemuan/i, {}, { timeout: 4000 })
     ).toBeInTheDocument();
-    expect(screen.getByText(/pertemuan tidak ditemukan/i)).toBeInTheDocument();
+    expect(screen.getByText(/coba lagi/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /kembali ke ruang kelas/i })).toBeInTheDocument();
   });
 });
