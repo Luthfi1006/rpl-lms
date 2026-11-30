@@ -11,7 +11,7 @@ export const apiResponse = {
     return res.status(statusCode).json(payload);
   },
 
-  error(res, { message = 'Internal Server Error', statusCode = 500, errors = null, code = null }) {
+  error(res, { message = 'Internal Server Error', statusCode = 500, errors = null, code = null, data = null }) {
     const payload = {
       success: false,
       message,
@@ -21,6 +21,9 @@ export const apiResponse = {
     }
     if (errors) {
       payload.errors = errors;
+    }
+    if (data !== null && data !== undefined) {
+      payload.data = data;
     }
     return res.status(statusCode).json(payload);
   },

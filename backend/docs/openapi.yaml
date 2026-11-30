@@ -1581,6 +1581,235 @@ components:
             data:
               $ref: '#/components/schemas/QuizQuestion'
 
+    ExamEligibilityResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ExamEligibilitySummary'
+
+    ExamAttempt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        exam_id:
+          type: string
+          format: uuid
+        quiz_id:
+          type: string
+          format: uuid
+        assessment_type:
+          type: string
+          enum: [UTS, UAS]
+        status:
+          type: string
+          enum: [IN_PROGRESS, SUBMITTED, GRADED]
+        started_at:
+          type: string
+          format: date-time
+        deadline_at:
+          type: string
+          format: date-time
+        submitted_at:
+          type: string
+          format: date-time
+          nullable: true
+        score:
+          type: number
+          nullable: true
+        remaining_seconds:
+          type: integer
+        server_time:
+          type: string
+          format: date-time
+
+    ExamAttemptResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                attempt:
+                  $ref: '#/components/schemas/ExamAttempt'
+                questions:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/QuizQuestion'
+                answers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      question_id:
+                        type: string
+                        format: uuid
+                      selected_option_id:
+                        type: string
+                        format: uuid
+                        nullable: true
+                      answer_text:
+                        type: string
+                        nullable: true
+                      is_correct:
+                        type: boolean
+                      points_awarded:
+                        type: number
+                        nullable: true
+                      feedback:
+                        type: string
+                        nullable: true
+
+    SaveExamAnswersRequest:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [question_id]
+            properties:
+              question_id:
+                type: string
+                format: uuid
+              selected_option_id:
+                type: string
+                format: uuid
+                nullable: true
+              answer_text:
+                type: string
+                nullable: true
+                maxLength: 10000
+
+    GradeExamAttemptRequest:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [answer_id, points_awarded]
+            properties:
+              answer_id:
+                type: string
+                format: uuid
+              points_awarded:
+                type: number
+                minimum: 0
+              feedback:
+                type: string
+                nullable: true
+                maxLength: 2000
+
+    ExamGradeResultResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                attempt_id:
+                  type: string
+                  format: uuid
+                status:
+                  type: string
+                  enum: [SUBMITTED, GRADED]
+                score:
+                  type: number
+                  nullable: true
+                fully_graded:
+                  type: boolean
+
+    ExamResultRosterResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                exam:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    title:
+                      type: string
+                    assessment_type:
+                      type: string
+                      enum: [UTS, UAS]
+                    total_points:
+                      type: number
+                    question_count:
+                      type: integer
+                    is_published:
+                      type: boolean
+                threshold_percentage:
+                  type: integer
+                total_students:
+                  type: integer
+                total_started:
+                  type: integer
+                total_enrolled:
+                  type: integer
+                server_time:
+                  type: string
+                  format: date-time
+                roster:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      attempt_id:
+                        type: string
+                        format: uuid
+                        nullable: true
+                      student_id:
+                        type: string
+                        format: uuid
+                      nim:
+                        type: string
+                      full_name:
+                        type: string
+                      status:
+                        type: string
+                        enum: [NOT_STARTED, IN_PROGRESS, SUBMITTED, GRADED]
+                      score:
+                        type: number
+                        nullable: true
+                      started_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      deadline_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      submitted_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      graded_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      remaining_seconds:
+                        type: integer
+                      eligible:
+                        type: boolean
+                      attendance_percentage:
+                        type: number
+
     UpdateExamQuestionRequest:
       type: object
       additionalProperties: false
@@ -3741,6 +3970,224 @@ paths:
           description: Ujian atau soal tidak ditemukan
         '409':
           description: Sudah ada percobaan
+
+  /classes/{classId}/exams/{examId}/eligibility:
+    get:
+      tags: [Exams]
+      summary: Status eligibility kehadiran mahasiswa untuk ujian (FR-050/BR-012)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: classId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: examId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: student_id
+          required: false
+          schema: { type: string, format: uuid }
+          description: Wajib untuk Dosen/Admin; otomatis diri sendiri untuk Mahasiswa.
+      responses:
+        '200':
+          description: Status eligibility
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamEligibilityResponse'
+        '400':
+          description: Parameter student_id wajib untuk dosen/admin
+        '403':
+          description: Bukan pengampu atau mahasiswa di luar kelas
+        '404':
+          description: Ujian atau mahasiswa tidak ditemukan
+
+  /exams/{id}/attempts:
+    get:
+      tags: [Exams]
+      summary: Roster dan monitoring pelaksanaan ujian (FR-050/BR-012)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '200':
+          description: Roster pelaksanaan ujian
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamResultRosterResponse'
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '404':
+          description: Ujian tidak ditemukan
+    post:
+      tags: [Exams]
+      summary: Mulai atau lanjutkan percobaan ujian (gatekeeping fail-closed)
+      description: |
+        Gatekeeping dievaluasi server: bila persentase kehadiran di bawah ambang,
+        mengembalikan 403 dengan objek eligibility lengkap pada data.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '201':
+          description: Percobaan baru dimulai
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamAttemptResponse'
+        '200':
+          description: Melanjutkan percobaan berjalan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamAttemptResponse'
+        '400':
+          description: Ujian belum dibuka atau telah ditutup
+        '403':
+          description: Akses terkunci akibat kehadiran di bawah ambang batas (termasuk detail eligibility)
+        '404':
+          description: Ujian tidak ditemukan
+        '409':
+          description: Ujian telah diselesaikan
+
+  /exams/{id}/attempts/export:
+    get:
+      tags: [Exams]
+      summary: Ekspor roster hasil ujian sebagai CSV
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '200':
+          description: Berkas CSV hasil ujian
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '404':
+          description: Ujian tidak ditemukan
+
+  /exam-attempts/{attemptId}:
+    get:
+      tags: [Exams]
+      summary: Detail percobaan ujian
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: attemptId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Detail percobaan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamAttemptResponse'
+        '403':
+          description: Bukan pemilik percobaan / bukan pengampu
+        '404':
+          description: Percobaan tidak ditemukan
+
+  /exam-attempts/{attemptId}/answers:
+    put:
+      tags: [Exams]
+      summary: Simpan jawaban parsial / autosave pengerjaan ujian
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: attemptId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveExamAnswersRequest'
+      responses:
+        '200':
+          description: Jawaban tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamAttemptResponse'
+        '400':
+          description: Soal/opsi tidak valid
+        '403':
+          description: Akses terkunci atau bukan pemilik
+        '404':
+          description: Percobaan tidak ditemukan
+        '409':
+          description: Percobaan telah selesai
+
+  /exam-attempts/{attemptId}/submit:
+    post:
+      tags: [Exams]
+      summary: Kumpulkan percobaan ujian
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: attemptId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Percobaan dikumpulkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamAttemptResponse'
+        '403':
+          description: Bukan pemilik percobaan
+        '404':
+          description: Percobaan tidak ditemukan
+        '409':
+          description: Percobaan telah selesai
+
+  /exam-attempts/{attemptId}/grade:
+    put:
+      tags: [Exams]
+      summary: Nilai jawaban esai ujian
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: attemptId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeExamAttemptRequest'
+      responses:
+        '200':
+          description: Penilaian tersimpan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamGradeResultResponse'
+        '400':
+          description: Poin di luar rentang atau percobaan masih berjalan
+        '403':
+          description: Bukan dosen pengampu/Admin
+        '404':
+          description: Percobaan tidak ditemukan
 
   /meetings/{meetingId}/quizzes:
     post:
