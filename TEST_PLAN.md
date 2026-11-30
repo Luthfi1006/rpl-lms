@@ -10,8 +10,8 @@
 | Item | Keterangan |
 | --- | --- |
 | **Nama Dokumen** | Test Plan — E-Learning Kampus (RPL LMS) |
-| **Versi** | 1.2 |
-| **Tanggal** | 28 November 2026 |
+| **Versi** | 1.3 |
+| **Tanggal** | 1 Desember 2026 |
 | **Status** | Aktif |
 | **Pemilik** | Divisi Tester / QA (SRS Bab 28) |
 | **Disetujui oleh** | Project Manager · Tech Lead · QA Lead |
@@ -24,6 +24,7 @@
 | 1.0 | 26 Nov 2026 | Divisi QA | Penyusunan awal Test Plan menyeluruh |
 | 1.1 | 26 Nov 2026 | Divisi QA | Menambahkan referensi dokumentasi API OpenAPI (`backend/docs/openapi.yaml`) pada daftar dokumen terkait |
 | 1.2 | 28 Nov 2026 | Divisi QA | Sinkronisasi skenario MVP 4 review follow-up (R-01, R-03, R-04, R-05, R-10): skor kuis dari total poin seluruh soal, pengingat deadline per kelas mahasiswa, `scheduled_at` pertemuan pada timeline, dedupe regrade/koreksi presensi, roster kuis `NOT_STARTED`; OpenAPI 1.4.1 |
+| 1.3 | 1 Des 2026 | Divisi QA | Sinkronisasi MVP 5 backend yang telah selesai: manajemen UTS/UAS, gatekeeping kehadiran *fail-closed*, rekap nilai & progres, ekspor CSV, monitoring Admin & ekspor audit; baseline regresi 361 tes; OpenAPI 1.5.0 |
 
 ---
 
@@ -87,6 +88,10 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 | 15 | Kuis Interaktif (MVP 4) | Bank soal PG/esai, timer durasi, start/submit attempt, penilaian otomatis PG + esai oleh dosen (skor dari total poin seluruh soal — R-01), roster lengkap termasuk `NOT_STARTED` (R-10), ekspor CSV |
 | 16 | Notifikasi Internal (MVP 4) | Materialisasi pengingat deadline per kelas mahasiswa + throttle (R-03), dedupe regrade/koreksi presensi (R-05), deep-link notifikasi, unread count |
 | 17 | Keamanan Email & Token Reset | Transport email fail-fast produksi (R-02), validasi token reset via `POST` body (R-13), housekeeping token kedaluwarsa (R-14) |
+| 18 | Manajemen UTS/UAS (MVP 5) | CRUD ujian pada P-8/P-16, satu UTS & satu UAS per kelas, soal PG/esai, publish/unpublish, notifikasi `EXAM_PUBLISHED`, audit mutasi ujian |
+| 19 | Pelaksanaan & Gatekeeping Ujian (MVP 5) | Eligibility kehadiran (`fail-closed`), start/lanjutkan attempt `403` di bawah ambang, autosave/submit/auto-submit, penilaian esai, roster `NOT_STARTED` + ekspor CSV |
+| 20 | Rekap Nilai, Progres & Ekspor (MVP 5) | Komponen tugas/kuis/presensi/UTS/UAS dengan `null` eksplisit, `final_score`, eligibility per ujian, progres per kategori, ekspor CSV (XLSX → `400`) |
+| 21 | Monitoring Admin & Audit Lanjutan (MVP 5) | Agregat lintas kelas, tabel kelas terpaginasi, at-risk, feed aktivitas audit, ekspor audit CSV dengan sanitasi field sensitif |
 
 #### B. Frontend (status 🟡 UI selesai, data masih mock)
 
@@ -122,15 +127,16 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 
 | # | Item | Alasan |
 | --- | --- | --- |
-| 1 | Antarmuka Swagger UI (dokumentasi API interaktif) | Belum diekspos; kontrak terdokumentasi di openapi.yaml 1.4.1 |
-| 2 | Modul MVP 5 — UTS/UAS, gatekeeping kehadiran ≥70%, rekap nilai akhir | Belum diimplementasikan |
-| 3 | Load/stress testing & pengukuran throughput produksi | Tidak tersedia environment bertingkat; dilakukan pada fase rilis lanjutan |
-| 4 | Penetration testing penuh / eksploitasi nyata | Di luar wewenang QA; cukup security review statis + uji dasar |
-| 5 | Pengujian infrastruktur deployment (Docker/CD, domain, TLS) | Belum ada konfigurasi deployment |
-| 6 | Pengujian email delivery nyata (forgot password) | Belum ada SMTP provider; diuji sebagai respons API |
-| 7 | Pengujian mobile native | Tidak ada aplikasi native; hanya web responsif |
-| 8 | Integrasi pihak ketiga (SSO kampus, payment, dsb.) | Tidak dalam lingkup sistem |
-| 9 | Perbaikan kode oleh QA | Prinsip kerja: **QA tidak memperbaiki kode** — QA membuktikan perilaku dan melaporkan |
+| 1 | Antarmuka Swagger UI (dokumentasi API interaktif) | Belum diekspos; kontrak terdokumentasi di openapi.yaml 1.5.0 |
+| 2 | Forum diskusi & analitik pembelajaran lanjutan (Pengembangan Lanjutan) | Belum dijadwalkan pada MVP 1–5 (SRS Bab 27) |
+| 3 | Ekspor `xlsx` rekap nilai | Ditunda: dependensi `exceljs` belum disetujui; endpoint mengembalikan `400` eksplisit, CSV tetap tersedia |
+| 4 | Load/stress testing & pengukuran throughput produksi | Tidak tersedia environment bertingkat; dilakukan pada fase rilis lanjutan |
+| 5 | Penetration testing penuh / eksploitasi nyata | Di luar wewenang QA; cukup security review statis + uji dasar |
+| 6 | Pengujian infrastruktur deployment (Docker/CD, domain, TLS) | Belum ada konfigurasi deployment |
+| 7 | Pengujian email delivery nyata (forgot password) | Belum ada SMTP provider; diuji sebagai respons API |
+| 8 | Pengujian mobile native | Tidak ada aplikasi native; hanya web responsif |
+| 9 | Integrasi pihak ketiga (SSO kampus, payment, dsb.) | Tidak dalam lingkup sistem |
+| 10 | Perbaikan kode oleh QA | Prinsip kerja: **QA tidak memperbaiki kode** — QA membuktikan perilaku dan melaporkan |
 
 > **Aturan pelaporan:** fitur yang termasuk kategori out-of-scope **tidak dilaporkan sebagai bug**. Jika test case SRS Bab 26 terkait modul tersebut dieksekusi, gunakan status **"Blocked by roadmap"**, bukan "Failed" (lihat QA_TESTING_GUIDE §2.2).
 
@@ -144,7 +150,7 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 | Frontend SPA (semua halaman, data mock; logout terintegrasi) | 🟡 di `main` | Ya, dengan catatan data mock |
 | Fase 5 (enrollment endpoint, dashboard) di branch `feat/backend-fase-5-...` | ⚠️ cek status merge saat eksekusi | Ya jika sudah merge; jika belum, uji di branch terpisah |
 | MVP 4 backend (timeline, kuis, notifikasi + perbaikan pasca-review R-01..R-14) | ✅ di `main` (suite mvp4-phase2..5, mvp4-review-config) | Ya |
-| MVP 5 | ❌ belum ada | Tidak — out-of-scope |
+| MVP 5 backend (UTS/UAS, gatekeeping kehadiran, rekap nilai & progres, ekspor, monitoring Admin & audit lanjutan) | ✅ di `main` (suite mvp5-phase0..4, OpenAPI 1.5.0) | Ya |
 
 ---
 
@@ -435,7 +441,8 @@ Suatu rilis/siklus dinyatakan **selesai dan layak** hanya jika seluruh syarat be
 | FR-025, FR-040–FR-041 (Kuis — MVP 4) | mvp4-phase3…4 (termasuk R-01 skor esai kosong, R-06 start paralel, R-10 roster `NOT_STARTED`, R-11/R-12 validasi soal) | ✅ Terverifikasi | `backend/tests/mvp4-phase3.test.js`, `backend/tests/mvp4-phase4.test.js` |
 | FR-057 (Notifikasi internal — MVP 4) | mvp4-phase5 (termasuk R-03 scope+throttle pengingat, R-05 dedupe regrade/koreksi, R-07 nama mata kuliah, R-09 deep-link) | ✅ Terverifikasi | `backend/tests/mvp4-phase5.test.js` |
 | FR-003, R-02/R-13/R-14 (Keamanan email & token reset) | mvp4-review-config, mvp-gap-auth-reset | ✅ Terverifikasi | `backend/tests/mvp4-review-config.test.js`, `backend/tests/mvp-gap-auth-reset.test.js` |
-| FR-026–FR-042, FR-056 (UTS/UAS — MVP 5) | ⛔ Blocked by roadmap | — | |
+| FR-026–FR-028, FR-042–FR-043, FR-050–FR-051, FR-056, FR-058, BR-012 (UTS/UAS, Rekap Nilai, Monitoring — MVP 5) | mvp5-phase0…4 (T5-01…T5-25) | ✅ Terverifikasi | `backend/tests/mvp5-phase0.test.js` … `backend/tests/mvp5-phase4.test.js` |
+| FR-055 (Persentase kehadiran dipakai gatekeeping & rekap) | TC-ATTN-02, ATT-08…10, mvp5-phase0…3 | ✅ Terverifikasi | `backend/tests/mvp2-phase*.test.js`, `backend/tests/mvp5-phase0.test.js` |
 | NFR-001 (Hashing) | SEC-11 | ⬜ | |
 | NFR-002 (RBAC) | RBAC-01…08 | ⬜ | |
 | NFR-003/NFR-004 (Validasi & ukuran berkas) | PROF-06…09, SEC-07, MAT-* | ⬜ | |

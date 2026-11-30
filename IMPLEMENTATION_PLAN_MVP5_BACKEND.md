@@ -6,7 +6,7 @@
 
 Dokumen ini adalah rencana eksekusi sisi **Backend** untuk **MVP 5** sesuai [SRS.md](SRS.md) (*FR-026, FR-027, FR-028, FR-042, FR-043, FR-049–FR-052, FR-055, FR-056, FR-058; BR-012; Bab 27*) dan [PRD.md](PRD.md) (*Bab 2, 3, 5, 7*). Dokumen ini melengkapi [IMPLEMENTATION_PLAN_MVP5_FRONTEND.md](IMPLEMENTATION_PLAN_MVP5_FRONTEND.md), yang sebelumnya menandai fase ujian/gatekeeping/rekap sebagai **terblokir backend**.
 
-> **Status dokumen:** **Fase 0–3 sudah diimplementasikan dan terverifikasi**; Fase 4–5 masih `⬜`. `backend/docs/openapi.yaml` sudah **1.5.0** dan memuat seluruh operasi Fase 0–3.
+> **Status dokumen:** **Seluruh fase (0–5) sudah diimplementasikan dan terverifikasi.** `backend/docs/openapi.yaml` **1.5.0** memuat seluruh operasi MVP 5 dan divalidasi otomatis oleh `tests/phase6.test.js`.
 
 **Baseline awal dokumen (2026-11-28):**
 
@@ -20,6 +20,12 @@ Dokumen ini adalah rencana eksekusi sisi **Backend** untuk **MVP 5** sesuai [SRS
 - `npm test` → **350/350 lulus**, 62 suite, 0 gagal, 0 skip.
 - `npx prisma validate` → valid; `prisma migrate status` → 8 migrasi, tanpa drift.
 - OpenAPI **1.5.0**; `tests/phase6.test.js` hijau. Kontrak attempt ujian kini memisahkan `ExamStudentQuestion` (tanpa kunci) dan `ExamGraderQuestion` (dengan kunci).
+
+**Verifikasi akhir (2026-12-01, Fase 5):**
+
+- `npm test` → **361/361 lulus**, 64 suite, 0 gagal, 0 skip.
+- `npx prisma validate` → valid; `prisma migrate status` pada `rpl_review` → *"Database schema is up to date!"* (8 migrasi). `prisma migrate diff` pada `rpl_lms` → migrasi kosong (tanpa drift; database operasional dibuat via `db push` sehingga riwayat migrasi perlu di-baseline).
+- OpenAPI **1.5.0**; seluruh pengujian kontrak pada `phase6.test.js` hijau (13 pengujian OpenAPI + isolasi DB + RBAC + audit).
 
 Dokumen ini **melanjutkan** [IMPLEMENTATION_PLAN_MVP4_BACKEND.md](IMPLEMENTATION_PLAN_MVP4_BACKEND.md) dan mempertahankan seluruh konvensi backend yang berlaku:
 
@@ -619,17 +625,17 @@ Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh
 
 ---
 
-### Fase 5: Regresi, Kontrak & Handoff (⬜)
+### Fase 5: Regresi, Kontrak & Handoff (✅)
 
-**Mulai:** — **Selesai:** —
+**Mulai:** 2026-12-01 **Selesai:** 2026-12-01
 
-- [ ] Jalankan `npm test` penuh dan catat jumlah akhir (target: baseline 350 + tes baru, 0 gagal).
-- [ ] Jalankan `npx prisma validate` dan `prisma migrate status`; pastikan tanpa drift.
-- [ ] Finalisasi OpenAPI **1.5.0** dan pastikan `tests/phase6.test.js` hijau.
-- [ ] Sinkronkan `RTM.md` (FR-026/027/028/042/043/051/055/056/058, BR-012) dan `TEST_PLAN.md`.
-- [ ] Perbarui `README.md` root & `backend/README.md` (status MVP 5 selesai, migrasi baru, endpoint).
-- [ ] Tulis ringkasan handoff frontend pada Bab 9.
-- [ ] Perbarui tabel status 8.1 dan tambahkan baris log 8.2.
+- [x] Jalankan `npm test` penuh dan catat jumlah akhir — **361/361 lulus, 64 suite, 0 gagal, 0 skip** (baseline 350 + 11 pengujian baru pasca-baseline; target ≥354 terpenuhi).
+- [x] Jalankan `npx prisma validate` dan `prisma migrate status` — schema valid; `rpl_review` *up to date* (8 migrasi); `rpl_lms` tidak memiliki riwayat `_prisma_migrations` tetapi `migrate diff` kosong (tanpa drift; lihat catatan Bab 10).
+- [x] Finalisasi OpenAPI **1.5.0** dan pastikan `tests/phase6.test.js` hijau (13 pengujian kontrak + isolasi DB + RBAC/audit).
+- [x] Sinkronkan `RTM.md` (FR-026/027/028/042/043/050/051/055/056/058, BR-012) dan `TEST_PLAN.md` (lingkup MVP 5, baseline, matriks ketertelusuran).
+- [x] Perbarui `README.md` root & `backend/README.md` (status MVP 5 selesai, migrasi baru, endpoint, catatan operasional).
+- [x] Tulis ringkasan handoff frontend pada Bab 9.6.
+- [x] Perbarui tabel status 8.1 dan tambahkan baris log 8.2.
 
 ---
 
@@ -665,6 +671,8 @@ Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh
 
 **Target regresi:** baseline **350 lulus** → **≥354 lulus, 0 gagal** (4 tes baru Fase 3; jumlah final dicatat di log).
 
+**Hasil akhir (Fase 5, 2026-12-01):** **361 lulus / 64 suite / 0 gagal / 0 skip** — baseline 350 + 11 pengujian baru pasca-baseline (Fase 3–4; rincian per commit tercatat di Bab 8.2).
+
 ---
 
 ## 7. Kriteria Keberhasilan (Definition of Done MVP 5 Backend)
@@ -695,7 +703,7 @@ Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh
 | 2 — Gatekeeping & Pelaksanaan | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase2.test.js` 6/6; `npm test` 350/350 lulus | Endpoint eligibility, start/lanjutkan 403 fail-closed, autosave/submit, auto-submit deadline, grading esai R-01, roster/CSV, audit log exams, OpenAPI 1.5.0; temuan review PR #99 ditutup + kontrak `graded_at`/kunci jawaban diselaraskan |
 | 3 — Rekap Nilai, Progres & Ekspor | ✅ | 2026-11-30 | 2026-11-30 | `mvp5-phase3.test.js` 4/4; `npm test` 354/354 lulus | `grade-recap`, `progress`, ekspor CSV (BOM/RFC 4180), `xlsx` → 400, eligibility batch, RBAC BR-003, filter akademik, isolasi `system_configs`; OpenAPI 1.5.0 |
 | 4 — Monitoring Admin & Audit | ✅ | 2026-12-01 | 2026-12-01 | `mvp5-phase4.test.js` 6/6; `npm test` 361/361 lulus | `admin/monitoring` (ringkasan, tabel kelas terpaginasi, at-risk, feed audit) + `admin/audit-logs/export` CSV dengan sanitasi hash/token; OpenAPI 1.5.0; commit cc25acf |
-| 5 — Regresi, Kontrak & Handoff | ⬜ | — | — | — | — |
+| 5 — Regresi, Kontrak & Handoff | ✅ | 2026-12-01 | 2026-12-01 | `npm test` 361/361 lulus (64 suite); kontrak OpenAPI 1.5.0 hijau | Regresi penuh tanpa drift, RTM/TEST_PLAN/README sinkron, handoff frontend Bab 9.6 |
 
 ### 8.2 Log Progress
 
@@ -712,6 +720,7 @@ Catatan konsistensi presensi: komponen `attendance` pada rekap memakai **seluruh
 | 2026-11-30 | 2 | Menutup temuan sisa pasca-merge PR #99: `graded_at` dan `student` pada skema `ExamAttempt`, pemisahan `ExamStudentQuestion` (tanpa kunci) vs `ExamGraderQuestion`, penghapusan `is_correct` dari respons attempt, tes submit PG langsung, perbaikan indentasi serializer, dan finalisasi roster memakai attempt terbaru. | `openapi.yaml`, `examAttempt.service.js`, `mvp5-phase2.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase2.test.js` 6/6 lulus; `npm test` 350/350 lulus, 62 suite, 0 gagal | `4ba9713` |
 | 2026-11-30 | 3 | Implementasi Fase 3 (Rekap Nilai, Progres & Ekspor): komponen nilai dari tugas berbobot/kuis/presensi/UTS/UAS dengan `null` eksplisit, `final_score` hanya bila lengkap, eligibility UTS/UAS batch, progres per kategori (attempt `IN_PROGRESS` tidak selesai), ekspor CSV RFC 4180 + BOM, `xlsx` → 400, filter akademik, RBAC BR-003; isolasi `system_configs` di setup tes dan konflik enrollment dikembalikan `409` terstruktur. | `gradeRecap.service.js`, `progress.service.js`, `gradeRecap.controller.js`, `gradeRecap.dto.js`, `gradeRecap.routes.js`, `academicFilter.js`, `csv.js`, `app.js`, `openapi.yaml`, `tests/openapi.js`, `tests/setup.js`, `enrollments.service.js`, `mvp5-phase3.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase3.test.js` 4/4 lulus; `npm test` 354/354 lulus, 63 suite, 0 gagal; `prisma validate` valid; `migrate status` DB uji up to date | `f400b5e` |
 | 2026-12-01 | 4 | Implementasi Fase 4 (Monitoring Admin & Audit Lanjutan): `GET /api/admin/monitoring` (ringkasan lintas kelas, tabel kelas terpaginasi, at-risk per ambang `ConfigService`, feed 20 aktivitas audit), `GET /api/admin/audit-logs/export` (CSV filter sama dengan list, batas 10.000 baris, BOM UTF-8, sanitasi rekursif hash/token/storage), RBAC Admin-only, serta kontrak OpenAPI & `REQUIRED_OPERATIONS`. | `monitoring.service.js`, `monitoring.controller.js`, `monitoring.routes.js`, `monitoring.dto.js`, `audit-log.service.js`, `audit-log.controller.js`, `audit-log.routes.js`, `audit-log.validation.js`, `auditSanitizer.js`, `app.js`, `openapi.yaml`, `tests/openapi.js`, `mvp5-phase4.test.js`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `mvp5-phase4.test.js` 6/6 lulus; `npm test` 361/361 lulus, 64 suite, 0 gagal; `prisma validate` valid; `migrate status` DB uji up to date (8 migrasi) | `cc25acf` |
+| 2026-12-01 | 5 | Penutupan MVP 5 backend: regresi penuh 361/361 tanpa drift, verifikasi kontrak OpenAPI 1.5.0, sinkronisasi RTM (FR-026/027/028/042/043/050/051/055/056/058 & BR-012) dan TEST_PLAN (lingkup, baseline, ketertelusuran), pembaruan README root/backend (status, 8 migrasi, endpoint MVP 5, catatan baseline `_prisma_migrations`), serta ringkasan handoff frontend §9.6. | `RTM.md`, `TEST_PLAN.md`, `README.md`, `backend/README.md`, `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | `npm test` 361/361 lulus, 64 suite, 0 gagal/skip; `prisma validate` valid; `migrate status` `rpl_review` up to date (8 migrasi); `migrate diff` `rpl_lms` kosong (tanpa drift) | `25bfc14` |
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
 ```text
@@ -780,6 +789,21 @@ Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesa
 - `recent_activity` berisi maksimal 20 audit terbaru dengan field aman (`id`, `action`, `entity`, `entity_id`, `user`, `created_at`) — **tanpa** `old_values`/`new_values`.
 - `GET /api/admin/audit-logs/export` memakai filter yang sama dengan daftar (`action`, `entity`, `userId`/`user_id`, `startDate`, `endDate`, `search`, `sortBy`, `sortOrder`), maksimal 10.000 baris (lebih dari itu `400`), dan hanya mendukung `format=csv`. Respons `text/csv` + BOM UTF-8; `old_values`/`new_values` disanitasi rekursif (kunci seperti `password`, `hash`, `token`, `secret`, `storage_name`, `file_path` menjadi `[REDACTED]`).
 
+### 9.6 Ringkasan handoff frontend (final MVP 5 — 2026-12-01)
+
+Status backend: **seluruh Fase 0–5 selesai dan terverifikasi**. Sumber kebenaran kontrak adalah `backend/docs/openapi.yaml` **1.5.0** (divalidasi `tests/phase6.test.js`). Ringkasan yang perlu dipakai tim frontend:
+
+- **Kontrak stabil & aditif:** tidak ada perubahan pada endpoint MVP 1–4. Endpoint kuis reguler tetap berperilaku sama dan tetap menolak pembuatan kuis pada pertemuan ujian (P-8/P-16); ujian memakai permukaan `/exams` + `/exam-attempts`.
+- **Gatekeeping tidak dapat dilewati dari UI:** eligibility dan penolakan start selalu dievaluasi server. Frontend wajib memperlakukan kegagalan request eligibility sebagai *tidak eligible* (fail-closed) dan menampilkan `message` + `data.eligibility` dari respons `403`.
+- **`null` ≠ `0`:** pada `grade-recap`/`progress`, `null` berarti data belum ada (`—`), sedangkan `0` berarti aktivitas ada tetapi tidak dikerjakan. Jangan mengonversi `null` menjadi `0` di UI.
+- **Dua definisi kehadiran (disengaja):** komponen `attendance` rekap memakai seluruh sesi yang pernah dibuka; `eligibility` memakai sesi reguler sebelum pertemuan ujian. Jangan membandingkan keduanya secara langsung.
+- **Ekspor:** CSV dikirim sebagai blob (`text/csv` + BOM) dengan `Content-Disposition`; `format=xlsx` mengembalikan `400` sampai dependensi `exceljs` disetujui. Nama file berasal dari server.
+- **Kunci jawaban:** respons mahasiswa tidak pernah memuat `answer_key`/`is_correct`; jangan mengandalkan field tersebut di UI mahasiswa.
+- **Monitoring:** `summary` mencakup seluruh kelas terfilter, `classes` terpaginasi (`page`/`limit`), dan `recent_activity` maksimal 20 baris tanpa `old_values`/`new_values`.
+- **Bukti regresi akhir:** `npm test` → **361/361 lulus, 64 suite, 0 gagal/skip**; `npx prisma validate` valid; `rpl_review` *up to date* (8 migrasi) dan diff `rpl_lms` terhadap schema kosong (tanpa drift).
+
+#### Daftar kontrak utama yang dipakai frontend
+
 1. **Endpoint ujian baru** — `/api/classes/:classId/exams`, `/api/exams/:id`, `/api/exams/:id/publish`, `/api/exams/:id/questions`, `/api/exams/:id/attempts`, `/api/exam-attempts/:attemptId`. Pola meniru kuis MVP 4 sehingga komponen timer/navigator/autosave dapat dipakai ulang.
 2. **Eligibility** — `GET /api/classes/:classId/exams/:examId/eligibility` mengembalikan `eligible`, `attendance_percentage`, `threshold_percentage`, `attended`, `total_sessions`, `sessions_needed`, `shortfall_percentage`, dan `reason`. Frontend **tidak** menghitung sendiri dan wajib fail-closed bila request gagal. *Catatan deviasi/signature:* `getExamEligibility({ user, classId, examId, studentId })` mewajibkan `studentId` untuk Dosen/Admin (`400` bila kosong), sedangkan untuk Mahasiswa target otomatis diambil dari record diri sendiri.
 3. **Penolakan start** — `POST /api/exams/:id/attempts` mengembalikan `403` dengan detail eligibility bila tidak memenuhi syarat; tampilkan pesan dan alasan dari server.
@@ -801,3 +825,5 @@ Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesa
 6. **Keamanan** — kunci jawaban tidak pernah dikirim ke mahasiswa; hasil attempt milik mahasiswa lain `403`; ekspor hanya untuk pengampu/Admin; audit menyaring hash/token.
 7. **Tidak ada scheduler baru** — gatekeeping dievaluasi on-request; pengingat tetap lazy. Bila scheduler produksi ditambahkan, itu pekerjaan terpisah di luar MVP 5.
 8. **Backward compatibility** — migrasi aditif (`assessment_type` default `QUIZ`) sehingga kuis dan data lama tetap valid tanpa backfill.
+9. **Riwayat migrasi database operasional** — pada lingkungan pengembangan, `rpl_lms` dibuat dengan `prisma db push` sehingga tidak memiliki tabel `_prisma_migrations`; `prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script` menghasilkan migrasi kosong, artinya **tidak ada drift**. Agar `prisma migrate status` bersih, baseline sekali dengan `npx prisma migrate resolve --applied <nama-migrasi>` untuk kedelapan migrasi (lihat `backend/README.md`). Database uji `rpl_review` sudah *up to date* tanpa tindakan tambahan.
+10. **Batas baris ekspor** — ekspor rekap maupun audit dibatasi 10.000 baris (lebih dari itu `400`). Bila kebutuhan operasional melebihi batas, pecah berdasarkan filter akademik/tahun atau naikkan batas bersama tuning indeks.

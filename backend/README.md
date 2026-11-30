@@ -93,11 +93,30 @@ Pembuatan akun mahasiswa memerlukan `nim`, `prodi`, dan `angkatan`; pembuatan ak
 | `DELETE` | `/api/admin/classes/:id` | Hapus kelas yang belum memiliki enrollment | Admin |
 | `GET` | `/api/admin/audit-logs` | Riwayat jejak audit dengan filter komprehensif & paginasi (FR-052) | Admin |
 | `GET` | `/api/admin/audit-logs/:id` | Detail log audit (old_values vs new_values) | Admin |
-| `GET` | `/api/audit-logs` | Alias flat endpoint jejak audit | Admin |
+| `GET` | `/api/admin/audit-logs/export` | Ekspor audit trail (CSV, filter sama dengan list; FR-058) | Admin |
+| `GET` | `/api/admin/monitoring` | Agregat monitoring lintas kelas, at-risk, dan feed audit (FR-051) | Admin |
+
+### UTS/UAS, Gatekeeping, Rekap Nilai & Progres (MVP 5)
+
+| Method | Endpoint | Deskripsi | Akses |
+| --- | --- | --- | --- |
+| `GET` | `/api/classes/:classId/exams` | Daftar UTS/UAS kelas (+ eligibility ringkas) | Mahasiswa (enrolled), Dosen, Admin |
+| `POST` | `/api/meetings/:meetingId/exams` | Buat ujian pada P-8 (UTS)/P-16 (UAS) | Dosen (pengampu), Admin |
+| `GET` `PUT` `DELETE` | `/api/exams/:id` | Detail/perubahan/penghapusan ujian | Dosen (pengampu), Admin |
+| `PATCH` | `/api/exams/:id/publish` | Publikasi/nonaktifkan ujian + notifikasi `EXAM_PUBLISHED` | Dosen (pengampu), Admin |
+| `POST` `PUT` `DELETE` | `/api/exams/:id/questions[/:questionId]` | Kelola butir soal ujian (PG/esai) | Dosen (pengampu), Admin |
+| `GET` | `/api/classes/:classId/exams/:examId/eligibility` | Eligibility kehadiran untuk ujian | Mahasiswa (own), Dosen, Admin |
+| `POST` | `/api/exams/:id/attempts` | Mulai/lanjutkan attempt; `403` *fail-closed* bila tidak eligible | Mahasiswa (enrolled) |
+| `GET` | `/api/exams/:id/attempts` | Roster/monitoring peserta + sisa waktu | Dosen (pengampu), Admin |
+| `GET` | `/api/exams/:id/attempts/export` | Ekspor roster ujian (CSV) | Dosen (pengampu), Admin |
+| `GET` `PUT` `POST` | `/api/exam-attempts/:attemptId[/answers|/submit|/grade]` | Detail, autosave, submit, dan penilaian esai attempt | Mahasiswa (pemilik) / Dosen |
+| `GET` | `/api/classes/:classId/grade-recap` | Rekap komponen nilai, `final_score`, eligibility | Mahasiswa (own), Dosen, Admin |
+| `GET` | `/api/classes/:classId/grade-recap/export` | Unduh rekap nilai (`csv`; `xlsx` → `400`) | Dosen (pengampu), Admin |
+| `GET` | `/api/classes/:classId/progress` | Progres aktivitas pembelajaran per mahasiswa | Mahasiswa (own), Dosen, Admin |
 
 ## Skema Database (Prisma)
 
-`schema.prisma` merefleksikan MVP 1 (IMPLEMENTATION_PLAN Bab 3 & SRS Bab 13) — 3 role sebagai enum, tanpa entitas SIA/KRS:
+`schema.prisma` merefleksikan MVP 1–5 (IMPLEMENTATION_PLAN & SRS Bab 13) — 3 role sebagai enum, tanpa entitas SIA/KRS. Tabel berikut adalah entitas inti MVP 1; entitas MVP 2–5 (`Meeting`, `Material`, `AttendanceSession`, `AttendanceRecord`, `Assignment`, `Submission`, `SystemConfig`, `Quiz`/`QuizQuestion`/`QuizOption`/`QuizAttempt`/`QuizAnswer`, `Notification`, `PasswordResetToken`) dijelaskan pada [README root](../README.md#skema-database-prisma) dan `prisma/schema.prisma`:
 
 | Model | Keterangan |
 | --- | --- |
@@ -123,7 +142,7 @@ Pembuatan akun mahasiswa memerlukan `nim`, `prodi`, dan `angkatan`; pembuatan ak
 cd backend
 npm install
 cp .env.example .env    # Sesuaikan konfigurasi DATABASE_URL
-npm run db:migrate      # Eksekusi migrasi awal (init_spada_mvp1)
+npm run db:migrate      # Eksekusi seluruh migrasi Prisma (8 artefak, MVP 1–5)
 npm run db:seed         # Isi akun pengguna & master awal
 ```
 
@@ -131,12 +150,12 @@ npm run db:seed         # Isi akun pengguna & master awal
 ```bash
 npm run dev             # Mode development (nodemon)
 npm start               # Mode produksi
-npm test                # Menjalankan seluruh pengujian otomatis (Fase 2–6)
+npm test                # Menjalankan seluruh pengujian otomatis (MVP 1–5, 361 tes / 64 suite)
 ```
 
-## Dokumentasi API MVP 2 / Fase 6
+## Dokumentasi API (OpenAPI 1.5.0)
 
-Dokumentasi OpenAPI 3.0 untuk endpoint MVP 1 dan MVP 2 tersedia di [docs/openapi.yaml](docs/openapi.yaml). Dokumen tersebut mencakup autentikasi, manajemen pengguna, mata kuliah, kelas, enrollment, dashboard, pertemuan, materi, presensi, rekap kehadiran, dan audit log.
+Dokumentasi OpenAPI 3.0 untuk seluruh endpoint MVP 1–5 tersedia di [docs/openapi.yaml](docs/openapi.yaml). Dokumen tersebut mencakup autentikasi, manajemen pengguna, mata kuliah, kelas, enrollment, dashboard, pertemuan, materi, presensi, rekap kehadiran, tugas & submission, timeline, kuis, notifikasi, **UAS/UTS beserta gatekeeping**, **rekap nilai & progres**, **monitoring Admin**, serta **ekspor audit**.
 
 Suite `mvp2-phase2.test.js` sampai `mvp2-phase5.test.js` memvalidasi tiap modul. `mvp2-phase6.test.js` menambahkan satu alur integrasi lintas fase: pembukaan kelas dan 16 pertemuan, unduh materi bagi mahasiswa terdaftar vs penolakan mahasiswa luar, respons `401` untuk permintaan tanpa autentikasi, penolakan `403` bagi dosen non-pengampu, check-in saat OPEN vs penolakan setelah CLOSED, privasi rekap mahasiswa, serta akurasi persentase (1 dari 2 sesi = 50%).
 
@@ -160,6 +179,8 @@ createdb rpl_review
 DATABASE_URL="postgresql://postgres:password@localhost:5432/rpl_review?schema=public" npx prisma migrate deploy
 DATABASE_URL="postgresql://postgres:password@localhost:5432/rpl_review?schema=public" npm run db:seed
 ```
+
+> **Catatan operasional migrasi MVP 5:** migrasi `20261129035655_add_elearning_mvp5_exam_assessment_type` bersifat aditif (kolom `assessment_type` default `QUIZ` + nilai enum `EXAM_PUBLISHED`), tanpa tabel baru dan tanpa backfill. Terapkan ke `rpl_lms` dan `rpl_review` dengan `npx prisma migrate deploy`. Bila database operasional sebelumnya dibuat dengan `db push` (tidak memiliki tabel `_prisma_migrations`), baseline riwayatnya dengan `npx prisma migrate resolve --applied <nama-migrasi>` **setelah** memastikan `prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script` menghasilkan migrasi kosong (tidak ada drift).
 
 ### 4. Database Alternatif (Embedded Postgres)
 Tanpa instalasi PostgreSQL manual, `scripts/run-pg.js` menyediakan embedded-postgres di port 5433:
@@ -189,8 +210,13 @@ Seeder juga membuat 5 master mata kuliah (`TIF101`–`TIF105`) dan 2 kelas perku
   - CRUD tugas pada pertemuan, berkas soal privat, bobot/deadline/publikasi, unduh terproteksi, ownership RBAC, dan audit assignment.
 - ✅ **MVP 3 Fase 3: Submission & Validasi Berkas (Selesai)**
   - Unggah/resubmission jawaban, deadline/late submission, whitelist ekstensi/MIME/magic-byte, roster dosen, unduh privat, dan penguncian submission setelah dinilai.
-- ✅ **MVP 5 Fase 1: Manajemen UTS/UAS (Selesai)**
-  - CRUD UTS/UAS pada Pertemuan 8/16, satu ujian per jenis per kelas, soal pilihan ganda/esai, publish/unpublish, notifikasi, RBAC ownership, audit, dan kontrak OpenAPI 1.5.0.
+- ✅ **MVP 5 — UTS/UAS, Gatekeeping, Rekap Nilai, Monitoring & Audit Lanjutan (Selesai — 361 test, 64 suite)**
+  - **Fase 0** — `AssessmentType` (`QUIZ`/`UTS`/`UAS`) + `NotificationType.EXAM_PUBLISHED`, migrasi aditif `add_elearning_mvp5_exam_assessment_type`, konstanta `GRADE_WEIGHTS`, eligibility murni `computeEligibility`, dan ambang kehadiran dinamis dari `ConfigService`.
+  - **Fase 1** — CRUD UTS/UAS pada P-8/P-16 (satu UTS & satu UAS per kelas), soal PG/esai, publish/unpublish, notifikasi `EXAM_PUBLISHED`, audit mutasi ujian.
+  - **Fase 2** — Eligibility endpoint, start/lanjutkan attempt dengan `403` *fail-closed*, autosave/submit/auto-submit, penilaian esai (R-01), roster `NOT_STARTED` + ekspor CSV.
+  - **Fase 3** — `grade-recap` (komponen berbobot + `null` eksplisit + `final_score`), `progress` per kategori, ekspor CSV (RFC 4180 + BOM; `xlsx` → `400`).
+  - **Fase 4** — `GET /api/admin/monitoring` (agregat lintas kelas, at-risk, feed audit) dan `GET /api/admin/audit-logs/export` (CSV, sanitasi hash/token).
+  - Kontrak OpenAPI **1.5.0**; lihat [IMPLEMENTATION_PLAN_MVP5_BACKEND.md](../IMPLEMENTATION_PLAN_MVP5_BACKEND.md).
 - ✅ **Fase 2: Autentikasi, Profil & RBAC Guard (Selesai — 24 test)**
   - Multi-credential login (username/email/NIM/NIDN/NIP), penolakan akun INACTIVE/SUSPENDED, refresh token & revocation, RBAC guard, modul profil mandiri, unggah avatar privat (2MB limit).
 - ✅ **Fase 3: Layanan Audit Trail Engine & Keamanan Server (Selesai — 33 test)**
@@ -217,11 +243,13 @@ Seeder juga membuat 5 master mata kuliah (`TIF101`–`TIF105`) dan 2 kelas perku
 
 ### Modul SRS yang **belum diimplementasikan**
 
-Sesuai prioritas MVP (SRS Bab 27), hanya tahap berikut yang masih tersisa:
+Seluruh modul **MVP 1–5** pada SRS Bab 27 sudah diimplementasikan di backend. Yang tersisa berada di **Pengembangan Lanjutan** (di luar MVP 1–5):
 
-| MVP | Modul | Entitas SRS | Rencana |
-| --- | --- | --- | --- |
-| **MVP 5** | UTS/UAS + Gatekeeping Presensi, Rekap Nilai, Monitoring & Audit Lanjut | exam gate, grade recap | [IMPLEMENTATION_PLAN_MVP5_BACKEND.md](../IMPLEMENTATION_PLAN_MVP5_BACKEND.md) |
+| Area | Status | Catatan |
+| --- | --- | --- |
+| Forum diskusi & analitik pembelajaran lanjutan | ⬜ Belum dijadwalkan | Pengembangan lanjutan pasca-MVP 5 |
+| Integrasi SIA/KRS/KHS | ⬜ Di luar lingkup | BR-001: LMS berdiri sendiri |
+| Ekspor `xlsx` rekap nilai | ⏸️ Ditunda | Menunggu persetujuan dependensi `exceljs`; `format=xlsx` → `400`, CSV tersedia |
 
 ### Keterbatasan yang diterima (MVP 4)
 
