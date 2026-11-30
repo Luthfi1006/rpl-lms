@@ -262,13 +262,13 @@ frontend/src/
 
 ---
 
-### Fase 2 — Audit Trail Terintegrasi (⬜, dapat dikerjakan sekarang)
+### Fase 2 — Audit Trail Terintegrasi (✅, selesai 2026-12-01)
 
-- [ ] Ganti fixture `JejakAudit.jsx` dengan `GET /admin/audit-logs`.
-- [ ] Filter tanggal/aksi/entitas/aktor + pencarian; pagination server-side.
-- [ ] Detail: metadata + diff `old_values`/`new_values`; allowlist field sensitif.
-- [ ] Empty state, skeleton, error state + retry.
-- [ ] Test: filter, pagination, detail, masking, 403.
+- [x] Ganti fixture `JejakAudit.jsx` dengan `GET /admin/audit-logs`. *(Sudah diintegrasikan sejak MVP 1 Fase 5; diverifikasi ulang terhadap OpenAPI v1.5.0.)*
+- [x] Filter tanggal/aksi/entitas/aktor + pencarian; pagination server-side.
+- [x] Detail: metadata + diff `old_values`/`new_values`; allowlist field sensitif. *(Masking via `lib/audit.ts`; backend kini juga menyediakan `GET /admin/audit-logs/export` CSV (FR-058) yang diintegrasikan sebagai tombol Ekspor CSV.)*
+- [x] Empty state, skeleton, error state + retry.
+- [x] Test: filter, pagination, detail, masking, 403. *(+ filter tanggal, ekspor sukses, ekspor 400; pesan error body blob kini diekstrak di `services/http.ts`.)*
 
 **DoD fase:** audit trail dapat ditelusuri tanpa mock.
 
@@ -391,7 +391,7 @@ frontend/src/
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
 | 1 — Ambang Kehadiran | P1 | ✅ | 2026-12-01 | 2026-12-01 | `admin.attendanceThreshold` (7 tes) + `admin.config` (6 tes) hijau | Integrasi API riil `GET/PUT /admin/config` |
-| 2 — Audit Trail | P1 | ⬜ | — | — | — | Dapat dikerjakan sekarang |
+| 2 — Audit Trail | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau (493 test) | Terintegrasi `GET /admin/audit-logs[/:id]` + ekspor CSV (FR-058); pesan error body blob diekstrak di `services/http.ts` |
 | 3 — Ujian & Gatekeeping | ⏸ P1 | ⏸️ | — | — | — | Menunggu backend MVP 5 |
 | 4 — Rekap Nilai & Ekspor | ⏸ P1 | ⏸️ | — | — | — | Kehadiran bisa; nilai menunggu backend |
 | 5 — Monitoring Admin | ⏸ P2 | ⏸️ | — | — | — | Menunggu endpoint monitoring |
@@ -402,6 +402,7 @@ frontend/src/
 | Tanggal | Fase | Ringkasan | File utama | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 5 dibuat; fase terblokir ditandai ⏸️ | `IMPLEMENTATION_PLAN_MVP5_FRONTEND.md` | — | — |
+| 2026-12-01 | 2 | Audit trail terintegrasi: verifikasi ulang integrasi `GET /admin/audit-logs[/:id]` (dikerjakan sejak MVP 1 Fase 5), tambah tombol Ekspor CSV (`GET /admin/audit-logs/export`, FR-058) dengan filter aktif, pesan error body blob diekstrak di `services/http.ts`, MSW handler ekspor, serta test filter tanggal/ekspor sukses/ekspor 400 | `frontend/src/features/admin/JejakAudit.tsx`, `frontend/src/services/endpoints/audit.ts`, `frontend/src/services/http.ts`, `frontend/tests/integration/admin.audit.test.tsx` | `npm run typecheck` ✅ · `npm run test` ✅ (49 file, 493 test) · `npm run build` ✅ | `cc965c7` |
 | 2026-12-01 | 1 — Ambang Kehadiran | `AttendanceThresholdCard` mandiri: nilai efektif dari `GET /admin/config`, validasi 0–100, konfirmasi sebelum/sesudah, `PUT` parsial, pemetaan 400/403, invalidasi cache config | `AttendanceThresholdCard.tsx`, `KonfigurasiSistem.tsx`, `lib/validation.ts`, `tests/integration/admin.attendanceThreshold.test.tsx` | `npm run typecheck` ✓ · `npm run build` ✓ · `vitest admin.attendanceThreshold + admin.config` 13/13 ✓ · suite penuh 491/493 (2 tes skeleton kuis flaky, sudah gagal sebelum perubahan) | 00a4806 (PR #119) |
 
 **Format baris baru:**
