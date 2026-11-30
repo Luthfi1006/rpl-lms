@@ -1,5 +1,6 @@
 import { ProfileService } from './profile.service.js';
 import { apiResponse } from '../../utils/apiResponse.js';
+import { openReadStream } from '../../utils/fileStore.js';
 
 export class ProfileController {
   /**
@@ -80,7 +81,13 @@ export class ProfileController {
 
       res.setHeader('Content-Type', avatar.mimeType);
       res.setHeader('Content-Disposition', `inline; filename="${avatar.originalName}"`);
-      return res.sendFile(avatar.filePath);
+      res.setHeader('Cache-Control', 'private, no-store');
+      const stream = await openReadStream(avatar.fileKey);
+      stream.once('error', (error) => {
+        if (res.headersSent) { res.destroy(); return; }
+        next(error);
+      });
+      return stream.pipe(res);
     } catch (error) {
       return next(error);
     }

@@ -1,11 +1,10 @@
-import fs from 'fs';
 import path from 'path';
 import prisma from '../../config/prisma.js';
-import { STORAGE } from '../../config/env.js';
 import { generateStorageName, validateAvatar } from '../../utils/storage.js';
 import { AppError } from '../../utils/errors.js';
 import { AuditLogService } from '../audit-log/audit-log.service.js';
 import { AuthService } from '../auth/auth.service.js';
+import { fileExists, putFile, removeFile } from '../../utils/fileStore.js';
 
 /**
  * Layanan Profil E-Learning Kampus (FR-005 s/d FR-008)
@@ -177,15 +176,16 @@ export class ProfileService {
       throw new AppError('Pengguna tidak ditemukan', 404);
     }
 
-    // Pastikan direktori avatar ada di penyimpanan privat
-    await fs.promises.mkdir(STORAGE.AVATAR_DIR, { recursive: true });
-
     const storageName = generateStorageName(file.originalname);
-    const destinationPath = path.resolve(STORAGE.AVATAR_DIR, storageName);
     const relativeFilePath = path.join('avatars', storageName);
 
-    // Tulis buffer ke berkas privat
-    await fs.promises.writeFile(destinationPath, file.buffer);
+    // Tulis buffer ke penyimpanan privat (disk lokal atau Vercel Blob)
+    await putFile({
+      category: 'avatar',
+      storageName,
+      buffer: file.buffer,
+      contentType: file.mimetype,
+    });
 
     const oldAvatarFile = user.profile?.avatar_file;
 
@@ -215,9 +215,8 @@ export class ProfileService {
     // Jika ada avatar lama, hapus berkas fisik dan record lamanya
     if (oldAvatarFile) {
       try {
-        const oldPhysicalPath = path.resolve(STORAGE.AVATAR_DIR, oldAvatarFile.storage_name);
-        if (fs.existsSync(oldPhysicalPath)) {
-          await fs.promises.unlink(oldPhysicalPath);
+        if (oldAvatarFile.file_path) {
+          await removeFile(oldAvatarFile.file_path);
         }
         await prisma.file.delete({
           where: { id: oldAvatarFile.id },
@@ -265,14 +264,17 @@ export class ProfileService {
     }
 
     const avatarFile = user.profile.avatar_file;
-    const absolutePath = path.resolve(STORAGE.AVATAR_DIR, avatarFile.storage_name);
+    if (!avatarFile.file_path || path.basename(avatarFile.storage_name) !== avatarFile.storage_name) {
+      throw new AppError('Metadata foto profil tidak valid', 500);
+    }
 
-    if (!fs.existsSync(absolutePath)) {
+    const exists = await fileExists(avatarFile.file_path);
+    if (!exists) {
       throw new AppError('Berkas fisik foto profil tidak ditemukan pada server', 404);
     }
 
     return {
-      filePath: absolutePath,
+      fileKey: avatarFile.file_path,
       mimeType: avatarFile.mime_type,
       originalName: avatarFile.original_name,
     };

@@ -1,5 +1,3 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import prisma from '../../config/prisma.js';
 import { AUDIT_ENTITIES } from '../../constants/auditEntities.js';
@@ -12,9 +10,9 @@ import {
 } from '../../utils/ownership.js';
 import {
   generateStorageName,
-  resolveStorageSubdir,
   sanitizeFilename,
 } from '../../utils/storage.js';
+import { fileExists, openReadStream, putFile, removeFile } from '../../utils/fileStore.js';
 
 const MATERIAL_MIME_TYPES = {
   '.pdf': 'application/pdf',
@@ -50,7 +48,7 @@ function getMaterialFilePath(file) {
     throw new AppError('Lokasi berkas materi tidak valid', 500);
   }
 
-  return path.resolve(resolveStorageSubdir('material'), file.storage_name);
+  return expectedRelativePath;
 }
 
 function auditValues(material, file) {
@@ -99,12 +97,14 @@ export class MaterialService {
     }
 
     const storageName = generateStorageName(file.originalname);
-    const storageDirectory = resolveStorageSubdir('material');
-    const destinationPath = path.resolve(storageDirectory, storageName);
     const relativeFilePath = path.join('materials', storageName);
 
-    await fs.mkdir(storageDirectory, { recursive: true });
-    await fs.writeFile(destinationPath, file.buffer, { flag: 'wx' });
+    const { key } = await putFile({
+      category: 'material',
+      storageName,
+      buffer: file.buffer,
+      contentType: mimeType,
+    });
 
     try {
       return await prisma.$transaction(async (tx) => {
@@ -155,14 +155,12 @@ export class MaterialService {
       });
     } catch (error) {
       try {
-        await fs.unlink(destinationPath);
+        await removeFile(key);
       } catch (cleanupError) {
-        if (cleanupError.code !== 'ENOENT') {
-          console.error('[MaterialService] Gagal membersihkan berkas upload:', {
-            path: destinationPath,
-            error: cleanupError.message,
-          });
-        }
+        console.error('[MaterialService] Gagal membersihkan berkas upload:', {
+          key,
+          error: cleanupError.message,
+        });
       }
       throw error;
     }
@@ -181,58 +179,34 @@ export class MaterialService {
     }
     ensureCanManageClass(material.meeting.class, user);
 
-    const sourcePath = getMaterialFilePath(material.file);
-    const quarantinedPath = `${sourcePath}.deleting-${crypto.randomUUID()}`;
-    let fileWasQuarantined = false;
+    const fileKey = getMaterialFilePath(material.file);
 
-    try {
-      await fs.rename(sourcePath, quarantinedPath);
-      fileWasQuarantined = true;
-    } catch (error) {
-      if (error.code !== 'ENOENT') {
-        throw error;
-      }
-    }
-
-    try {
-      await prisma.$transaction(async (tx) => {
-        await tx.material.delete({ where: { id: materialId } });
-        await tx.file.delete({ where: { id: material.file.id } });
-        await AuditLogService.record({
-          userId: user.id,
-          action: 'DELETE_MATERIAL',
-          entity: AUDIT_ENTITIES.MATERIALS,
-          entityId: material.id,
-          oldValues: auditValues(material, material.file),
-          ipAddress,
-          userAgent,
-          dbClient: tx,
-        });
+    await prisma.$transaction(async (tx) => {
+      await tx.material.delete({ where: { id: materialId } });
+      await tx.file.delete({ where: { id: material.file.id } });
+      await AuditLogService.record({
+        userId: user.id,
+        action: 'DELETE_MATERIAL',
+        entity: AUDIT_ENTITIES.MATERIALS,
+        entityId: material.id,
+        oldValues: auditValues(material, material.file),
+        ipAddress,
+        userAgent,
+        dbClient: tx,
       });
-    } catch (error) {
-      if (fileWasQuarantined) {
-        try {
-          await fs.rename(quarantinedPath, sourcePath);
-        } catch (restoreError) {
-          console.error('[MaterialService] Gagal memulihkan berkas setelah delete gagal:', {
-            path: sourcePath,
-            error: restoreError.message,
-          });
-        }
-      }
-      throw error;
-    }
+    });
+    // Berkas fisik tidak disentuh sebelum transaksi sukses — tidak ada
+    // yang perlu dipulihkan saat transaksi gagal.
 
-    if (fileWasQuarantined) {
-      try {
-        await fs.unlink(quarantinedPath);
-      } catch (error) {
-        console.error('[MaterialService] Metadata terhapus tetapi berkas fisik gagal dibersihkan:', {
-          path: quarantinedPath,
-          error: error.message,
-        });
-        throw new AppError('Materi terhapus, tetapi berkas fisik gagal dibersihkan', 500);
-      }
+    // Berkas dihapus SETELAH transaksi DB sukses (key blob immutable).
+    try {
+      await removeFile(fileKey);
+    } catch (error) {
+      console.error('[MaterialService] Metadata terhapus tetapi berkas fisik gagal dibersihkan:', {
+        key: fileKey,
+        error: error.message,
+      });
+      throw new AppError('Materi terhapus, tetapi berkas fisik gagal dibersihkan', 500);
     }
 
     return { id: materialId };
@@ -302,14 +276,10 @@ export class MaterialService {
       throw new AppError('Materi perkuliahan tidak ditemukan', 404);
     }
 
-    const filePath = getMaterialFilePath(material.file);
-    try {
-      await fs.access(filePath);
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        throw new AppError('Berkas materi tidak ditemukan pada penyimpanan', 404);
-      }
-      throw error;
+    const fileKey = getMaterialFilePath(material.file);
+    const exists = await fileExists(fileKey);
+    if (!exists) {
+      throw new AppError('Berkas materi tidak ditemukan pada penyimpanan', 404);
     }
 
     const mimeType = MATERIAL_MIME_TYPES[path.extname(material.file.storage_name).toLowerCase()];
@@ -318,7 +288,7 @@ export class MaterialService {
     }
 
     return {
-      filePath,
+      fileKey,
       fileName: sanitizeFilename(material.file.original_name),
       mimeType,
     };

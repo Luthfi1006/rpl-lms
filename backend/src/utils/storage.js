@@ -112,3 +112,22 @@ export function resolveStorageSubdir(category) {
       return STORAGE.UPLOAD_DIR;
   }
 }
+
+/**
+ * Tentukan direktori relatif (key) berdasarkan kategori berkas — identik
+ * dengan format `file_path` pada tabel `files`, dipakai driver blob.
+ */
+export function resolveStorageRelativeDir(category) {
+  switch (category) {
+    case 'avatar':
+      return 'avatars';
+    case 'material':
+      return 'materials';
+    case 'assignment':
+      return 'assignments';
+    case 'submission':
+      return 'submissions';
+    default:
+      return '';
+  }
+}

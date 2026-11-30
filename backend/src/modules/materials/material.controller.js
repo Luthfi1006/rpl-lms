@@ -1,7 +1,7 @@
-import { createReadStream } from 'node:fs';
 import { MaterialService } from './material.service.js';
 import { apiResponse } from '../../utils/apiResponse.js';
 import { extractClientInfo } from '../../middlewares/audit.middleware.js';
+import { openReadStream } from '../../utils/fileStore.js';
 
 export class MaterialController {
   static async createMaterial(req, res, next) {
@@ -78,7 +78,7 @@ export class MaterialController {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'private, no-store');
 
-      const stream = createReadStream(download.filePath);
+      const stream = await openReadStream(download.fileKey);
       stream.once('error', (error) => {
         if (res.headersSent) {
           console.error('[MaterialController] Gagal mengirim stream materi:', error);

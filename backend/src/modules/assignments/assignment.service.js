@@ -1,5 +1,3 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import prisma from '../../config/prisma.js';
 import { STORAGE } from '../../config/env.js';
@@ -10,8 +8,9 @@ import { NotificationService } from '../notifications/notification.service.js';
 import { buildAssignmentCreatedNotification, buildAssignmentPublishedNotification } from '../notifications/notification.templates.js';
 import { AppError } from '../../utils/errors.js';
 import { ensureCanManageClass, ensureCanReadClass, getStudentRecordOrThrow } from '../../utils/ownership.js';
-import { generateStorageName, resolveStorageSubdir, sanitizeFilename, DOCUMENT_MIME_TYPES } from '../../utils/storage.js';
+import { generateStorageName, sanitizeFilename, DOCUMENT_MIME_TYPES } from '../../utils/storage.js';
 import { assertDocumentSignature } from '../../utils/fileSignature.js';
+import { fileExists, putFile, removeFile } from '../../utils/fileStore.js';
 
 const FILE_SELECT = {
   id: true,
@@ -74,7 +73,7 @@ function getFilePath(file) {
   if (path.normalize(file.file_path) !== expected) {
     throw new AppError('Lokasi berkas tugas tidak valid', 500);
   }
-  return path.resolve(resolveStorageSubdir('assignment'), file.storage_name);
+  return expected;
 }
 
 async function writeAssignmentFile(file, userId) {
@@ -85,11 +84,13 @@ async function writeAssignmentFile(file, userId) {
     throw new AppError('Nama berkas tugas harus berisi maksimal 255 karakter', 400);
   }
   const storageName = generateStorageName(file.originalname);
-  const directory = resolveStorageSubdir('assignment');
-  await fs.mkdir(directory, { recursive: true });
-  const destination = path.resolve(directory, storageName);
-  await fs.writeFile(destination, file.buffer, { flag: 'wx' });
-  return { destination, originalName, storageName, filePath: path.join('assignments', storageName), extension };
+  const { key } = await putFile({
+    category: 'assignment',
+    storageName,
+    buffer: file.buffer,
+    contentType: DOCUMENT_MIME_TYPES[extension][0],
+  });
+  return { destination: key, key, originalName, storageName, filePath: path.join('assignments', storageName), extension };
 }
 
 export class AssignmentService {
@@ -173,7 +174,7 @@ export class AssignmentService {
       }
       return result;
     } catch (error) {
-      if (written) await fs.unlink(written.destination).catch(() => {});
+      if (written) await removeFile(written.key).catch(() => {});
       throw error;
     }
   }
@@ -262,21 +263,14 @@ export class AssignmentService {
     }
 
     let written = null;
-    let quarantined = null;
-    let oldSourcePath = null;
+    let oldFileKey = null;
     try {
       written = file ? await writeAssignmentFile(file, user.id) : null;
       const oldFile = assignment.soal;
       if (written && oldFile) {
-        const oldPath = getFilePath(oldFile);
-        oldSourcePath = oldPath;
-        quarantined = `${oldPath}.replacing-${crypto.randomUUID()}`;
-        try {
-          await fs.rename(oldPath, quarantined);
-        } catch (error) {
-          if (error.code !== 'ENOENT') throw error;
-          quarantined = null;
-        }
+        // Key lama hanya dihapus SETELAH transaksi DB sukses — key blob
+        // immutable sehingga tidak butuh quarantine/rename.
+        oldFileKey = getFilePath(oldFile);
       }
 
       const result = await prisma.$transaction(async (tx) => {
@@ -322,7 +316,7 @@ export class AssignmentService {
         });
         return serializeAssignment(updated);
       });
-      if (quarantined) await fs.unlink(quarantined).catch(() => {});
+      if (oldFileKey) await removeFile(oldFileKey).catch(() => {});
       // Notifikasi best-effort: transisi draft → terbit (FR-057).
       if (!assignment.is_published && payload.is_published === true && updated.is_published) {
         const [recipientIds, classRow] = await Promise.all([
@@ -350,10 +344,7 @@ export class AssignmentService {
       }
       return result;
     } catch (error) {
-      if (written) await fs.unlink(written.destination).catch(() => {});
-      if (quarantined) {
-        await fs.rename(quarantined, oldSourcePath).catch(() => {});
-      }
+      if (written) await removeFile(written.key).catch(() => {});
       throw error;
     }
   }
@@ -370,38 +361,32 @@ export class AssignmentService {
     if (!assignment) throw new AppError('Tugas tidak ditemukan', 404);
     ensureCanManageClass(assignment.meeting.class, user);
 
-    const paths = [];
-    if (assignment.soal) paths.push({ source: getFilePath(assignment.soal), quarantine: null });
+    const fileKeys = [];
+    if (assignment.soal) fileKeys.push(getFilePath(assignment.soal));
     for (const submission of assignment.submissions) {
-      paths.push({ source: getSubmissionFilePath(submission.file), quarantine: null });
+      fileKeys.push(getSubmissionFilePath(submission.file));
     }
-    for (const item of paths) {
-      item.quarantine = `${item.source}.deleting-${crypto.randomUUID()}`;
-      try { await fs.rename(item.source, item.quarantine); } catch (error) { if (error.code !== 'ENOENT') throw error; item.quarantine = null; }
-    }
-    try {
-      await prisma.$transaction(async (tx) => {
-        await tx.assignment.delete({ where: { id: assignmentId } });
-        for (const file of [assignment.soal, ...assignment.submissions.map((s) => s.file)]) {
-          if (file) await tx.file.deleteMany({ where: { id: file.id } });
-        }
-        await AuditLogService.record({
-          userId: user.id,
-          action: 'DELETE_ASSIGNMENT',
-          entity: AUDIT_ENTITIES.ASSIGNMENTS,
-          entityId: assignmentId,
-          oldValues: { title: assignment.title, file_ids: [assignment.file_soal_id, ...assignment.submissions.map((s) => s.file_id)].filter(Boolean) },
-          ipAddress,
-          userAgent,
-          dbClient: tx,
-        });
+
+    await prisma.$transaction(async (tx) => {
+      await tx.assignment.delete({ where: { id: assignmentId } });
+      for (const file of [assignment.soal, ...assignment.submissions.map((s) => s.file)]) {
+        if (file) await tx.file.deleteMany({ where: { id: file.id } });
+      }
+      await AuditLogService.record({
+        userId: user.id,
+        action: 'DELETE_ASSIGNMENT',
+        entity: AUDIT_ENTITIES.ASSIGNMENTS,
+        entityId: assignmentId,
+        oldValues: { title: assignment.title, file_ids: [assignment.file_soal_id, ...assignment.submissions.map((s) => s.file_id)].filter(Boolean) },
+        ipAddress,
+        userAgent,
+        dbClient: tx,
       });
-      for (const item of paths) if (item.quarantine) await fs.unlink(item.quarantine).catch(() => {});
-      return { id: assignmentId };
-    } catch (error) {
-      for (const item of paths) if (item.quarantine) await fs.rename(item.quarantine, item.source).catch(() => {});
-      throw error;
-    }
+    });
+    // Berkas dihapus SETELAH transaksi DB sukses (key blob immutable);
+    // saat transaksi gagal, seluruh berkas tetap utuh.
+    for (const key of fileKeys) await removeFile(key).catch(() => {});
+    return { id: assignmentId };
   }
 
   static async getAssignmentFileForDownload({ assignmentId, user }) {
@@ -413,9 +398,10 @@ export class AssignmentService {
     await ensureCanReadClass({ user, classRecord: assignment.meeting.class, classId: assignment.meeting.class_id });
     if (user.role === ROLES.MAHASISWA && !assignment.is_published) throw new AppError('Tugas tidak ditemukan', 404);
     if (!assignment.soal) throw new AppError('Tugas tidak memiliki berkas soal', 404);
-    const filePath = getFilePath(assignment.soal);
-    try { await fs.access(filePath); } catch { throw new AppError('Berkas soal tidak ditemukan', 404); }
-    return { filePath, fileName: assignment.soal.original_name, mimeType: assignment.soal.mime_type };
+    const fileKey = getFilePath(assignment.soal);
+    const exists = await fileExists(fileKey);
+    if (!exists) throw new AppError('Berkas soal tidak ditemukan', 404);
+    return { fileKey, fileName: assignment.soal.original_name, mimeType: assignment.soal.mime_type };
   }
 }
 
@@ -423,5 +409,5 @@ function getSubmissionFilePath(file) {
   if (!file?.storage_name || path.basename(file.storage_name) !== file.storage_name) throw new AppError('Metadata berkas submission tidak valid', 500);
   const expected = path.join('submissions', file.storage_name);
   if (path.normalize(file.file_path) !== expected) throw new AppError('Lokasi berkas submission tidak valid', 500);
-  return path.resolve(resolveStorageSubdir('submission'), file.storage_name);
+  return expected;
 }

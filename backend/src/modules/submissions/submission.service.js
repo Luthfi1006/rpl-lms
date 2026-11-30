@@ -1,5 +1,3 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import prisma from '../../config/prisma.js';
 import { ROLES } from '../../constants/roles.js';
@@ -10,8 +8,9 @@ import { NotificationService } from '../notifications/notification.service.js';
 import { buildGradePublishedNotification } from '../notifications/notification.templates.js';
 import { AppError } from '../../utils/errors.js';
 import { ensureCanReadClass, ensureCanManageClass, ensureEnrolledInClass, getStudentRecordOrThrow } from '../../utils/ownership.js';
-import { DOCUMENT_MIME_TYPES, generateStorageName, resolveStorageSubdir, sanitizeFilename } from '../../utils/storage.js';
+import { DOCUMENT_MIME_TYPES, generateStorageName, sanitizeFilename } from '../../utils/storage.js';
 import { assertDocumentSignature } from '../../utils/fileSignature.js';
+import { fileExists, putFile, removeFile } from '../../utils/fileStore.js';
 
 const FILE_SELECT = {
   id: true,
@@ -53,7 +52,7 @@ function getSubmissionFilePath(file) {
   if (path.normalize(file.file_path) !== expected) {
     throw new AppError('Lokasi berkas submission tidak valid', 500);
   }
-  return path.resolve(resolveStorageSubdir('submission'), file.storage_name);
+  return path.join('submissions', file.storage_name);
 }
 
 async function writeSubmissionFile(file, userId) {
@@ -74,12 +73,15 @@ async function writeSubmissionFile(file, userId) {
     throw new AppError('Nama berkas jawaban harus berisi maksimal 255 karakter', 400);
   }
   const storageName = generateStorageName(file.originalname);
-  const directory = resolveStorageSubdir('submission');
-  await fs.mkdir(directory, { recursive: true });
-  const destination = path.resolve(directory, storageName);
-  await fs.writeFile(destination, file.buffer, { flag: 'wx' });
+  const { key } = await putFile({
+    category: 'submission',
+    storageName,
+    buffer: file.buffer,
+    contentType: DOCUMENT_MIME_TYPES[extension][0],
+  });
   return {
-    destination,
+    destination: key,
+    key,
     originalName,
     storageName,
     filePath: path.join('submissions', storageName),
@@ -118,18 +120,13 @@ export class SubmissionService {
     }
 
     let written = null;
-    let quarantined = null;
+    let oldFileKey = null;
     try {
       written = await writeSubmissionFile(file, user.id);
       if (existing) {
-        const oldPath = getSubmissionFilePath(existing.file);
-        quarantined = `${oldPath}.replacing-${crypto.randomUUID()}`;
-        try {
-          await fs.rename(oldPath, quarantined);
-        } catch (error) {
-          if (error.code !== 'ENOENT') throw error;
-          quarantined = null;
-        }
+        // Key lama hanya dihapus SETELAH transaksi DB sukses — key blob
+        // immutable sehingga tidak butuh quarantine/rename.
+        oldFileKey = getSubmissionFilePath(existing.file);
       }
       const submission = await prisma.$transaction(async (tx) => {
         const fileRecord = await tx.file.create({
@@ -181,13 +178,10 @@ export class SubmissionService {
         return upserted;
       });
 
-      if (quarantined) await fs.unlink(quarantined).catch(() => {});
+      if (oldFileKey) await removeFile(oldFileKey).catch(() => {});
       return { created: !existing, submission: serializeSubmission(submission) };
     } catch (error) {
-      if (written) await fs.unlink(written.destination).catch(() => {});
-      if (quarantined) {
-        await fs.rename(quarantined, getSubmissionFilePath(existing.file)).catch(() => {});
-      }
+      if (written) await removeFile(written.key).catch(() => {});
       throw error;
     }
   }
@@ -266,9 +260,10 @@ export class SubmissionService {
     } else {
       ensureCanManageClass(submission.assignment.meeting.class, user);
     }
-    const filePath = getSubmissionFilePath(submission.file);
-    try { await fs.access(filePath); } catch { throw new AppError('Berkas jawaban tidak ditemukan', 404); }
-    return { filePath, fileName: submission.file.original_name, mimeType: submission.file.mime_type };
+    const fileKey = getSubmissionFilePath(submission.file);
+    const exists = await fileExists(fileKey);
+    if (!exists) throw new AppError('Berkas jawaban tidak ditemukan', 404);
+    return { fileKey, fileName: submission.file.original_name, mimeType: submission.file.mime_type };
   }
 
   static async gradeSubmission({ submissionId, payload, user, ipAddress, userAgent }) {

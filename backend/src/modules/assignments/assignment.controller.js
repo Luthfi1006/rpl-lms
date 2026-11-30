@@ -1,7 +1,7 @@
-import { createReadStream } from 'node:fs';
 import { AssignmentService } from './assignment.service.js';
 import { apiResponse } from '../../utils/apiResponse.js';
 import { extractClientInfo } from '../../middlewares/audit.middleware.js';
+import { openReadStream } from '../../utils/fileStore.js';
 
 export class AssignmentController {
   static async create(req, res, next) {
@@ -68,7 +68,7 @@ export class AssignmentController {
       res.setHeader('Content-Type', download.mimeType);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'private, no-store');
-      const stream = createReadStream(download.filePath);
+      const stream = await openReadStream(download.fileKey);
       stream.once('error', (error) => {
         if (res.headersSent) { res.destroy(); return; }
         next(error);
