@@ -4,7 +4,8 @@
  * Konfigurasi Sistem Master Data Admin (Fase 4, FR-049 & FR-050, BR-007, BR-008):
  * - Membaca konfigurasi efektif sistem via GET /admin/config.
  * - Memperbarui kebijakan berkas: daftar ekstensi diizinkan (subset aman .pdf, .docx, .xlsx, .zip) dan batas ukuran berkas (5-10 MB).
- * - Ambang kehadiran perkuliahan untuk syarat ujian (0-100%).
+ * - Ambang kehadiran UTS/UAS dikelola terpisah oleh `AttendanceThresholdCard`
+ *   (MVP 5 Fase 1) agar penyimpanan parsial tidak saling menimpa.
  * - Menyimpan pembaruan via PUT /admin/config.
  * - Menampilkan peringatan dampak konfigurasi pada sistem secara keseluruhan.
  * - Zero fixture: seluruh data tersimpan dan terbaca dari database backend.
@@ -17,10 +18,11 @@ import {
   Alert,
   Skeleton,
 } from '../../components/ui';
-import { systemConfigSchema } from '../../lib/validation';
+import { filePolicySchema } from '../../lib/validation';
 import { useToast } from '../hooks/useToast';
 import Toast from '../components/Toast';
 import { HttpApiError } from '../../types/api';
+import AttendanceThresholdCard from './config/AttendanceThresholdCard';
 
 const ALL_SAFE_EXTENSIONS = ['.pdf', '.docx', '.xlsx', '.zip'];
 
@@ -38,7 +40,6 @@ export default function KonfigurasiSistem({ onNavigate }: KonfigurasiSistemProps
   // Form State
   const [allowedExtensions, setAllowedExtensions] = useState<string[]>([...ALL_SAFE_EXTENSIONS]);
   const [maxSizeMb, setMaxSizeMb] = useState<number>(10);
-  const [attendanceThreshold, setAttendanceThreshold] = useState<number>(70);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Sync state when config loads
@@ -49,9 +50,6 @@ export default function KonfigurasiSistem({ onNavigate }: KonfigurasiSistemProps
       }
       if (typeof config.file?.max_size_mb === 'number') {
         setMaxSizeMb(config.file.max_size_mb);
-      }
-      if (typeof config.attendance?.threshold_percentage === 'number') {
-        setAttendanceThreshold(config.attendance.threshold_percentage);
       }
     }
   }, [config]);
@@ -71,8 +69,9 @@ export default function KonfigurasiSistem({ onNavigate }: KonfigurasiSistemProps
   const handleResetDefaults = () => {
     setAllowedExtensions([...ALL_SAFE_EXTENSIONS]);
     setMaxSizeMb(10);
-    setAttendanceThreshold(70);
-    showToast('Parameter dikembalikan ke nilai standar rekomendasi kampus (belum disimpan ke server).');
+    showToast(
+      'Kebijakan berkas dikembalikan ke nilai standar rekomendasi kampus (belum disimpan ke server).'
+    );
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -82,30 +81,27 @@ export default function KonfigurasiSistem({ onNavigate }: KonfigurasiSistemProps
     // Guard non-finite: nilai selain angka valid (mis. NaN dari state yang
     // diisi programatik) ditolak sebelum skema; input kosong menghasilkan
     // Number('') = 0 dan ditangkap oleh rentang skema di bawah.
-    if (!Number.isFinite(maxSizeMb) || !Number.isFinite(attendanceThreshold)) {
-      setActionError('Nilai konfigurasi wajib berupa angka yang valid.');
+    if (!Number.isFinite(maxSizeMb)) {
+      setActionError('Ukuran berkas wajib berupa angka yang valid.');
       return;
     }
 
-    const parsed = systemConfigSchema.safeParse({
+    const parsed = filePolicySchema.safeParse({
       allowed_extensions: allowedExtensions,
       max_size_mb: maxSizeMb,
-      threshold_percentage: attendanceThreshold,
     });
 
     if (!parsed.success) {
-      setActionError(parsed.error.issues[0]?.message ?? 'Konfigurasi sistem tidak valid.');
+      setActionError(parsed.error.issues[0]?.message ?? 'Kebijakan berkas tidak valid.');
       return;
     }
 
     try {
+      // Kirim parsial: ambang kehadiran dikelola AttendanceThresholdCard.
       await updateMutation.mutateAsync({
         file: {
           allowed_extensions: allowedExtensions,
           max_size_mb: maxSizeMb,
-        },
-        attendance: {
-          threshold_percentage: attendanceThreshold,
         },
       });
       showToast('Konfigurasi sistem berhasil diperbarui dan diterapkan ke seluruh server.');
@@ -286,47 +282,8 @@ export default function KonfigurasiSistem({ onNavigate }: KonfigurasiSistemProps
             </div>
           </div>
 
-          {/* Section 2: Ambang Kehadiran Perkuliahan */}
-          <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/30 space-y-5">
-            <div className="flex items-center gap-3 pb-3 border-b border-outline-variant/20">
-              <div className="w-10 h-10 rounded-xl bg-info-container text-on-info-container flex items-center justify-center">
-                <span className="material-symbols-outlined text-[24px]">fact_check</span>
-              </div>
-              <div>
-                <h2 className="font-title-lg text-title-lg font-bold text-on-surface">
-                  2. Ambang Batas Kehadiran Ujian (FR-050)
-                </h2>
-                <p className="font-body-sm text-body-sm text-on-surface-variant">
-                  Persentase minimal kehadiran mahasiswa dari total 16 sesi untuk berhak mengikuti UTS / UAS.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <label htmlFor="attendance-threshold" className="block font-label-md text-label-md font-semibold text-on-surface">
-                Ambang Batas Kelayakan Ujian (0% – 100%)
-              </label>
-              <div className="flex flex-col md:flex-row md:items-center gap-4">
-                <div className="relative w-48">
-                  <input
-                    id="attendance-threshold"
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={attendanceThreshold}
-                    onChange={(e) => setAttendanceThreshold(Number(e.target.value))}
-                    className="w-full h-11 px-3.5 pr-10 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface font-semibold focus:outline-2 focus:outline-primary"
-                  />
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant font-semibold text-sm">
-                    %
-                  </span>
-                </div>
-                <p className="font-body-sm text-body-sm text-on-surface-variant">
-                  Standar akademik kampus: <strong>70%</strong> kehadiran (minimal 11–12 pertemuan dari 16 pertemuan).
-                </p>
-              </div>
-            </div>
-          </div>
+          {/* Section 2: Ambang kehadiran dipindah ke AttendanceThresholdCard
+              agar PUT parsial tidak saling menimpa dengan kebijakan berkas. */}
 
           {/* Warning Impact Banner */}
           <Alert variant="warning">
@@ -353,6 +310,8 @@ export default function KonfigurasiSistem({ onNavigate }: KonfigurasiSistemProps
           </div>
         </form>
       )}
+
+      <AttendanceThresholdCard />
     </div>
   );
 }

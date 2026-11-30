@@ -244,3 +244,31 @@ export const systemConfigSchema = z.object({
 });
 
 export type SystemConfigFormValues = z.infer<typeof systemConfigSchema>;
+
+/**
+ * MVP 5 Fase 1 — kebijakan berkas dipisah dari ambang kehadiran agar kartu
+ * ambang dapat menyimpan `PUT /admin/config` parsial tanpa menimpa kebijakan
+ * berkas (dan sebaliknya). Mencerminkan `updateConfigSchema` backend.
+ */
+export const filePolicySchema = z.object({
+  allowed_extensions: z
+    .array(z.string())
+    .min(1, 'Pilih minimal satu ekstensi berkas yang diizinkan'),
+  max_size_mb: z.number().int().min(5, 'Ukuran berkas minimal 5 MB').max(10, 'Ukuran berkas maksimal 10 MB'),
+});
+
+export type FilePolicyFormValues = z.infer<typeof filePolicySchema>;
+
+/**
+ * Ambang kehadiran untuk gatekeeping UTS/UAS (FR-050, BR-003).
+ * Rentang 0–100 inklusif; bilangan bulat agar konsisten dengan backend.
+ */
+export const attendanceThresholdSchema = z.object({
+  threshold_percentage: z
+    .number({ message: 'Ambang kehadiran harus berupa angka' })
+    .int('Ambang kehadiran harus berupa bilangan bulat')
+    .min(0, 'Ambang kehadiran minimal 0%')
+    .max(100, 'Ambang kehadiran maksimal 100%'),
+});
+
+export type AttendanceThresholdFormValues = z.infer<typeof attendanceThresholdSchema>;

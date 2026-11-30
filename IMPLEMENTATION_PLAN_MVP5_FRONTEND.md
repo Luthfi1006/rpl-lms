@@ -246,15 +246,19 @@ frontend/src/
 - **Fase 4 memiliki bagian modular:** kolom kehadiran dapat dibangun sekarang dari `attendance-recap`; kolom nilai menunggu backend.
 - **Fase 6** hanya menutup fase yang benar-benar aktif; jangan menandai rilis bila masih ada fase `⏸️` yang menjadi syarat MVP 5.
 
-### Fase 1 — Konfigurasi Ambang Kehadiran (⬜, dapat dikerjakan sekarang)
+### Fase 1 — Konfigurasi Ambang Kehadiran (✅, dapat dikerjakan sekarang)
 
-- [ ] `AttendanceThresholdCard` di `/admin/config`: input 0–100 (default 70), penjelasan dampak pada akses UTS/UAS.
-- [ ] Validasi klien + pemetaan error 400; simpan `PUT /admin/config`; invalidasi cache konfigurasi.
-- [ ] Tampilkan nilai efektif dari `GET /admin/config` (bukan asumsi default).
-- [ ] Konfirmasi perubahan disertai ringkasan sebelum/sesudah.
-- [ ] Test: baca, ubah valid, ubah invalid, 403.
+- [x] `AttendanceThresholdCard` di `/admin/config`: input 0–100 (default 70), penjelasan dampak pada akses UTS/UAS.
+- [x] Validasi klien + pemetaan error 400; simpan `PUT /admin/config`; invalidasi cache konfigurasi.
+- [x] Tampilkan nilai efektif dari `GET /admin/config` (bukan asumsi default).
+- [x] Konfirmasi perubahan disertai ringkasan sebelum/sesudah.
+- [x] Test: baca, ubah valid, ubah invalid, 403.
 
 **DoD fase:** admin dapat mengubah ambang kehadiran dan UI menampilkan nilai efektif.
+
+> **Deviasi tercatat:** ambang kehadiran dipindah keluar dari form kebijakan berkas
+> menjadi kartu mandiri agar `PUT /admin/config` parsial tidak saling menimpa
+> (form berkas tidak lagi mengirim `attendance`, dan sebaliknya).
 
 ---
 
@@ -386,7 +390,7 @@ frontend/src/
 
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
-| 1 — Ambang Kehadiran | P1 | ⬜ | — | — | — | Dapat dikerjakan sekarang |
+| 1 — Ambang Kehadiran | P1 | ✅ | 2026-12-01 | 2026-12-01 | `admin.attendanceThreshold` (7 tes) + `admin.config` (6 tes) hijau | Integrasi API riil `GET/PUT /admin/config` |
 | 2 — Audit Trail | P1 | ⬜ | — | — | — | Dapat dikerjakan sekarang |
 | 3 — Ujian & Gatekeeping | ⏸ P1 | ⏸️ | — | — | — | Menunggu backend MVP 5 |
 | 4 — Rekap Nilai & Ekspor | ⏸ P1 | ⏸️ | — | — | — | Kehadiran bisa; nilai menunggu backend |
@@ -398,6 +402,7 @@ frontend/src/
 | Tanggal | Fase | Ringkasan | File utama | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 5 dibuat; fase terblokir ditandai ⏸️ | `IMPLEMENTATION_PLAN_MVP5_FRONTEND.md` | — | — |
+| 2026-12-01 | 1 — Ambang Kehadiran | `AttendanceThresholdCard` mandiri: nilai efektif dari `GET /admin/config`, validasi 0–100, konfirmasi sebelum/sesudah, `PUT` parsial, pemetaan 400/403, invalidasi cache config | `AttendanceThresholdCard.tsx`, `KonfigurasiSistem.tsx`, `lib/validation.ts`, `tests/integration/admin.attendanceThreshold.test.tsx` | `npm run typecheck` ✓ · `npm run build` ✓ · `vitest admin.attendanceThreshold + admin.config` 13/13 ✓ · suite penuh 491/493 (2 tes skeleton kuis flaky, sudah gagal sebelum perubahan) | belum commit |
 
 **Format baris baru:**
 
