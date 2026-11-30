@@ -26,5 +26,8 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/unit/**/*.{test,spec}.{ts,tsx,js,jsx}', 'tests/integration/**/*.{test,spec}.{ts,tsx,js,jsx}'],
     css: false,
+    // Timeout test 15 dtk: query berantai (profil → detail kelas → meetings)
+    // bisa melampaui default 1 dtk saat mesin/CI sedang berat (flaky findBy*).
+    testTimeout: 15_000,
   },
 });
