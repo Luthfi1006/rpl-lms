@@ -162,7 +162,7 @@ KONTRAK      : pastikan operasi baru terdaftar di REQUIRED_OPERATIONS (tests/ope
    `GET /api/admin/monitoring` menghitung metrik dari tabel yang ada (kelas, enrollment, tugas, submission, kuis, ujian, presensi) dan feed aktivitas dari `audit_logs`. Tidak ada tabel materialized view pada MVP 5; optimasi indeks dicatat sebagai risiko.
 
 10. **Kontrak baru aditif dan terpusat di OpenAPI.**
-    Endpoint `exams`/`exam-attempts` adalah pembungkus tipis yang mendelegasikan ke service kuis; endpoint kuis lama tetap berfungsi. OpenAPI naik dari `1.4.1` → **`1.5.0`**, dan `REQUIRED_OPERATIONS` di `tests/openapi.js` wajib diperbarui agar coverage dua arah tetap hijau.
+    Endpoint `exams` memakai `ExamService` mandiri di atas tabel `Quiz` (bukan pembungkus tipis ke `QuizService`), sedangkan relasi attempt ujian tetap memakai permukaan `/exam-attempts`; endpoint kuis lama tetap berfungsi. OpenAPI naik dari `1.4.1` → **`1.5.0`**, dan `REQUIRED_OPERATIONS` di `tests/openapi.js` wajib diperbarui agar coverage dua arah tetap hijau.
 
 11. **Notifikasi ujian memakai mesin notifikasi yang sama.**
     Tambahkan `NotificationType.EXAM_PUBLISHED`; publish ujian mengirim notifikasi ber-deep-link `/classes/:classId/exams/:examId` dengan dedupe `exam:<examId>:published`. Nilai ujian dirilis memakai `GRADE_PUBLISHED` yang sudah ada.
@@ -677,7 +677,8 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | 2026-11-29 | 0 | Skema AssessmentType dan EXAM_PUBLISHED, migrasi aditif tanpa drift, helper GRADE_WEIGHTS dan pembulatan akademik, computeEligibility murni + ExamEligibilityService, konsumsi ambang ConfigService pada respons kelas/pertemuan, suite mvp5-phase0.test.js | `schema.prisma`, `academic.js`, `examEligibility.service.js`, `user-classes.service.js`, `meeting.service.js`, `mvp5-phase0.test.js` | `npm test` 337/337 lulus, 0 gagal (baseline 327 + 10 baru), 60 suite | `00c3da5` |
 | 2026-11-29 | 0 | Menutup review PR #87: dokumentasi rumus eligibility Bab 9.1, kontrak Meeting OpenAPI 1.4.2, normalisasi ambang fail-closed, invariant bobot 100%, tes 0 sesi ambang 0, eliminasi query ganda mahasiswa, dan pemulihan konfigurasi tes | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md`, `openapi.yaml`, `examEligibility.service.js`, `mvp5-phase0.test.js`, `user-classes.service.js` | `npm test` 339/339 lulus (12/12 phase0), 60 suite, 0 gagal | 1685023 |
 | 2026-11-29 | 1 | Implementasi Manajemen UTS/UAS: CRUD ujian di atas Quiz, validasi P-8/P-16 dan duplikasi, soal pilihan ganda/esai, publish/tarik publish, notifikasi EXAM_PUBLISHED, audit aksi exam, serta integrasi OpenAPI 1.5.0. Perbaikan tes timeline MVP 4 memakai filter class_id agar isolasi dosen benar. | `exam.service.js`, `exam.dto.js`, `exam.controller.js`, `exam.routes.js`, `mvp5-phase1.test.js`, `mvp4-phase2.test.js`, `openapi.yaml`, `REQUIRED_OPERATIONS` | Fase 1 1/1 lulus; `prisma validate` valid; `npm test` 340/340 lulus, 61 suite, 0 gagal | 8128403 |
-| 2026-11-30 | 1 | Menutup temuan review PR #90: isolasi kuis-ujian pada service kuis, attempt, dan timeline; kontrak OpenAPI ExamSummary/UpdateExamQuestionRequest/ExamQuestionResponse; blokir mutasi setelah attempt dan unpublish; validasi opsi soal; guard duplikasi paralel; kembalikan mvp4-phase2.test.js; regresi integrasi 5/5. | `quiz.service.js`, `quizAttempt.service.js`, `timeline.service.js`, `exam.service.js`, `exam.dto.js`, `auditEntities.js`, `openapi.yaml`, `mvp5-phase1.test.js` | `mvp5-phase1.test.js` 5/5 lulus; `npm test` 344/344 lulus, 61 suite, 0 gagal | `2f9310c` |
+| 2026-11-30 | 1 | Menutup temuan review PR #90: isolasi kuis-ujian pada service kuis, attempt, dan timeline; kontrak OpenAPI ExamSummary/UpdateExamQuestionRequest/ExamQuestionResponse; blokir mutasi setelah attempt dan unpublish; validasi opsi soal; guard duplikasi paralel; `mvp4-phase2.test.js` dikembalikan ke versi `main` (perubahan timeline pada commit 8128403 di-revert); regresi integrasi 5/5. | `quiz.service.js`, `quizAttempt.service.js`, `timeline.service.js`, `exam.service.js`, `exam.dto.js`, `auditEntities.js`, `openapi.yaml`, `mvp5-phase1.test.js` | `mvp5-phase1.test.js` 5/5 lulus; `npm test` 344/344 lulus, 61 suite, 0 gagal | `2f9310c` |
+| 2026-11-30 | 1 | Menyelaraskan dokumentasi pasca-merge PR #94: urutan §9.1/§9.2, Keputusan 10 memakai `ExamService` mandiri, catatan revert `mvp4-phase2.test.js`, konstanta `EXAM_ASSESSMENT_TYPES` pada eligibility, dan tes isolasi endpoint attempt ujian. | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md`, `examEligibility.service.js`, `mvp5-phase1.test.js` | `mvp5-phase1.test.js` 5/5 lulus; `npm test` 344/344 lulus, 61 suite, 0 gagal | `7c70d43` |
 
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
@@ -702,12 +703,6 @@ Sebuah fase baru boleh ditandai `✅` bila **semua** syarat berikut terpenuhi:
 
 Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesai. Sumber kebenaran tetap `backend/docs/openapi.yaml`.
 
-### 9.2 Catatan implementasi Fase 1 dan deviasi desain
-
-- Endpoint UTS/UAS memakai `ExamService` mandiri di atas tabel dan relasi `Quiz`, bukan thin wrapper penuh ke `QuizService`. Keputusan ini menjaga isolasi `assessment_type`, memisahkan konstanta audit (`AUDIT_ENTITIES.EXAMS` dan `EXAM_AUDIT_ACTIONS`) serta notifikasi ujian, dan menegakkan aturan khusus ujian (pertemuan P-8/P-16, cek `close_at` saat publish, serta larangan mutasi/unpublish setelah ada attempt) tanpa mengubah perilaku kuis MVP 4.
-- `AUDIT_ENTITIES.EXAMS` menggunakan nilai database `exams`; penamaan plural ini dipakai konsisten pada audit log dan kontrak implementasi.
-- Seluruh endpoint kuis dan collector timeline kuis memfilter `assessment_type = QUIZ`, sedangkan endpoint ujian hanya menerima `UTS`/`UAS`. ID silang antar-resource mengembalikan `404` untuk mencegah bypass gatekeeping Fase 2.
-
 ### 9.1 Rumus eligibility (dipakai Fase 2 & 3)
 
 - `attendance_percentage = totalSessions > 0 ? round2(attended / totalSessions * 100) : 0`.
@@ -716,6 +711,12 @@ Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesa
 - `shortfall_percentage = eligible ? 0 : round2(max(0, threshold_percentage - attendance_percentage))`.
 - Denominator `totalSessions` hanya sesi presensi yang pernah dibuka pada pertemuan reguler (`is_exam = false`) dengan `meeting_number < exam.meeting_number` (sebelum P-8/P-16).
 - Hanya status `HADIR` yang menambah kehadiran; `SAKIT`, `IZIN`, dan `ALPA` tidak menambah kehadiran.
+
+### 9.2 Catatan implementasi Fase 1 dan deviasi desain
+
+- Endpoint UTS/UAS memakai `ExamService` mandiri di atas tabel dan relasi `Quiz`, bukan thin wrapper penuh ke `QuizService`. Keputusan ini menjaga isolasi `assessment_type`, memisahkan konstanta audit (`AUDIT_ENTITIES.EXAMS` dan `EXAM_AUDIT_ACTIONS`) serta notifikasi ujian, dan menegakkan aturan khusus ujian (pertemuan P-8/P-16, cek `close_at` saat publish, serta larangan mutasi/unpublish setelah ada attempt) tanpa mengubah perilaku kuis MVP 4.
+- `AUDIT_ENTITIES.EXAMS` menggunakan nilai database `exams`; penamaan plural ini dipakai konsisten pada audit log dan kontrak implementasi.
+- Seluruh endpoint kuis dan collector timeline kuis memfilter `assessment_type = QUIZ`, sedangkan endpoint ujian hanya menerima `UTS`/`UAS`. ID silang antar-resource mengembalikan `404` untuk mencegah bypass gatekeeping Fase 2.
 
 1. **Endpoint ujian baru** — `/api/classes/:classId/exams`, `/api/exams/:id`, `/api/exams/:id/publish`, `/api/exams/:id/questions`, `/api/exams/:id/attempts`, `/api/exam-attempts/:attemptId`. Pola meniru kuis MVP 4 sehingga komponentimer/navigator/autosave dapat dipakai ulang.
 2. **Eligibility** — `GET /api/classes/:classId/exams/:examId/eligibility` mengembalikan `eligible`, `attendance_percentage`, `threshold_percentage`, `attended`, `total_sessions`, `sessions_needed`, `shortfall_percentage`, dan `reason`. Frontend **tidak** menghitung sendiri dan wajib fail-closed bila request gagal. *Catatan deviasi/signature:* `getExamEligibility({ user, classId, examId, studentId })` mewajibkan `studentId` untuk Dosen/Admin (`400` bila kosong), sedangkan untuk Mahasiswa target otomatis diambil dari record diri sendiri.
