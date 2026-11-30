@@ -44,6 +44,9 @@ export const AUDIT_ENTITIES = {
   // MVP 4: kuis interaktif (FR-025, FR-040–FR-041)
   QUIZZES: 'quizzes',
   QUIZ_ATTEMPTS: 'quiz_attempts',
+
+  // MVP 5: UTS/UAS
+  EXAMS: 'exams',
 };
 
 /**
@@ -75,3 +78,16 @@ export function normalizeAuditEntity(entity) {
 export function isKnownAuditEntity(entity) {
   return AUDIT_ENTITY_VALUES.includes(normalizeAuditEntity(entity));
 }
+
+/**
+ * Konstanta aksi audit untuk manajemen ujian UTS/UAS (MVP 5 Fase 1).
+ */
+export const EXAM_AUDIT_ACTIONS = Object.freeze({
+  CREATE_EXAM: 'CREATE_EXAM',
+  UPDATE_EXAM: 'UPDATE_EXAM',
+  DELETE_EXAM: 'DELETE_EXAM',
+  PUBLISH_EXAM: 'PUBLISH_EXAM',
+  CREATE_EXAM_QUESTION: 'CREATE_EXAM_QUESTION',
+  UPDATE_EXAM_QUESTION: 'UPDATE_EXAM_QUESTION',
+  DELETE_EXAM_QUESTION: 'DELETE_EXAM_QUESTION',
+});

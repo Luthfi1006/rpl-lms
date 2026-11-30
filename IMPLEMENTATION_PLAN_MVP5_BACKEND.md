@@ -275,13 +275,13 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 **Langkah:**
 
-- [ ] Tambahkan `AUDIT_ENTITIES.EXAM` dan konstanta aksi terkait.
-- [ ] Buat `src/modules/exams/exam.service.js` yang mendelegasikan ke `QuizService` dengan penguncian `assessment_type` & pengecekan pertemuan.
-- [ ] Buat DTO Zod (`exam.dto.js`) untuk create/update/publish/soal.
-- [ ] Buat route/controller dengan RBAC + ownership yang sama seperti kuis.
-- [ ] Tambahkan notifikasi `EXAM_PUBLISHED` (dedupe per ujian).
-- [ ] Perbarui OpenAPI + `REQUIRED_OPERATIONS`.
-- [ ] Tes integrasi CRUD, RBAC, validasi pertemuan, duplikasi, publish tanpa soal, dan audit.
+- [x] Tambahkan `AUDIT_ENTITIES.EXAMS` (`exams`) dan `EXAM_AUDIT_ACTIONS`.
+- [x] Buat `src/modules/exams/exam.service.js` mandiri di atas tabel `Quiz` dengan validasi P-8/P-16, isolasi `assessment_type`, guard mutasi/unpublish saat ada attempt, dan serializable duplicate-check.
+- [x] Buat DTO Zod (`exam.dto.js`) untuk create/update/publish/soal (termasuk durasi 1–300 menit & validasi opsi update).
+- [x] Buat route/controller dengan RBAC + ownership yang sama seperti kuis.
+- [x] Tambahkan notifikasi `EXAM_PUBLISHED` (dedupe per ujian).
+- [x] Perbarui OpenAPI + `REQUIRED_OPERATIONS`.
+- [x] Tes integrasi CRUD, RBAC, validasi pertemuan, duplikasi sekuensial/paralel, isolasi kuis-ujian, mutasi setelah attempt, validasi opsi, publish tanpa soal, dan audit.
 
 ### 3.4 Gatekeeping & Pelaksanaan Ujian (Fase 2)
 
@@ -528,17 +528,17 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 
 ---
 
-### Fase 1: Manajemen UTS/UAS (⬜)
+### Fase 1: Manajemen UTS/UAS (✅)
 
-**Mulai:** — **Selesai:** —
+**Mulai:** 2026-11-29 **Selesai:** 2026-11-29
 
-- [ ] Tambahkan `AUDIT_ENTITIES.EXAM` + aksi audit ujian/soal.
-- [ ] Implementasikan `exam.service.js` (delegasi kuis, validasi P-8/P-16, satu UTS/UAS per kelas).
-- [ ] Buat DTO, controller, dan route `/classes/:classId/exams`, `/meetings/:meetingId/exams`, `/exams/:id`, publish, dan soal.
-- [ ] Tambahkan notifikasi `EXAM_PUBLISHED` ber-deep-link + dedupe.
-- [ ] Perbarui OpenAPI 1.5.0 (operasi ujian) + `REQUIRED_OPERATIONS`.
-- [ ] Tambahkan `mvp5-phase1.test.js`: CRUD, RBAC, pertemuan salah, duplikasi, publish tanpa soal, audit, notifikasi.
-- [ ] Jalankan `npm test`.
+- [x] Tambahkan `AUDIT_ENTITIES.EXAMS` (`exams`) + `EXAM_AUDIT_ACTIONS`.
+- [x] Implementasikan `exam.service.js` (validasi P-8/P-16, satu UTS/UAS per kelas, isolasi kuis-ujian, guard mutasi/unpublish setelah attempt).
+- [x] Buat DTO, controller, dan route `/classes/:classId/exams`, `/meetings/:meetingId/exams`, `/exams/:id`, publish, dan soal.
+- [x] Tambahkan notifikasi `EXAM_PUBLISHED` ber-deep-link + dedupe.
+- [x] Perbarui OpenAPI 1.5.0 (operasi ujian) + `REQUIRED_OPERATIONS`.
+- [x] Tambahkan `mvp5-phase1.test.js`: 5 pengujian (CRUD, isolasi kuis-ujian, guard mutasi attempt, validasi opsi update, duplikasi paralel).
+- [x] Jalankan `npm test`.
 
 **Definition of Done fase:** dosen dapat membuat, menyunting, menerbitkan, dan menghapus ujian beserta soalnya; seluruh mutasi tercatat dan terdokumentasi.
 
@@ -663,7 +663,7 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | Fase | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan / commit |
 |---|---|---|---|---|---|
 | 0 — Skema & Eligibility | ✅ | 2026-11-29 | 2026-11-29 | `npm test` 339/339 lulus (12/12 phase0) | Skema aditif, migrasi tanpa drift, ambang dinamis di seluruh jalur, revisi review PR #87 |
-| 1 — Manajemen Ujian | ⬜ | — | — | — | — |
+| 1 — Manajemen Ujian | ✅ | 2026-11-29 | 2026-11-30 | `mvp5-phase1.test.js` 5/5; `npm test` 344/344 lulus | Review PR #90 ditutup: isolasi `assessment_type`, kontrak OpenAPI, guard mutasi/duplikasi, validasi opsi, dan regresi; commit 2f9310c |
 | 2 — Gatekeeping & Pelaksanaan | ⬜ | — | — | — | — |
 | 3 — Rekap Nilai, Progres & Ekspor | ⬜ | — | — | — | — |
 | 4 — Monitoring Admin & Audit | ⬜ | — | — | — | — |
@@ -676,6 +676,8 @@ computeEligibility({ attended, totalSessions, thresholdPercentage })
 | 2026-11-28 | — | Dokumen rencana MVP 5 backend dibuat (belum ada implementasi); baseline MVP 4 terverifikasi 327/327, 59 suite, migrasi tanpa drift, OpenAPI 1.4.1 | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md` | — | — |
 | 2026-11-29 | 0 | Skema AssessmentType dan EXAM_PUBLISHED, migrasi aditif tanpa drift, helper GRADE_WEIGHTS dan pembulatan akademik, computeEligibility murni + ExamEligibilityService, konsumsi ambang ConfigService pada respons kelas/pertemuan, suite mvp5-phase0.test.js | `schema.prisma`, `academic.js`, `examEligibility.service.js`, `user-classes.service.js`, `meeting.service.js`, `mvp5-phase0.test.js` | `npm test` 337/337 lulus, 0 gagal (baseline 327 + 10 baru), 60 suite | `00c3da5` |
 | 2026-11-29 | 0 | Menutup review PR #87: dokumentasi rumus eligibility Bab 9.1, kontrak Meeting OpenAPI 1.4.2, normalisasi ambang fail-closed, invariant bobot 100%, tes 0 sesi ambang 0, eliminasi query ganda mahasiswa, dan pemulihan konfigurasi tes | `IMPLEMENTATION_PLAN_MVP5_BACKEND.md`, `openapi.yaml`, `examEligibility.service.js`, `mvp5-phase0.test.js`, `user-classes.service.js` | `npm test` 339/339 lulus (12/12 phase0), 60 suite, 0 gagal | 1685023 |
+| 2026-11-29 | 1 | Implementasi Manajemen UTS/UAS: CRUD ujian di atas Quiz, validasi P-8/P-16 dan duplikasi, soal pilihan ganda/esai, publish/tarik publish, notifikasi EXAM_PUBLISHED, audit aksi exam, serta integrasi OpenAPI 1.5.0. Perbaikan tes timeline MVP 4 memakai filter class_id agar isolasi dosen benar. | `exam.service.js`, `exam.dto.js`, `exam.controller.js`, `exam.routes.js`, `mvp5-phase1.test.js`, `mvp4-phase2.test.js`, `openapi.yaml`, `REQUIRED_OPERATIONS` | Fase 1 1/1 lulus; `prisma validate` valid; `npm test` 340/340 lulus, 61 suite, 0 gagal | 8128403 |
+| 2026-11-30 | 1 | Menutup temuan review PR #90: isolasi kuis-ujian pada service kuis, attempt, dan timeline; kontrak OpenAPI ExamSummary/UpdateExamQuestionRequest/ExamQuestionResponse; blokir mutasi setelah attempt dan unpublish; validasi opsi soal; guard duplikasi paralel; kembalikan mvp4-phase2.test.js; regresi integrasi 5/5. | `quiz.service.js`, `quizAttempt.service.js`, `timeline.service.js`, `exam.service.js`, `exam.dto.js`, `auditEntities.js`, `openapi.yaml`, `mvp5-phase1.test.js` | `mvp5-phase1.test.js` 5/5 lulus; `npm test` 344/344 lulus, 61 suite, 0 gagal | `2f9310c` |
 
 **Format acuan baris baru (jangan dihapus; tambahkan baris di bawah tabel):**
 
@@ -699,6 +701,12 @@ Sebuah fase baru boleh ditandai `✅` bila **semua** syarat berikut terpenuhi:
 ## 9. Handoff Frontend & Catatan Dampak
 
 Bagian ini merangkum kontrak yang **akan** tersedia setelah MVP 5 backend selesai. Sumber kebenaran tetap `backend/docs/openapi.yaml`.
+
+### 9.2 Catatan implementasi Fase 1 dan deviasi desain
+
+- Endpoint UTS/UAS memakai `ExamService` mandiri di atas tabel dan relasi `Quiz`, bukan thin wrapper penuh ke `QuizService`. Keputusan ini menjaga isolasi `assessment_type`, memisahkan konstanta audit (`AUDIT_ENTITIES.EXAMS` dan `EXAM_AUDIT_ACTIONS`) serta notifikasi ujian, dan menegakkan aturan khusus ujian (pertemuan P-8/P-16, cek `close_at` saat publish, serta larangan mutasi/unpublish setelah ada attempt) tanpa mengubah perilaku kuis MVP 4.
+- `AUDIT_ENTITIES.EXAMS` menggunakan nilai database `exams`; penamaan plural ini dipakai konsisten pada audit log dan kontrak implementasi.
+- Seluruh endpoint kuis dan collector timeline kuis memfilter `assessment_type = QUIZ`, sedangkan endpoint ujian hanya menerima `UTS`/`UAS`. ID silang antar-resource mengembalikan `404` untuk mencegah bypass gatekeeping Fase 2.
 
 ### 9.1 Rumus eligibility (dipakai Fase 2 & 3)
 
