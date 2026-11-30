@@ -287,13 +287,13 @@ frontend/src/
 | 4 — Editor Kuis & Bank Soal | **P1** | Fase 3 | Fase 5 | Paralel bila kuis uji dibuat via API |
 | 5 — Pengerjaan Kuis | **P0** | Fase 3 + Fase 4 | Fase 6 (setelah ada attempt) | **Prasyarat MVP 5 Fase 3** |
 | 6 — Roster & Penilaian Esai | **P1** | Fase 5 | — | — |
-| 7 — Hardening & Handoff | **P2** | Fase 1–6 | — | Dicicil |
+| 7 — Hardening & Handoff | **P2** | Fase 1–6 | — | Dikerjakan setelah Fase 6 |
 
 **Aturan:**
 - **Fase 3 dan Fase 5 adalah P0** karena membentuk rantai kuis → ujian MVP 5.
 - **Timeline (Fase 1) dan Notifikasi (Fase 2) bersifat modular** dan dapat dikerjakan paralel dengan modul kuis; keduanya hanya membutuhkan rute kelas dan shell.
 - **Fase 4 dan Fase 5 paralel** bila tim menyiapkan kuis uji lewat API; jangan menunggu editor selesai untuk mulai membangun timer/attempt.
-- **Fase 6** bergantung pada attempt riil; **Fase 7** dicicil.
+- **Fase 6** bergantung pada attempt riil; **Fase 7** menutup hardening setelah seluruh fase lain selesai.
 
 ### Fase 1 — Central Timeline Terintegrasi (✅)
 
@@ -394,15 +394,15 @@ frontend/src/
 
 ---
 
-### Fase 7 — Hardening & Handoff (⬜)
+### Fase 7 — Hardening & Handoff (✅)
 
-- [ ] Skeleton/empty/error pada seluruh halaman MVP 4.
-- [ ] Audit responsif 375/768/1440 (editor soal, navigator kuis, tabel roster).
-- [ ] Audit aksesibilitas: countdown `aria-live="polite"`, radio group berlabel, fokus dialog submit.
-- [ ] Uji ketahanan: refresh saat attempt berjalan, koneksi terputus, tab background.
-- [ ] Hapus fixture timeline/notifikasi/widget yang tidak dipakai.
-- [ ] `npm run typecheck`, `npm run test`, `npm run build` hijau.
-- [ ] Catat backlog kontrak: pengacakan soal/opsi, filter `course_id` timeline, preset rentang di backend.
+- [x] Skeleton/empty/error pada seluruh halaman MVP 4.
+- [x] Audit responsif 375/768/1440 (editor soal, navigator kuis, tabel roster).
+- [x] Audit aksesibilitas: countdown `aria-live="polite"`, radio group berlabel, fokus dialog submit.
+- [x] Uji ketahanan: refresh saat attempt berjalan, koneksi terputus, tab background.
+- [x] Hapus fixture timeline/notifikasi/widget yang tidak dipakai.
+- [x] `npm run typecheck`, `npm run test`, `npm run build` hijau.
+- [x] Catat backlog kontrak: pengacakan soal/opsi, filter `course_id` timeline, preset rentang di backend.
 
 **DoD fase:** modul MVP 4 siap demo tanpa data mock; gap review MVP 4 tertutup.
 
@@ -462,6 +462,18 @@ frontend/src/
 - Notifikasi siap menerima tipe baru tanpa perubahan komponen (label berbasis map).
 - Skor kuis & tugas tersedia sebagai input rekap nilai.
 
+### 9.4 Backlog Kontrak Backend (ditemukan saat MVP 4)
+
+Item berikut **belum tersedia** pada OpenAPI backend, sehingga frontend tidak
+mengklaim/memalsukan fiturnya. Dicatat sebagai backlog lintas tim:
+
+| Item | Kondisi backend saat ini | Perilaku frontend sekarang | Rencana |
+|---|---|---|---|
+| Pengacakan soal & opsi kuis | Belum ada field `shuffle_questions`/`shuffle_options` pada kuis, soal, maupun attempt | Soal/opsi dirender sesuai `order_index` dan urutan opsi dari server | Tambah field di kontrak + simpan urutan per attempt agar penilaian konsisten |
+| Filter `course_id` pada Central Timeline | `GET /timeline` hanya menerima `from`, `to`, `types`, `class_id` | Filter kelas memakai `class_id`; mata kuliah tidak dapat difilter langsung | Tambah parameter `course_id` (atau `course_ids[]`) + dukungan multi-kelas |
+| Preset rentang waktu di backend | Preset Hari Ini/7 Hari/30 Hari/Semua dihitung di klien lalu dikirim sebagai `from`/`to` | Batas rentang dihitung dari `serverNow()` per permintaan | Tambah parameter `range=today\|7d\|30d\|all` agar batas waktu konsisten di server |
+| Status percobaan milik mahasiswa pada daftar kuis (`my_attempt`) | Daftar kuis tidak memuat status percobaan mahasiswa | `QuizCard` tidak merender status percobaan (hanya detail kuis yang memuat attempt) | Tambah `my_attempt` (id/status/skor) di `GET /classes/:classId/quizzes` |
+
 ---
 
 ## 10. Status & Log Progress
@@ -476,7 +488,7 @@ frontend/src/
 | 4 — Editor Kuis & Bank Soal | P1 | ✅ | 2026-11-30 | 2026-11-30 | — | Paralel dengan Fase 5 |
 | 5 — Pengerjaan Kuis | P0 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau | Timer server-side; prasyarat MVP 5 |
 | 6 — Roster & Penilaian Esai | P1 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau | Menutup FR-041; roster seluruh mahasiswa ter-enroll (termasuk `NOT_STARTED`), ekspor CSV via blob; panel penilaian esai memakai detail versi dosen (`answers[].id`) |
-| 7 — Hardening & Handoff | P2 | ⬜ | — | — | — | Dicicil |
+| 7 — Hardening & Handoff | P2 | ✅ | 2026-12-01 | 2026-12-01 | typecheck/test/build hijau | Skeleton berlabel `role="status"` di timeline, notifikasi, daftar/detail/editor/attempt/roster kuis; audit responsif 375/768/1440 + `min-w-0` baris opsi editor; aksesibilitas countdown/radio/dialog diverifikasi lewat test; uji ketahanan refresh, tab kembali aktif, autosave gagal + retry; fixture demo shell lama dihapus; backlog kontrak dicatat di Bab 9.4 |
 
 ### 10.2 Log Progress
 
@@ -489,6 +501,7 @@ frontend/src/
 | 2026-11-30 | 4 | Editor kuis & bank soal: `QuizEditorPage` mode create/edit (rute `/classes/:classId/meetings/:meetingId/quizzes/new` + `/classes/:classId/quizzes/:quizId/edit`, guard dosen/Admin), form kuis (judul ≤150, instruksi ≤2000, durasi 1–180, `open_at`<`close_at`, datetime-local ↔ ISO ber-offset), bank soal PG/esai (`QuestionEditor`: PG 2–10 opsi tepat satu kunci, poin 0.01–100, tipe terkunci saat sunting, esai tanpa `options`), urutkan soal naik/turun via `buildReorderSteps` (aman unique constraint `order_index`), total poin, terbitkan/tarik dengan konfirmasi dampak notifikasi + validasi minimal 1 soal, hapus kuis destruktif, banner 409 + disable aksi saat `attempt_count > 0`, error 400 per-field; hook `useQuizEditor` (invalidasi quizzes/quiz/dashboard/timeline + sync waktu server), `lib/quizValidation.ts`, link "Buat Kuis" di `MeetingDetailPage` (pertemuan reguler), test unit validasi (25) + integrasi editor (21); rebase di atas MVP 3 Fase 2 (`aa8742d`) | `frontend/src/features/kuis/QuizEditorPage.tsx`, `frontend/src/features/kuis/lib/quizValidation.ts` | `npm run typecheck` ✓, `npm run test` 346/346 ✓, `npm run build` ✓ | 9ea7bcc |
 | 2026-12-01 | 5 | Pengerjaan kuis: `QuizAttemptPage` (resume attempt dari `GET /quiz-attempts/:attemptId`, soal PG radio & esai textarea, navigator + penanda terjawab/ragu-ragu, countdown server monotonic + resinkronisasi 60 dtk/tab fokus, auto-submit sekali saat 0, autosave debounce 1,5 dtk + interval 20 dtk + simpan saat pindah soal dengan indikator "Menyimpan…/Tersimpan/Gagal + coba lagi", dialog submit berisi jumlah belum dijawab, tampilan skor GRADED atau menunggu penilaian esai + tinjauan jawaban/feedback, guard `beforeunload` + intersepsi tautan internal), endpoint `getQuizAttempt/saveQuizAnswers/submitQuizAttempt`, hook `useQuizAttempt`, komponen `QuizCountdown/MultipleChoiceQuestion/EssayQuestion/QuestionNavigator/SubmitQuizDialog`, `lib/quizAttempt.ts`, rute `/quiz-attempts/:attemptId` aktif, test unit helper (13) + integrasi MSW (11) | `frontend/src/features/kuis/QuizAttemptPage.tsx`, `frontend/src/features/kuis/lib/quizAttempt.ts` | `npm run typecheck` ✓, `npm run test` 430/430 ✓ (unit 145 + integrasi 285; dijalankan per kelompok berkas karena suite paralel penuh flaky di mesin ini), `npm run build` ✓ | 976b653 |
 | 2026-12-01 | 6 | Roster & penilaian esai: `QuizRosterPage` (rute `/classes/:classId/quizzes/:quizId/attempts`, guard dosen/Admin, menggantikan `QuizRoutePending`) dengan ringkasan progres, pencarian NIM/nama, filter status (termasuk `NOT_STARTED`/belum dinilai), pagination klien, tabel responsif + aksi Nilai/Tinjau, dan ekspor CSV via blob terautentikasi (`fetchFileBlob` → `triggerBrowserDownload`); `EssayGradingPanel` memuat detail percobaan versi dosen (`answers[].id` + `answer_key`), validasi poin 0..poin soal (maks. 2 desimal) & feedback ≤ 2000 karakter, `PUT /quiz-attempts/:attemptId/grade` → status `GRADED` + skor roster diperbarui via invalidasi query tanpa reload, error 400/403/404 dipetakan; endpoint `getQuizRoster/fetchQuizRosterCsv/getQuizAttemptForGrader/gradeQuizAttempt`, hook `useQuizGrading`, `lib/quizGrading.ts`; tampilan skor final + feedback mahasiswa diverifikasi dari Fase 5; test unit helper (17) + integrasi MSW roster/ekspor/penilaian/403/status (7) | `frontend/src/features/kuis/QuizRosterPage.tsx`, `frontend/src/features/kuis/lib/quizGrading.ts` | `npm run typecheck` ✓, `npm run test` 471/471 ✓ (unit 162 + integrasi 309), `npm run build` ✓ | d15a680 (PR #118) |
+| 2026-12-01 | 7 | Hardening & handoff: skeleton berlabel `role="status"` pada timeline, notifikasi, daftar/detail/editor/attempt/roster kuis (test skeleton baru); audit responsif 375/768/1440 (perbaikan `min-w-0` baris opsi `QuestionEditor`, filter roster & header attempt sudah bertumpuk di layar kecil); aksesibilitas diverifikasi test (countdown `aria-live="polite"` + jam monoton, radio group `<fieldset>/<legend>` berlabel, fokus awal dialog submit); uji ketahanan refresh di tengah attempt, `visibilitychange` → refetch sisa waktu, autosave gagal + retry manual; hapus demo shell `AppShellGlobal` beserta fixture timeline/notifikasi/widget tak terpakai (`fixtures.js` kini hanya `navSections`); backlog kontrak backend dicatat di Bab 9.4 (pengacakan soal/opsi, `course_id` timeline, preset rentang server, `my_attempt`) | `frontend/src/features/shell/fixtures.js`, `frontend/src/features/kuis/QuizAttemptPage.tsx`, `frontend/tests/unit/quizCountdown.test.tsx` | `npm run typecheck` ✓, `npm run test` 493/493 ✓ (49 berkas), `npm run build` ✓ | belum commit |
 
 **Format baris baru:**
 

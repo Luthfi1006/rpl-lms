@@ -153,6 +153,12 @@ http.interceptors.response.use(
     const isAuthEndpoint = url.includes('/auth/');
 
     if (status !== 401 || !original || original._retry || isAuthEndpoint) {
+      // Respons blob (unduhan) tidak terparse JSON oleh axios; pesan server
+      // diekstrak dari body agar pemeanggil menampilkan alasan yang benar.
+      const blobMessage = await extractBlobErrorMessage(error.response?.data);
+      if (blobMessage) {
+        return Promise.reject(new HttpApiError({ status: status ?? 0, message: blobMessage }));
+      }
       return Promise.reject(normalizeApiError(error));
     }
 
@@ -267,6 +273,10 @@ export async function requestData<T>(config: AxiosRequestConfig): Promise<{ data
 /**
  * Unduhan berkas TIDAK boleh melewati interceptor JSON — gunakan `blob`
  * lalu ekstrak nama berkas dari `Content-Disposition` (Bab 3.3 poin 8).
+ *
+ * Bila endpoint blob gagal (mis. 400/403), body respons tetap berupa `Blob`
+ * sehingga `normalizeApiError` tidak dapat membaca pesan server. Pesan JSON
+ * diekstrak dari blob agar pemeanggil menampilkan alasan kegagalan yang benar.
  */
 export async function downloadFile(url: string, config: AxiosRequestConfig = {}): Promise<{ blob: Blob; filename: string }> {
   try {
@@ -279,6 +289,32 @@ export async function downloadFile(url: string, config: AxiosRequestConfig = {})
     const filename = match ? decodeURIComponent(match[1]) : 'unduhan';
     return { blob: response.data, filename };
   } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const blobMessage = await extractBlobErrorMessage(error.response?.data);
+      if (blobMessage) {
+        throw new HttpApiError({
+          status: error.response?.status ?? 0,
+          message: blobMessage,
+        });
+      }
+    }
     throw normalizeApiError(error);
+  }
+}
+
+/** Baca pesan dari body error berupa `Blob`/string JSON (mis. `{"message": "..."}`). */
+async function extractBlobErrorMessage(data: unknown): Promise<string | undefined> {
+  let text: string | undefined;
+  if (typeof Blob !== 'undefined' && data instanceof Blob && typeof data.text === 'function') {
+    text = await data.text();
+  } else if (typeof data === 'string') {
+    text = data;
+  }
+  if (!text) return undefined;
+  try {
+    const parsed = JSON.parse(text) as { message?: string; data?: { message?: string } };
+    return parsed.data?.message || parsed.message || undefined;
+  } catch {
+    return undefined;
   }
 }

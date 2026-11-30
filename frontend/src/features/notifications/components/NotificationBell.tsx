@@ -40,7 +40,8 @@ export default function NotificationBell() {
   const listQuery = useNotifications(
     { page: 1, limit: NOTIFICATIONS_DROPDOWN_LIMIT },
     { enabled: open }
-  );  const markRead = useMarkNotificationRead();
+  );
+  const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
 
   const unreadCount = unreadQuery.data ?? 0;

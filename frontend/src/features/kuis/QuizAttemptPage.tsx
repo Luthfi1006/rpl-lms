@@ -614,7 +614,11 @@ export default function QuizAttemptPage() {
             </p>
           </Alert>
         ) : query.isLoading ? (
-          <div className="grid gap-space-lg lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div
+            className="grid gap-space-lg lg:grid-cols-[minmax(0,1fr)_20rem]"
+            role="status"
+            aria-label="Memuat percobaan kuis"
+          >
             <div className="rounded-2xl border border-outline-variant/40 bg-surface-container p-space-lg space-y-3">
               <Skeleton className="h-3 w-28" />
               <Skeleton className="h-6 w-2/3" />

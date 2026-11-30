@@ -756,6 +756,24 @@ export const handlers = [
     });
   }),
 
+  // Ekspor CSV jejak audit (FR-058). Wajib sebelum handler `:id` agar
+  // "export" tidak ditangkap sebagai UUID detail.
+  http.get(`${API}/admin/audit-logs/export`, async ({ request }) => {
+    const url = new URL(request.url);
+    const csv = [
+      'id,waktu,aksi,entitas,entitas_id,aktor,ip',
+      'aud-1,2026-11-30T08:24:12.000Z,ENROLL_STUDENT,enrollments,enr-1,admin,10.15.2.46',
+      'aud-2,2026-11-29T14:10:00.000Z,RESET_PASSWORD,users,u-1,admin,10.15.2.46',
+      'aud-3,2026-11-28T09:00:00.000Z,UNENROLL_STUDENT,enrollments,enr-9,sistem,-',
+    ].join('\n');
+    return new HttpResponse(`\uFEFF${csv}`, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="jejak-audit-${url.searchParams.get('action') || 'semua'}.csv"`,
+      },
+    });
+  }),
+
   http.get(`${API}/admin/audit-logs/:id`, async ({ params }) => {
     const found = mockAuditLogs.find((log) => log.id === params.id);
     if (!found) {

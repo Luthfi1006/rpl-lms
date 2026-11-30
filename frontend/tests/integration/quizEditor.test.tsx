@@ -24,7 +24,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { AppProviders, queryClient } from '@/providers/AppProviders';
 import { AppRoutes } from '@/routes';
 import { useAuthStore } from '@/stores/authStore';
@@ -307,6 +307,23 @@ describe('QuizEditorPage — buat kuis', () => {
 // ---------------------------------------------------------------------------
 
 describe('QuizEditorPage — sunting metadata', () => {
+  it('menampilkan skeleton berlabel saat detail kuis masih dimuat', async () => {
+    server.use(
+      http.get(`${API}/quizzes/:id`, async () => {
+        await delay(300);
+        return HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: quizDetailPayload({ id: QUIZ_ID, role: 'dosen', attemptCount: 0 }),
+        });
+      })
+    );
+    await renderAt('dosen', EDIT_PATH);
+
+    expect(screen.getByRole('status', { name: /memuat kuis/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sunting kuis/i })).toBeInTheDocument();
+  });
+
   it('merender metadata kuis, badge draft, dan bank soal', async () => {
     mockDetail({ isPublished: false });
     await renderAt('dosen', EDIT_PATH);

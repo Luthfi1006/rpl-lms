@@ -19,7 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { AppProviders, queryClient } from '@/providers/AppProviders';
 import { AppRoutes } from '@/routes';
 import { useAuthStore } from '@/stores/authStore';
@@ -111,6 +111,21 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('QuizRosterPage — roster', () => {
+  it('menampilkan skeleton berlabel saat roster masih dimuat', async () => {
+    server.use(
+      http.get(`${API}/quizzes/${QUIZ_ID}/attempts`, async () => {
+        await delay(800);
+        return HttpResponse.json({ success: true, message: 'ok', data: quizRosterPayload() });
+      })
+    );
+    renderRoster();
+
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: /memuat roster kuis/i })).toBeInTheDocument()
+    );
+    expect((await screen.findAllByText('Dimas Arya Pratama')).length).toBeGreaterThan(0);
+  });
+
   it('merender ringkasan, status, skor, dan aksi per baris', async () => {
     mockRoster();
     renderRoster();

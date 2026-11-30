@@ -52,7 +52,6 @@ import DaftarHadirKoreksiPage from '../pages/DaftarHadirKoreksi';
 import ManajemenMaterialPage from '../pages/ManajemenMaterial';
 import UnggahMateriPage from '../pages/UnggahMateri';
 import PemeriksaanTugasPage from '../pages/PemeriksaanTugas';
-import AppShellGlobalPage from '../pages/AppShellGlobal';
 
 /** Halaman yang membaca `?course=` untuk identitas mata kuliah/kelas. */
 const COURSE_SCOPED_KEYS = new Set(['ruang-kelas', 'kelola-kelas']);
@@ -77,7 +76,6 @@ export const LEGACY_PAGES: LegacyPageDef[] = [
   { key: 'manajemen-materi', component: ManajemenMaterialPage },
   { key: 'unggah-materi', component: UnggahMateriPage },
   { key: 'pemeriksaan-tugas', component: PemeriksaanTugasPage },
-  { key: 'app-shell', component: AppShellGlobalPage },
 ];
 
 /** Slug legacy yang dikenal (`?page=<slug>`); nilai lain (mis. `?page=2`
