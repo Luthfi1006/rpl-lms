@@ -1873,6 +1873,188 @@ components:
                       attendance_percentage:
                         type: number
 
+    GradeRecapItem:
+      type: object
+      required: [student_id, nim, full_name, components, final_score, is_complete, eligibility]
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        nim:
+          type: string
+        full_name:
+          type: string
+        components:
+          type: object
+          required: [assignment, quiz, attendance, uts, uas]
+          properties:
+            assignment:
+              type: number
+              nullable: true
+              description: Rata-rata berbobot tugas terbit; null bila belum ada tugas atau ada submission belum dinilai.
+            quiz:
+              type: number
+              nullable: true
+              description: Rata-rata skor kuis QUIZ terbit; null bila belum ada kuis atau ada attempt belum GRADED.
+            attendance:
+              type: number
+              nullable: true
+              description: Persentase HADIR dari sesi pertemuan non-ujian; null bila belum ada sesi.
+            uts:
+              type: number
+              nullable: true
+              description: Skor ujian UTS berstatus GRADED; null bila belum ada ujian/nilai.
+            uas:
+              type: number
+              nullable: true
+              description: Skor ujian UAS berstatus GRADED; null bila belum ada ujian/nilai.
+        final_score:
+          type: number
+          nullable: true
+          description: Nilai akhir berbobot; null bila ada komponen yang belum lengkap.
+        is_complete:
+          type: boolean
+        eligibility:
+          type: object
+          required: [uts, uas]
+          properties:
+            uts:
+              $ref: '#/components/schemas/ExamEligibilitySummary'
+            uas:
+              $ref: '#/components/schemas/ExamEligibilitySummary'
+
+    GradeRecap:
+      type: object
+      required: [class_id, academic_year, semester, weights, items, meta]
+      properties:
+        class_id:
+          type: string
+          format: uuid
+        academic_year:
+          type: string
+          example: 2026/2027
+        semester:
+          type: string
+          enum: [ganjil, genap]
+        weights:
+          type: object
+          required: [assignment, quiz, attendance, uts, uas]
+          properties:
+            assignment:
+              type: integer
+            quiz:
+              type: integer
+            attendance:
+              type: integer
+            uts:
+              type: integer
+            uas:
+              type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GradeRecapItem'
+        meta:
+          type: object
+          required: [total_students, generated_at, server_time]
+          properties:
+            total_students:
+              type: integer
+              minimum: 0
+            generated_at:
+              type: string
+              format: date-time
+            server_time:
+              type: string
+              format: date-time
+
+    GradeRecapResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/GradeRecap'
+
+    StudentProgressCategory:
+      type: object
+      required: [completed, total, percentage]
+      properties:
+        completed:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+        percentage:
+          type: number
+          minimum: 0
+          maximum: 100
+
+    StudentProgressItem:
+      type: object
+      required: [student_id, nim, full_name, progress, overall_percentage]
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        nim:
+          type: string
+        full_name:
+          type: string
+        progress:
+          type: object
+          required: [attendance, assignments, quizzes, exams, materials]
+          properties:
+            attendance:
+              $ref: '#/components/schemas/StudentProgressCategory'
+            assignments:
+              $ref: '#/components/schemas/StudentProgressCategory'
+            quizzes:
+              $ref: '#/components/schemas/StudentProgressCategory'
+            exams:
+              $ref: '#/components/schemas/StudentProgressCategory'
+            materials:
+              $ref: '#/components/schemas/StudentProgressCategory'
+              nullable: true
+              description: Tidak dilacak pada MVP 5 (selalu null).
+        overall_percentage:
+          type: number
+          nullable: true
+          minimum: 0
+          maximum: 100
+          description: Rata-rata persentase kategori dengan total > 0; null bila kelas belum memiliki aktivitas.
+
+    StudentProgress:
+      type: object
+      required: [class_id, items, meta]
+      properties:
+        class_id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentProgressItem'
+        meta:
+          type: object
+          required: [total_students, server_time]
+          properties:
+            total_students:
+              type: integer
+              minimum: 0
+            server_time:
+              type: string
+              format: date-time
+
+    StudentProgressResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StudentProgress'
+
     UpdateExamQuestionRequest:
       type: object
       additionalProperties: false
@@ -3121,6 +3303,114 @@ paths:
           description: Pengguna tidak berhak membaca kelas (BR-003)
         '404':
           description: Kelas perkuliahan tidak ditemukan
+
+  /classes/{classId}/grade-recap:
+    get:
+      tags: [Classes]
+      summary: Rekap nilai akhir kelas (FR-043)
+      description: Mengembalikan komponen nilai (tugas, kuis, presensi, UTS, UAS), bobot, nilai akhir, dan eligibility UTS/UAS per mahasiswa. Mahasiswa hanya menerima baris dirinya sendiri.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: classId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: academic_year
+          required: false
+          schema: { type: string }
+        - in: query
+          name: semester
+          required: false
+          schema: { type: string, enum: [ganjil, genap] }
+      responses:
+        '200':
+          description: Rekap nilai kelas berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeRecapResponse'
+        '403':
+          description: Pengguna tidak berhak membaca kelas
+        '404':
+          description: Kelas tidak ditemukan atau tidak cocok filter akademik
+
+  /classes/{classId}/grade-recap/export:
+    get:
+      tags: [Classes]
+      summary: Ekspor rekap nilai kelas dalam format CSV (FR-043)
+      description: Mengunduh CSV UTF-8 dengan BOM (maksimal 10.000 baris). Format xlsx mengembalikan 400 apabila dependensi belum disetujui.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: classId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: format
+          required: false
+          schema: { type: string, enum: [csv, xlsx], default: csv }
+        - in: query
+          name: academic_year
+          required: false
+          schema: { type: string }
+        - in: query
+          name: semester
+          required: false
+          schema: { type: string, enum: [ganjil, genap] }
+      responses:
+        '200':
+          description: Berkas CSV rekap nilai
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment; filename="rekap-nilai-<kode>-<tahun>-<semester>.csv"
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Format tidak valid, xlsx belum tersedia, atau baris melebihi batas ekspor
+        '403':
+          description: Hanya dosen pengampu atau Admin
+        '404':
+          description: Kelas tidak ditemukan atau tidak cocok filter akademik
+
+  /classes/{classId}/progress:
+    get:
+      tags: [Classes]
+      summary: Progres aktivitas belajar mahasiswa per kelas (FR-028)
+      description: Mengembalikan ringkasan progres presensi, tugas, kuis, ujian, serta materials (null pada MVP 5) dan persentase keseluruhan.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: classId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: academic_year
+          required: false
+          schema: { type: string }
+        - in: query
+          name: semester
+          required: false
+          schema: { type: string, enum: [ganjil, genap] }
+      responses:
+        '200':
+          description: Progres aktivitas berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentProgressResponse'
+        '403':
+          description: Pengguna tidak berhak membaca kelas
+        '404':
+          description: Kelas tidak ditemukan atau tidak cocok filter akademik
 
   /classes/{classId}/attendance-recap:
     get:

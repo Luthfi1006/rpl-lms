@@ -37,6 +37,7 @@ import {
   submissionRoutes,
 } from './modules/submissions/submission.routes.js';
 import timelineRoutes from './modules/timeline/timeline.routes.js';
+import { gradeRecapRoutes } from './modules/classes/gradeRecap.routes.js';
 import notificationRoutes from './modules/notifications/notification.routes.js';
 import {
   meetingQuizRoutes,
@@ -155,6 +156,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/classes', classMeetingsRoutes);
+app.use('/api/classes', gradeRecapRoutes);
 app.use('/api/classes', userClassesRoutes);
 app.use('/api/admin/users', usersRoutes);
 app.use('/api/admin/courses', coursesRoutes);

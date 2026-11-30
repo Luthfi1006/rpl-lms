@@ -48,6 +48,7 @@ export const BINARY_SUCCESS_RESPONSES = new Map([
   ['get /profile/avatar', 'image/png'],
   ['get /quizzes/{id}/attempts/export', 'text/csv'],
   ['get /exams/{id}/attempts/export', 'text/csv'],
+  ['get /classes/{classId}/grade-recap/export', 'text/csv'],
 ]);
 
 /**
@@ -108,6 +109,9 @@ export const REQUIRED_OPERATIONS = Object.freeze([
   // === MVP 2 — Pertemuan, materi, presensi ===
   ['/classes/{classId}/meetings', 'get'],
   ['/classes/{classId}/attendance-recap', 'get'],
+  ['/classes/{classId}/grade-recap', 'get'],
+  ['/classes/{classId}/grade-recap/export', 'get'],
+  ['/classes/{classId}/progress', 'get'],
   ['/meetings/{id}', 'get'],
   ['/meetings/{id}', 'put'],
   ['/meetings/{meetingId}/materials', 'post'],
