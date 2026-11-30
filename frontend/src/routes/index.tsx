@@ -44,6 +44,7 @@ import TimelinePage from '../features/timeline/TimelinePage';
 import NotificationsPage from '../features/notifications/NotificationsPage';
 import QuizListPage from '../features/kuis/QuizListPage';
 import QuizDetailPage from '../features/kuis/QuizDetailPage';
+import QuizEditorPage from '../features/kuis/QuizEditorPage';
 import QuizRoutePending from '../features/kuis/QuizRoutePending';
 import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
 import { useAuthStore } from '../stores/authStore';
@@ -267,22 +268,27 @@ export function AppRoutes() {
           </Route>
 
           {/* Rute MVP 4 — Kuis (Bab 3.1 IMPLEMENTATION_PLAN_MVP4_FRONTEND).
-              Daftar & detail aktif sejak Fase 3; editor (Fase 4), pengerjaan
-              (Fase 5), dan roster penilaian (Fase 6) sementara halaman pending
-              agar deep-link notifikasi/timeline tidak mati. Rute detail wajib
-              cocok dengan `link` notifikasi backend:
-              /classes/:classId/quizzes/:quizId. Rute roster dibatasi
-              dosen/Admin via guard peran (403 backend tetap ditegakkan). */}
+              Daftar & detail aktif sejak Fase 3; editor & bank soal (Fase 4)
+              dan pembuatan kuis dari pertemuan aktif sejak Fase 4 dengan
+              guard dosen/Admin (403 backend tetap ditegakkan). Pengerjaan
+              (Fase 5) dan roster penilaian (Fase 6) sementara halaman
+              pending agar deep-link notifikasi/timeline tidak mati. Rute
+              detail wajib cocok dengan `link` notifikasi backend:
+              /classes/:classId/quizzes/:quizId. */}
           <Route path="/classes/:classId/quizzes" element={<QuizListPage />} />
           <Route
             path="/classes/:classId/quizzes/:quizId"
             element={<QuizDetailPage />}
           />
-          <Route
-            path="/classes/:classId/quizzes/:quizId/edit"
-            element={<QuizRoutePending section="editor" />}
-          />
           <Route element={<RequireRole roles={['dosen', 'admin']} />}>
+            <Route
+              path="/classes/:classId/quizzes/:quizId/edit"
+              element={<QuizEditorPage mode="edit" />}
+            />
+            <Route
+              path="/classes/:classId/meetings/:meetingId/quizzes/new"
+              element={<QuizEditorPage mode="create" />}
+            />
             <Route
               path="/classes/:classId/quizzes/:quizId/attempts"
               element={<QuizRoutePending section="roster" />}
