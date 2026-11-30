@@ -97,6 +97,39 @@ export const TEST_DB = {
 };
 
 /**
+ * Reset konfigurasi dinamis sebelum setiap berkas uji dimuat.
+ *
+ * Suite uji saling berbagi satu database (`rpl_review`). Beberapa suite
+ * mengubah `system_configs` (mis. ambang kehadiran 60/75/80). Bila proses
+ * sebelumnya berhenti sebelum blok `after()`-nya memulihkan nilai, nilai
+ * tersebut bocor ke suite lain dan menghasilkan kegagalan acak — mis.
+ * `mvp-gap-config.test.js` yang mengharapkan default 70.
+ *
+ * Reset dilakukan di awal (bukan akhir) agar setiap berkas selalu mulai dari
+ * kondisi deterministik, dan hanya menyentuh kunci yang memang dikelola
+ * `ConfigService` (default berlaku bila baris tidak ada).
+ */
+const CONFIG_KEY_PREFIXES = ['attendance.', 'file.'];
+
+async function resetDynamicConfig() {
+  try {
+    const { default: prisma } = await import('../src/config/prisma.js');
+    await prisma.systemConfig.deleteMany({
+      where: {
+        OR: CONFIG_KEY_PREFIXES.map((prefix) => ({ key: { startsWith: prefix } })),
+      },
+    });
+    await prisma.$disconnect();
+  } catch (error) {
+    console.warn(
+      `[tests/setup.js] Gagal mereset system_configs pada database uji: ${error.message}`
+    );
+  }
+}
+
+await resetDynamicConfig();
+
+/**
  * Prefix nama kelas yang dibuat oleh suite pengujian
  * (mis. `TEST-KUOTA-…`, `TEST-MAIN-…`, `KAP-…`).
  *

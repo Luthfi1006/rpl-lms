@@ -50,6 +50,7 @@ import {
   examRoutes,
 } from './modules/exams/exam.routes.js';
 import { examAttemptRoutes } from './modules/exams/examAttempt.routes.js';
+import { classRecapRoutes } from './modules/exams/gradeRecap.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 import { attachAuditHelper } from './middlewares/audit.middleware.js';
 import { generalLimiter, authLimiter } from './middlewares/rateLimit.middleware.js';
@@ -155,6 +156,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/classes', classMeetingsRoutes);
+// Rekap nilai/progres dipasang sebelum `userClassesRoutes`: router tersebut
+// memakai guard `requireRole(mahasiswa, dosen)` yang memblokir Admin untuk
+// seluruh path `/api/classes/*`, sedangkan ekspor rekap wajib dapat diakses
+// Admin (BR-003 tetap ditegakkan di service).
+app.use('/api/classes', classRecapRoutes);
 app.use('/api/classes', userClassesRoutes);
 app.use('/api/admin/users', usersRoutes);
 app.use('/api/admin/courses', coursesRoutes);
