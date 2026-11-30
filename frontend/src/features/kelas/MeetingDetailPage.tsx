@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MeetingDetailPage — detail pertemuan (MVP 2 Fase 2/3/4; rute `/classes/:classId/meetings/:meetingId`).
  *
  * Layout 8/4. Kiri: deskripsi & capaian; kartu materi; panel presensi. Kanan: kontrol + ringkasan.
@@ -353,7 +353,7 @@ export default function MeetingDetailPage() {
                   <dl className="grid grid-cols-2 gap-2 text-xs">
                     <div><dt className="text-on-surface-variant">Total Materi</dt><dd className="font-mono font-semibold text-on-surface">{meeting.materials.length}</dd></div>
                     <div><dt className="text-on-surface-variant">Status Presensi</dt><dd className="font-semibold text-on-surface">{sessionStatus}</dd></div>
-                    <div><dt className="text-on-surface-variant">Jumlah Hadir</dt><dd className="font-mono font-semibold text-on-surface">{canManage ? (recordsQuery.data?.summary.hadir ?? '—') : '—'}</dd></div>
+                    <div><dt className="text-on-surface-variant">Jumlah Hadir</dt><dd className="font-mono font-semibold text-on-surface">{canManage ? (recordsQuery.data?.summary?.hadir ?? '—') : '—'}</dd></div>
                     <div><dt className="text-on-surface-variant">Tanggal</dt><dd className="text-on-surface">{meeting.scheduled_at ? formatDateTime(meeting.scheduled_at) : '—'}</dd></div>
                   </dl>
                 </section>

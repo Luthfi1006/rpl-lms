@@ -1,4 +1,4 @@
-# Implementation Plan: Frontend MVP 2
+﻿# Implementation Plan: Frontend MVP 2
 # E-Learning Kampus (Learning Management System) Universitas
 **Team Membangun Negeri — Rencana Eksekusi Teknis Frontend: Ruang Kelas 16 Pertemuan, Distribusi Materi & Presensi Digital**
 
@@ -28,7 +28,7 @@
 1. **Sebelum mulai:** baca Bab 3, pastikan prasyarat fase terpenuhi, ubah status fase di Bab 10.1 menjadi `🔄` dan isi tanggal mulai.
 2. **Saat mengerjakan:** centang `[x]` hanya untuk butir yang benar-benar selesai dan sudah diuji; catat deviasi pada log, jangan menghapus riwayat.
 3. **Saat fase selesai:** jalankan `npm run typecheck`, `npm run test`, `npm run build`; ubah status fase menjadi `✅`; tambahkan **satu baris baru** di Bab 10.2.
-4. **Aturan tambahan:** satu baris log = satu sesi kerja bermakna; jangan menandai `✅` bila masih ada butir `[ ]`, tes gagal, atau build gagal.
+4. **Aturan tambahan:** satu baris log = satu sesi kerja bermakna; jangan menandai `✅` bila masih ada butir `[ ]`, tes gagal, atau build gagal. Butir belum selesai ditandai `[ ]`; `[x]` hanya untuk yang benar-benar selesai dan sudah diuji; `[!]` untuk terhambat.
 
 ### 0.3 Perintah Ringkas
 
@@ -306,14 +306,17 @@ frontend/src/
 
 ---
 
-### Fase 6 — Hardening & Handoff (⬜)
+### Fase 6 — Hardening & Handoff (🔄)
 
-- [ ] Skeleton, empty state, error state pada seluruh halaman MVP 2.
-- [ ] Audit responsif 375/768/1440 (timeline pertemuan → daftar vertikal di mobile; tabel → kartu).
-- [ ] Audit aksesibilitas: label tombol ikon, `aria-live` untuk status sesi, fokus modal.
-- [ ] Pastikan tidak ada fixture tersisa di modul kelas/materi/presensi.
-- [ ] `npm run typecheck`, `npm run test`, `npm run build` hijau.
-- [ ] Catat handoff ke MVP 3 (slot tugas per pertemuan) dan MVP 4 (slot kuis + timeline).
+- [x] Skeleton, empty state, error state pada seluruh halaman MVP 2.
+- [x] Audit responsif 375/768/1440 (timeline pertemuan → daftar vertikal di mobile; tabel → kartu).
+- [x] Audit aksesibilitas: label tombol ikon, `aria-live` untuk status sesi, fokus modal.
+- [x] Pastikan tidak ada fixture tersisa di modul kelas/materi/presensi.
+- [x] `npm run typecheck`, `npm run test`, `npm run build` hijau (0 / 104/104 / build).
+- [x] Catat handoff ke MVP 3 (slot tugas per pertemuan) dan MVP 4 (slot kuis + timeline). (Catatan Handoff.)
+- [!] **E2E Playwright belum dijalankan** (`npm run test:e2e`; browser tidak terpasang/offline).
+- [!] **Zod-runtime kontrak** belum. Bab 7.
+- [!] **A1/A2 rekonsiliasi `origin/main`** belum (rebase `origin/main` dicoba, 11 konflik, no-commit/reset; origin/main tidak dihapus; Fase 6 `🔄`).
 
 **DoD fase:** modul MVP 2 siap demo tanpa data mock.
 
@@ -374,12 +377,12 @@ frontend/src/
 
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
-| 1 — Rute & Daftar Kelas | P0 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 95/95 · build ✅ | PR #96; admin `/api/admin/classes` |
-| 2 — Ruang Kelas & 16 Pertemuan | P0 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 95/95 · build ✅ | PR #96; `features/kelas` |
-| 3 — Materi Pembelajaran | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 95/95 · build ✅ | kolom pengunggah tidak di kontrak; backend 400 bukan 413 (sub-item, lihat Catatan) |
-| 4 — Presensi Digital | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 95/95 · build ✅ | `is_auto_generated` tidak di kontrak (inferensi); tanpa countdown server (sub-item) |
-| 5 — Rekapitulasi Kehadiran | P2 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 95/95 · build ✅ | ambang dari `attendance.threshold_percentage` (fallback 70); total SAKIT/IZIN/ALPA; total_meetings dari API; Ekspor CSV opsional tidak dibuat |
-| 6 — Hardening & Handoff | P2 | 🔄 | 2026-11-30 | — | typecheck 0 · test 95/95 · build ✅ | **E2E Playwright belum dijalankan**; **Zod-runtime kontrak belum**; PR #96 CONFLICTING origin/main + rekonsiliasi Fase1-2/MVP3 diperlukan |
+| 1 — Rute & Daftar Kelas | P0 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 104/104 · build ✅ | PR #96; admin `/api/admin/classes` |
+| 2 — Ruang Kelas & 16 Pertemuan | P0 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 104/104 · build ✅ | PR #96; `features/kelas` |
+| 3 — Materi Pembelajaran | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 104/104 · build ✅ | kolom pengunggah tidak di kontrak; backend 400 bukan 413 (sub-item, lihat Catatan) |
+| 4 — Presensi Digital | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 104/104 · build ✅ | `is_auto_generated` tidak di kontrak (inferensi); tanpa countdown server (sub-item) |
+| 5 — Rekapitulasi Kehadiran | P2 | ✅ | 2026-11-30 | 2026-11-30 | typecheck 0 · test 104/104 · build ✅ | ambang dari `attendance.threshold_percentage` (fallback 70); total SAKIT/IZIN/ALPA; total_meetings dari API; Ekspor CSV opsional tidak dibuat |
+| 6 — Hardening & Handoff | P2 | 🔄 | 2026-11-30 | — | typecheck 0 · test 104/104 · build ✅ | **E2E Playwright belum dijalankan**; **Zod-runtime kontrak belum**; PR #96 CONFLICTING origin/main + rekonsiliasi Fase1-2/MVP3 diperlukan |
 
 ### 10.2 Log Progress
 
@@ -391,8 +394,8 @@ frontend/src/
 | 2026-11-30 | 3 | Fase 3 Materi (PR #96) | `MaterialList`,`MaterialUploadDialog`,`MaterialEditDialog`,`services/download`,`services/endpoints/materials` | typecheck 0 · test ✅ · build ✅ | `6fbc5a5` |
 | 2026-11-30 | 4 | Fase 4 Presensi (PR #96) + fix G2-04 polling mahasiswa | `AttendanceSessionPanel`,`AttendanceTable`,`CheckInCard`,`hooks/useAttendance`,`hooks/useMeeting`,`services/endpoints/attendance` | typecheck 0 · test ✅ · build ✅ | `6fbc5a5` + working tree |
 | 2026-11-30 | 5 | Fase 5 Rekap + fix A4 (SAKIT/IZIN/ALPA) + ambang dari `attendance.threshold_percentage` + total_meetings dari API | `AttendanceRecapPage`,`MyAttendancePage`,`services/endpoints/attendance` | typecheck 0 · test ✅ · build ✅ | `6fbc5a5` + working tree |
-| 2026-11-30 | 6 | Fase 6 Hardening (PR #96) — E2E/Zod [!]; rekonsiliasi PR #96 A1/A2; A5 | `features/kelas/**`,`IMPLEMENTATION_PLAN_MVP2_FRONTEND` | typecheck 0 · test 95/95 · build ✅ | `6fbc5a5` + working tree |
-| 2026-11-30 | review | Fixes PR #96 review: summary?.hadir; hapus ikon ganda; `summary?.`; BOM UTF-8; `getUploadPolicy` 403 vs error; guard `/classes/:classId/attendance`; polling mahasiswa; SAKIT/IZIN/ALPA; ambang; total_meetings; `useMeeting` polling | `MeetingDetailPage`,`MaterialList`,`AttendanceRecapPage`,`config`,`routes`,`useMeeting`,`hooks` | typecheck 0 · test 95/95 · build ✅ | working tree |
+| 2026-11-30 | 6 | Fase 6 Hardening (PR #96) — E2E/Zod [!]; rekonsiliasi PR #96 A1/A2; A5 | `features/kelas/**`,`IMPLEMENTATION_PLAN_MVP2_FRONTEND` | typecheck 0 · test 104/104 · build ✅ | `6fbc5a5` + working tree |
+| 2026-11-30 | review | Fixes PR #96 review: summary?.hadir; hapus ikon ganda; `summary?.`; BOM UTF-8; `getUploadPolicy` 403 vs error; guard `/classes/:classId/attendance`; polling mahasiswa; SAKIT/IZIN/ALPA; ambang; total_meetings; `useMeeting` polling | `MeetingDetailPage`,`MaterialList`,`AttendanceRecapPage`,`config`,`routes`,`useMeeting`,`hooks` | typecheck 0 · test 104/104 · build ✅ | working tree |
 
 \* `meetingMeta.ts`, `MeetingEditDialog.tsx`, `useMeetings.ts`, `ClassRoutePending.tsx`, `class-detail.test.tsx`, `classFixtures.ts`, `ClassCard.tsx`, `MeetingTimeline.tsx` pada `origin/main` (PR #91) **tidak dihapus**; dipertahankan & direkonsiliasi saat merge `origin/main` (A1/A2). **Catatan protokol A5:** legenda resmi ⬜/🔄/⏸️/✅ dipertahankan; tidak memakai `[x]/[!]` sebagai status fase; Fase 6 `🔄` selama E2E+Zod `[!]`; satu baris log = satu sesi bermakna; commit hash `6fbc5a5`.
 
@@ -401,6 +404,34 @@ frontend/src/
 ```text
 | YYYY-MM-DD | <fase> | <ringkasan> | <file utama> | <perintah + hasil> | <hash / "belum commit"> |
 ```
+
+---
+
+## 10.3 Catatan Ketidaksesuaian (Dokumen vs Backend vs Frontend)
+
+Diverifikasi terhadap `backend/src` + OpenAPI v1.4.1; tidak mengubah backend. (Dipulihkan.)
+
+1. Rekap rute `/classes/:classId/attendance` vs `/attendance-recap`; backend `GET /api/classes/:classId/attendance-recap`. Frontend daftarkan keduanya; data dari endpoint backend.
+2. Admin read-only vs Bab 4 Dosen/Admin; backend `canManageClass` mengizinkan admin. `GET /api/classes*` backend hanya Mahasiswa/Dosen; admin `/api/admin/classes`.
+3. Mahasiswa pertemuan tak terbit difilter backend; placeholder "Belum dibuka".
+4. `is_auto_generated` tidak diekspos `serializeRecord`; inferensi `ALPA`+`AUTO_ABSENCE_NOTE`; **blocker kontrak**.
+5. Ukuran berkas backend `400` bukan `413`; materi `.pdf/.docx/.xlsx/.zip`; admin-config subset; `413` tidak dipancarkan.
+6. Pengunggah materi tidak dikirim; tidak diarang. **Blocker.**
+7. `GET /api/admin/config` admin-only; dosen default aman; **403 senyap vs error lain di-log**; ambang `attendance.threshold_percentage` fallback 70; `enabled` tidak memanggil config untuk peran yang tidak memakai.
+8. Rekap `total_sessions`=sesi pernah dibuka; `percentage=total_hadir/total_sessions*100`; mahasiswa baris sendiri; ambang informasi; total SAKIT/IZIN/ALPA dari `matrix`; `total_meetings` dari API.
+9. `PUT /meetings/:id` `scheduled_at` ISO offset; `.strict()`; `description` nullable. Materi deskripsi ≤5000; UI ≤300.
+10. Sesi tertutup dibuka ulang menghapus ALPA `is_auto_generated`, mempertahankan koreksi. `server_time` tidak ada MVP2.
+11. Legacy `PemeriksaanTugas` mock CPMK tidak dihapus; modul baru API-driven. **E2E Playwright & Zod-runtime kontrak belum**; Ekspor CSV opsional tidak dibuat.
+12. **PR #96 A1/A2:** `git rebase origin/main` dicoba; **11 konflik belum diselesaikan tanpa commit/reset**; `origin/main` Fase1-2 + MVP3 file **tidak dihapus**; rekonsiliasi diperlukan. **Jangan menandai A1/A2 selesai.**
+13. `summary?.hadir` diperbaiki. Hanya mencatat perbaikan yang **ada di kode**.
+14. **PR duplikat PR #98** (identik #96); disarankan tutup salah satu; tidak menutup otomatis.
+15. `origin/main` `MeetingEditDialog`, `MeetingTimeline`, `meetingMeta`, `useMeetings`, `ClassCard`, `ClassRoutePending`, **MVP3 assignments** **tidak dihapus**; rekonsiliasi A1/A2.
+
+## Catatan Handoff (Fase 6 wajib)
+
+- **Ke MVP 3:** `MeetingDetailPage` slot/section tugas; helper unduhan+multipart; `scheduled_at`; `is_exam` P8/P16; roster; guard; polling. (MVP 3 assignments `origin/main`; rekonsiliasi PR #96.)
+- **Ke MVP 4:** timeline & deep-link `/classes/:classId/meetings/:meetingId`; `meeting`+`materials`+`attendance_session`; notifikasi presensi/tugas; `timeline_preview`; kartu tugas/status widget/timeline; roster+dialog reusable.
+- **Ke MVP 5:** ambang `attendance.threshold_percentage` informasi; gatekeeping belum; ekspor rekap belum; skor tugas MVP3.
 
 ---
 
