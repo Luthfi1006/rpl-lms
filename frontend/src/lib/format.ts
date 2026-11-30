@@ -70,6 +70,8 @@ export function toIsoOffset(date: Date = new Date()): string {
   const sign = offsetMinutes >= 0 ? '+' : '-';
   const tzHours = String(Math.floor(Math.abs(offsetMinutes) / 60)).padStart(2, '0');
   const tzMinutes = String(Math.abs(offsetMinutes) % 60).padStart(2, '0');
-  const local = new Date(date.getTime() - offsetMinutes * 60_000);
+  // Geser instant sebesar offset zona agar jam yang tampil = jam lokal
+  // (mis. UTC+7: midnight lokal → `2026-03-05T00:00:00+07:00`).
+  const local = new Date(date.getTime() + offsetMinutes * 60_000);
   return `${local.toISOString().slice(0, 19)}${sign}${tzHours}:${tzMinutes}`;
 }

@@ -33,6 +33,8 @@ export const LEGACY_PATH_MAP: Record<string, string> = {
   'direct-enrollment': '/admin/enrollments',
   'jejak-audit': '/admin/audit-logs',
   'konfigurasi-sistem': '/admin/config',
+  // MVP 4: halaman timeline statis digantikan rute resmi /timeline.
+  'central-timeline': '/timeline',
 };
 
 // ---------------------------------------------------------------------------
@@ -44,7 +46,6 @@ import RuangKelasPage from '../pages/RuangKelas';
 import PanduanBelajarPage from '../pages/PanduanBelajar';
 import StatusPresensiPage from '../pages/StatusPresensi';
 import RekapKehadiranPage from '../pages/RekapKehadiran';
-import CentralTimelinePage from '../pages/CentralTimeline';
 import KelasDiampuPage from '../pages/KelasDiampu';
 import KelolaKlsPage from '../pages/KelolaKls';
 import DaftarHadirKoreksiPage from '../pages/DaftarHadirKoreksi';
@@ -70,7 +71,6 @@ export const LEGACY_PAGES: LegacyPageDef[] = [
   { key: 'status-presensi', component: StatusPresensiPage },
   { key: 'rekap-kehadiran', component: RekapKehadiranPage },
   { key: 'rekap-nilai-dan-presensi', component: RekapKehadiranPage },
-  { key: 'central-timeline', component: CentralTimelinePage },
   { key: 'kelas-diampu', component: KelasDiampuPage },
   { key: 'kelola-kelas', component: KelolaKlsPage },
   { key: 'daftar-hadir-koreksi', component: DaftarHadirKoreksiPage },

@@ -295,15 +295,15 @@ frontend/src/
 - **Fase 4 dan Fase 5 paralel** bila tim menyiapkan kuis uji lewat API; jangan menunggu editor selesai untuk mulai membangun timer/attempt.
 - **Fase 6** bergantung pada attempt riil; **Fase 7** dicicil.
 
-### Fase 1 — Central Timeline Terintegrasi (⬜)
+### Fase 1 — Central Timeline Terintegrasi (✅)
 
-- [ ] Ganti data statis `CentralTimeline.jsx` dengan `GET /timeline`.
-- [ ] Filter: preset Hari Ini/7/30 Hari/Semua, jenis (multi), kelas (dropdown).
-- [ ] Kelompokkan per tanggal; badge status; penekanan `OVERDUE`/`ONGOING`.
-- [ ] Klik item → `link` (deep-link) dengan fallback aman.
-- [ ] Simpan offset waktu server (`lib/serverTime.ts`).
-- [ ] Skeleton, empty state ("Tidak ada agenda pada rentang ini"), error + retry.
-- [ ] Test: filter mengirim query benar, pengelompokan, deep-link, empty/error.
+- [x] Ganti data statis `CentralTimeline.jsx` dengan `GET /timeline`.
+- [x] Filter: preset Hari Ini/7/30 Hari/Semua, jenis (multi), kelas (dropdown).
+- [x] Kelompokkan per tanggal; badge status; penekanan `OVERDUE`/`ONGOING`.
+- [x] Klik item → `link` (deep-link) dengan fallback aman.
+- [x] Simpan offset waktu server (`lib/serverTime.ts`).
+- [x] Skeleton, empty state ("Tidak ada agenda pada rentang ini"), error + retry.
+- [x] Test: filter mengirim query benar, pengelompokan, deep-link, empty/error.
 
 **DoD fase:** tidak ada data timeline statis; seluruh item berasal dari API dan dapat diklik.
 
@@ -451,7 +451,7 @@ frontend/src/
 
 | Fase | Prioritas | Status | Tanggal mulai | Tanggal selesai | Tes terakhir | Catatan |
 |---|---|---|---|---|---|---|
-| 1 — Central Timeline | P1 | ⬜ | — | — | — | Modular; menutup G4-01 |
+| 1 — Central Timeline | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck/test/build hijau | Modular; menutup G4-01; slug legacy `/central-timeline` diarahkan ke `/timeline`; perbaikan bug `toIsoOffset` |
 | 2 — Widget & Notifikasi | P1 | ⬜ | — | — | — | Modular; menutup G4-03, G4-05 |
 | 3 — Daftar & Detail Kuis | P0 | ⬜ | — | — | — | Fondasi kuis; menutup G4-02 |
 | 4 — Editor Kuis & Bank Soal | P1 | ⬜ | — | — | — | Paralel dengan Fase 5 |
@@ -464,6 +464,7 @@ frontend/src/
 | Tanggal | Fase | Ringkasan | File utama | Hasil tes | Commit |
 |---|---|---|---|---|---|
 | 2026-11-28 | — | Dokumen rencana frontend MVP 4 dibuat (menutup gap review UI MVP 4) | `IMPLEMENTATION_PLAN_MVP4_FRONTEND.md` | — | — |
+| 2026-11-30 | 1 | Central Timeline terintegrasi: halaman `/timeline` dari `GET /timeline` (filter preset/jenis/kelas tersinkron query string, pengelompokan per tanggal, badge status server, deep-link + fallback kelas, skeleton/empty/error), `lib/serverTime.ts`, hapus timeline statis legacy, perbaikan bug `toIsoOffset` | `frontend/src/features/timeline/TimelinePage.tsx` | `npm run typecheck` ✓, `npm run test` 235/235 ✓, `npm run build` ✓ | bd41b3b |
 
 **Format baris baru:**
 
