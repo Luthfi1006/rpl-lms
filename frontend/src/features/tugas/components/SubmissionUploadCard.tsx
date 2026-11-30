@@ -194,7 +194,7 @@ export default function SubmissionUploadCard({
       </h2>
 
       {mySubmissionQuery.isLoading ? (
-        <div className="space-y-2" aria-label="Memuat submission">
+        <div className="space-y-2" role="status" aria-label="Memuat submission">
           <Skeleton className="h-4 w-56" />
           <Skeleton className="h-16 w-full" />
         </div>
@@ -331,7 +331,11 @@ export default function SubmissionUploadCard({
                 </div>
               ) : (
                 /* --------------------------------- progress unggah */
-                <div aria-label="Progress unggah" className="rounded-xl border border-outline-variant/40 p-4">
+                <div
+                  role="status"
+                  aria-label="Progress unggah"
+                  className="rounded-xl border border-outline-variant/40 p-4"
+                >
                   <div className="flex items-center justify-between font-label-sm text-label-sm text-on-surface mb-2">
                     <span>Mengunggah {selectedFile?.name}…</span>
                     <span>{progress}%</span>

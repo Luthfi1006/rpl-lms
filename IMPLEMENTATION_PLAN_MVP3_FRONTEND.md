@@ -270,14 +270,14 @@ frontend/src/
 
 ---
 
-### Fase 5 — Hardening & Handoff (⬜)
+### Fase 5 — Hardening & Handoff (✅)
 
-- [ ] Skeleton, empty state, error state pada seluruh halaman MVP 3.
-- [ ] Audit responsif: tabel roster → kartu di mobile; dropzone ramah sentuh.
-- [ ] Audit aksesibilitas: label input skor, `aria-describedby` untuk error, fokus dialog.
-- [ ] Pastikan tidak ada fixture pada modul tugas/submission.
-- [ ] `npm run typecheck`, `npm run test`, `npm run build` hijau.
-- [ ] Catat handoff ke MVP 4 (tugas muncul di timeline & memicu notifikasi) dan MVP 5 (skor tugas masuk rekap nilai).
+- [x] Skeleton, empty state, error state pada seluruh halaman MVP 3.
+- [x] Audit responsif: tabel roster → kartu di mobile; dropzone ramah sentuh.
+- [x] Audit aksesibilitas: label input skor, `aria-describedby` untuk error, fokus dialog.
+- [x] Pastikan tidak ada fixture pada modul tugas/submission.
+- [x] `npm run typecheck`, `npm run test`, `npm run build` hijau.
+- [x] Catat handoff ke MVP 4 (tugas muncul di timeline & memicu notifikasi) dan MVP 5 (skor tugas masuk rekap nilai).
 
 **DoD fase:** modul MVP 3 siap demo tanpa data mock.
 
@@ -326,9 +326,11 @@ frontend/src/
 
 ### 9.3 Handoff ke MVP 4 & 5
 
-- Kartu tugas & status tersedia untuk widget dasbor dan timeline.
-- Skor tugas tersedia untuk rekap nilai MVP 5.
-- Pola roster + dialog penilaian dapat dipakai ulang untuk penilaian esai kuis (MVP 4).
+- Kartu tugas & status tersedia untuk widget dasbor dan timeline: komponen `AssignmentCard` + `SubmissionStatusBadge` (5 status Bab 3.3) dapat dipakai ulang; status dihitung via `studentSubmissionStatus()` di `assignmentMeta.ts` berbasis waktu server (G3-02).
+- Skor tugas tersedia untuk rekap nilai MVP 5: tipe `Submission.score` (0–100, ≤2 desimal) dan ringkasan `roster_summary.graded` sudah terintegrasi; format tampilan memakai `formatNumber` locale id-ID.
+- Pola roster + dialog penilaian dapat dipakai ulang untuk penilaian esai kuis (MVP 4): `SubmissionRosterTable` (tabel desktop + kartu mobile), `GradeSubmissionDialog` (validasi skor Zod + feedback ≤2000 + navigasi antar baris), dan hook `useGrading` (query key `['submission-roster', id]` + invalidasi my-submission/roster/detail/daftar/dasbor/timeline).
+- Deep-link tugas (`/classes/:classId/assignments/:assignmentId`) sudah stabil untuk notifikasi MVP 4; kartu tugas pada timeline cukup menautkan ke rute yang sama.
+- Hardening Fase 5: seluruh halaman MVP 3 memiliki skeleton/empty/error state; roster responsif (tabel ≥md, kartu di bawah md dengan target sentuh ≥40px); aksesibilitas dialog penilaian terjaga (fokus ter-trap di `Modal`, label + `aria-describedby` pada input skor & feedback).
 
 ---
 
@@ -342,7 +344,7 @@ frontend/src/
 | 2 — Pembuatan & Pengelolaan Tugas | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 300✅ / build ✅ | Form create/edit multipart, status draft/publish, validasi deadline/file, toast mutasi (termasuk pembatalan unggah), konfirmasi submission, penghapusan, pemetaan error, akses rute dosen/Admin; rebase ke `main` pasca PR #106 |
 | 3 — Pengumpulan Tugas | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 175✅ / build ✅ | Panel unggah + status/skor mahasiswa dari API; endpoint `submissions.ts` + multipart helper bersama |
 | 4 — Pemeriksaan & Penilaian | P1 | ✅ | 2026-11-30 | 2026-11-30 | typecheck ✅ / test 210✅ / build ✅ | Roster + dialog penilaian dari API; pagination/filter/pencarian di klien (backend mengirim roster penuh, OpenAPI v1.4.1 tanpa parameter pagination); perbaikan RequireRole untuk deep-link |
-| 5 — Hardening & Handoff | P2 | ⬜ | — | — | — | Dicicil |
+| 5 — Hardening & Handoff | P2 | ✅ | 2026-12-01 | 2026-12-01 | typecheck ✅ / test 447✅ / build ✅ | Roster responsif (kartu mobile), a11y dialog & dropzone, state audit, handoff MVP 4/5; tanpa fixture |
 
 ### 10.2 Log Progress
 
@@ -353,6 +355,7 @@ frontend/src/
 | 2026-11-30 | 3 | Pengumpulan Tugas (mahasiswa) dari API: `SubmissionUploadCard` (dropzone drag&drop/klik, nama+ukuran berkas, validasi klien via kebijakan `GET /admin/config` dengan fallback default aman, progress bar + batal via AbortController), aturan satu submission + konfirmasi timpa (ConfirmDialog) saat unggah ulang, panel terkunci bila `allow_late=false` & deadline lewat (waktu server, G3-02) atau sudah dinilai, tampil `submitted_at` zona lokal + status tepat waktu/terlambat + unduh berkas sendiri via `GET /submissions/:id/download` (blob), error 400/403/409/413 dipetakan `describeSubmissionError`, skor+feedback tampil via `['my-submission', id]` dengan `refetchOnWindowFocus`; `services/endpoints/submissions.ts` (GET/POST multipart/download), multipart builder diekstrak ke `services/multipart.ts` (dipakai bersama materi MVP 2), `Submission` type; panel mahasiswa `AssignmentDetailPage` kini satu sumber (kartu) | `features/tugas/components/SubmissionUploadCard.tsx`, `hooks/useSubmission.ts`, `services/endpoints/submissions.ts`, `services/multipart.ts`, `services/endpoints/materials.ts`, `types/tugas.ts`, `assignmentMeta.ts`, `AssignmentDetailPage.tsx`, `tests/integration/submissions.test.tsx`, `tests/unit/assignmentMeta.test.ts`, `tests/integration/assignments.test.tsx` | `npm run typecheck` ✅; `npm run test` 175 passed ✅; `npm run build` ✅ | `924c9ba` |
 | 2026-11-30 | 4 | Pemeriksaan & Penilaian (dosen/Admin) dari API: `SubmissionRosterPage` (tabel roster NIM/nama/waktu kumpul/status/skor/aksi dari `GET /assignments/:id/submissions`, ringkasan terdinilai/total, pencarian NIM/nama, filter status 5 opsi, pagination klien @10 — backend mengirim roster penuh, OpenAPI v1.4.1 tanpa parameter pagination sehingga query key tidak memuat filter), unduh berkas per baris via blob terautentikasi + indikator "Berkas tidak tersedia" bila `download_url` null, `GradeSubmissionDialog` (skor 0–100 maks 2 desimal via `scoreValidationError`, feedback ≤ 2000 dengan penghitung karakter, kosong → `feedback: null` eksplisit, error 400/403/404 dipetakan `describeGradeError`, dialog tetap terbuka saat error), navigasi sebelumnya/berikutnya antar submission pada daftar terfilter, mutasi `PUT /submissions/:id/grade` → invalidasi roster/my-submission/detail/daftar/dasbor/timeline (baris + ringkasan diperbarui tanpa reload); `hooks/useGrading.ts` (`['submission-roster', id]` + `useGradeSubmission`), tipe `SubmissionRosterEntry`/`SubmissionRoster`/`GradeSubmissionPayload`; rute roster diganti dari halaman pending + guard `RequireRole dosen/admin`; **perbaikan lintas-fase:** `RequireRole` kini memperlakukan user placeholder bootstrap (id kosong) sebagai `booting` agar deep-link rute ber-guard tidak ter-redirect 403 sesaat sebelum profil termuat; `saveBlob` diekstrak ke `lib/saveBlob.ts` (dipakai bersama detail tugas) | `features/tugas/SubmissionRosterPage.tsx`, `components/SubmissionRosterTable.tsx`, `components/GradeSubmissionDialog.tsx`, `hooks/useGrading.ts`, `services/endpoints/submissions.ts`, `types/tugas.ts`, `assignmentMeta.ts`, `routes/index.tsx`, `routes/RequireRole.tsx`, `lib/saveBlob.ts`, `AssignmentDetailPage.tsx`, `AssignmentRoutePending.tsx`, `tests/integration/submissionRoster.test.tsx`, `tests/unit/assignmentMeta.test.ts`, `tests/mocks/assignmentFixtures.ts` | `npm run typecheck` ✅; `npm run test` 210 passed ✅; `npm run build` ✅ | `d628dc4` |
 | 2026-11-30 | 2 | Revisi Fase 2 pasca-review PR #102 dan rebase ke `main` (PR #106): status publikasi draft dibaca saat edit; perubahan draft tidak auto-publish; publish eksplisit dan dikonfirmasi; deadline lampau dapat dipertahankan saat edit; sukses mutasi menampilkan toast (termasuk pesan "diterbitkan" dan pembatalan unggah via `ERR_CANCELED`); rute form dibatasi dosen/Admin; multipart memakai helper bersama; instruksi kosong dinormalisasi ke `null`; tes integrasi edit/publish/draft/delete/error 400/file/413/role dan unit `normalizeApiError` | `features/tugas/AssignmentFormPage.tsx`, `services/endpoints/assignments.ts`, `services/multipart.ts`, `services/http.ts`, `backend/src/modules/assignments/assignment.dto.js`, `routes/index.tsx`, `features/kelas/MeetingDetailPage.tsx`, `tests/integration/assignments.test.tsx`, `tests/unit/httpError.test.ts`, `backend/tests/mvp3-phase2.test.js` | `npm run typecheck` ✅; `npm run test` 300 passed ✅; `npm run build` ✅; backend `mvp3-phase2.test.js` 4 passed ✅ | revisi PR #102 |
+| 2026-12-01 | 5 | Hardening & Handoff: **responsif** — `SubmissionRosterTable` kini merender kartu bertumpuk di bawah breakpoint `md` (NIM/nama/status/skor/waktu + tombol Unduh/Nilai target sentuh ≥40px) di samping tabel desktop, divalidasi tes integrasi baru; **aksesibilitas** — skeleton loading & progress unggah diberi `role="status"` agar diumumkan screen reader, dropzone form tugas mendapat focus ring terlihat + `aria-describedby` ke pesan error berkas, error state `AssignmentFormPage` ditambah tombol Coba Lagi & navigasi kembali dengan skeleton loading (mengganti teks polos); **tanpa fixture** — diverifikasi `features/tugas` tidak mengimpor fixture apa pun (fixture hanya di `tests/mocks` untuk MSW); **handoff** — Bab 9.3 diperluas: `AssignmentCard`/`SubmissionStatusBadge`/`studentSubmissionStatus` untuk widget dasbor & timeline MVP 4, `SubmissionRosterTable`+`GradeSubmissionDialog`+`useGrading` sebagai pola penilaian esai kuis MVP 4, skor & `roster_summary.graded` untuk rekap nilai MVP 5. Catatan: 1 kegagalan tes `admin.users` pada run penuh pertama terbukti flaky (lolos saat dijalankan ulang; berasal dari suntingan bersamaan modul admin di working tree, di luar cakupan MVP 3) | `features/tugas/components/SubmissionRosterTable.tsx`, `features/tugas/components/SubmissionUploadCard.tsx`, `features/tugas/AssignmentFormPage.tsx`, `tests/integration/submissionRoster.test.tsx`, `IMPLEMENTATION_PLAN_MVP3_FRONTEND.md` | `npm run typecheck` ✅; `npm run test` 447 passed ✅ (run penuh); `npm run build` ✅ | belum commit |
 
 **Format baris baru:**
 

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 
 import AppShell from '../../components/AppShell';
-import { Alert, Button, ConfirmDialog, Input } from '../../components/ui';
+import { Alert, Button, ConfirmDialog, Input, Skeleton } from '../../components/ui';
 import { useLegacyNavigate } from '../../routes/legacy';
 import { DEFAULT_UPLOAD_POLICY } from '../../services/endpoints/config';
 import { HttpApiError } from '../../types/api';
@@ -224,9 +224,44 @@ export default function AssignmentFormPage() {
         </nav>
 
         {isEdit && detailQuery.isLoading ? (
-          <div className="rounded-2xl border border-outline-variant/30 bg-surface-container p-space-lg" aria-label="Memuat form tugas">Memuat tugas…</div>
+          <div
+            className="rounded-2xl border border-outline-variant/30 bg-surface-container p-space-lg space-y-3"
+            role="status"
+            aria-label="Memuat form tugas"
+          >
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
         ) : isEdit && detailQuery.isError ? (
-          <Alert variant="error" title="Tugas tidak dapat dimuat">{detailQuery.error?.message}</Alert>
+          <Alert variant="error" title="Tugas tidak dapat dimuat">
+            <p>
+              {detailQuery.error instanceof Error
+                ? detailQuery.error.message
+                : 'Terjadi kesalahan tak terduga.'}
+            </p>
+            <div className="flex flex-wrap gap-2 mt-space-sm">
+              <Button
+                variant="outlined"
+                size="sm"
+                loading={detailQuery.isFetching}
+                onClick={() => void detailQuery.refetch()}
+              >
+                Coba Lagi
+              </Button>
+              <Button
+                variant="text"
+                size="sm"
+                onClick={() =>
+                  navigate(`/classes/${classId}/assignments/${assignmentId}`)
+                }
+              >
+                Kembali ke Detail Tugas
+              </Button>
+            </div>
+          </Alert>
         ) : (
           <form
             className="rounded-2xl border border-outline-variant/30 bg-surface-container p-space-lg flex flex-col gap-4"
@@ -323,12 +358,13 @@ export default function AssignmentFormPage() {
                     role="button"
                     tabIndex={0}
                     aria-label="Pilih atau tarik berkas soal"
+                    aria-describedby={fieldErrors.file ? 'assignment-file-error' : undefined}
                     onClick={() => !pending && inputRef.current?.click()}
                     onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); inputRef.current?.click(); } }}
                     onDragOver={(event) => { event.preventDefault(); setDragOver(true); }}
                     onDragLeave={() => setDragOver(false)}
                     onDrop={(event) => { event.preventDefault(); setDragOver(false); selectFile(event.dataTransfer.files?.[0] ?? null); }}
-                    className={`rounded-xl border-2 border-dashed p-6 text-center ${dragOver ? 'border-primary bg-primary/8' : 'border-outline-variant'} ${fieldErrors.file ? 'border-error' : ''}`}
+                    className={`rounded-xl border-2 border-dashed p-6 text-center transition-colors focus:outline-2 focus:outline-offset-2 focus:outline-primary ${dragOver ? 'border-primary bg-primary/8' : 'border-outline-variant'} ${fieldErrors.file ? 'border-error' : ''}`}
                   >
                     <input ref={inputRef} type="file" accept={allowed.join(',')} className="hidden" onChange={(event: ChangeEvent<HTMLInputElement>) => selectFile(event.target.files?.[0] ?? null)} disabled={pending} />
                     <span className="material-symbols-outlined text-[36px] text-primary">cloud_upload</span>
@@ -338,7 +374,7 @@ export default function AssignmentFormPage() {
                   </div>
                 </>
               )}
-              {fieldErrors.file && <p role="alert" className="text-error font-body-sm">{fieldErrors.file}</p>}
+              {fieldErrors.file && <p id="assignment-file-error" role="alert" className="text-error font-body-sm">{fieldErrors.file}</p>}
             </section>
 
             {pending && (
