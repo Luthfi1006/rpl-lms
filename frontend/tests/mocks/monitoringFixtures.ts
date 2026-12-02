@@ -72,7 +72,7 @@ export const monitoringActivities = [
     entity_id: 'sub-1',
     user: {
       username: 'budi.santoso',
-      role: 'DOSEN' as const,
+      role: 'dosen' as const,
       full_name: 'Budi Santoso',
     },
     created_at: '2026-12-01T09:30:00.000Z',
@@ -84,7 +84,7 @@ export const monitoringActivities = [
     entity_id: null,
     user: {
       username: 'admin',
-      role: 'ADMIN' as const,
+      role: 'admin' as const,
       full_name: 'Admin Sistem',
     },
     created_at: '2026-12-01T08:00:00.000Z',
