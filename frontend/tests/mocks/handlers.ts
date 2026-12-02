@@ -796,7 +796,7 @@ export const handlers = [
 
 export const loginUnauthorizedHandler = http.post(`${API}/auth/login`, async () =>
   HttpResponse.json(
-    { success: false, message: 'Kredensial tidak valid: username/email atau password salah' },
+    { success: false, message: 'Kredensial tidak valid: username/email/NIM/NIDN atau password salah' },
     { status: 401 }
   )
 );

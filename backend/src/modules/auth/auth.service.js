@@ -71,7 +71,8 @@ export class AuthService {
 
     const isMatch = await comparePassword(password, user.password_hash);
     if (!isMatch) {
-      throw new AppError('Kredensial tidak valid: username/email atau password salah', 401);
+      // Pesan identik dengan jalur "user tidak ditemukan" — anti user-enumeration (DEFECT-01).
+      throw new AppError('Kredensial tidak valid: username/email/NIM/NIDN atau password salah', 401);
     }
 
     // Update last_login_at

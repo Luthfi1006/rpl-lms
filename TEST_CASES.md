@@ -2,8 +2,8 @@
 # E-Learning Kampus — Learning Management System (LMS) Universitas
 
 **Team Membangun Negeri — Rekayasa Perangkat Lunak 2026**  
-**Acuan:** [SRS.md](SRS.md) · [TEST_PLAN.md](TEST_PLAN.md) · [QA_TESTING_GUIDE.md](QA_TESTING_GUIDE.md) · [openapi.yaml](backend/docs/openapi.yaml)  
-**Versi:** 1.0 | **Tanggal:** 26 November 2026 | **Status:** Siap Eksekusi  
+**Acuan:** [SRS.md](SRS.md) · [TEST_PLAN.md](TEST_PLAN.md) · [RTM.md](RTM.md) · [QA_TESTING_GUIDE.md](QA_TESTING_GUIDE.md) · [openapi.yaml](backend/docs/openapi.yaml)  
+**Versi:** 1.1 | **Tanggal:** 2 Desember 2026 | **Status:** Run 1 (API) tereksekusi 30 Nov 2026; suite backend 361/361 & frontend 579/579 PASS (2 Des 2026); eksekusi UI manual menyusul  
 
 ---
 
@@ -116,6 +116,7 @@ Dokumen ini memuat **Skenario Pengujian Tingkat Tinggi (*High-Level Test Scenari
   - Pesan error pada kedua uji identik (misal: `"Kredensial yang diberikan tidak valid"`).
   - Sistem tidak membocorkan apakah identifier terdaftar atau tidak (mencegah *User Enumeration*).
 - **Actual Result**: `[FAIL]` Kedua kasus 401, tetapi pesan error TIDAK identik: password salah = "Kredensial tidak valid: username/email atau password salah" vs identifier tak dikenal = "Kredensial tidak valid: username/email/NIM/NIDN atau password salah". Perbedaan redaksi membocorkan bahwa identifier terdaftar (user enumeration side-channel). Akar: backend/src/modules/auth/auth.service.js memakai dua string pesan berbeda untuk 'user tidak ditemukan' dan 'password salah'.
+- **Retest (2 Des 2026)**: perbaikan DEFECT-01 telah masuk — kedua jalur kini memakai string identik; ekspektasi TC-AUTH-03 terpenuhi secara deterministik. Retest formal dengan server berjalan dijadwalkan pada siklus eksekusi berikutnya.
 
 ---
 
@@ -761,7 +762,7 @@ Dokumen ini memuat **Skenario Pengujian Tingkat Tinggi (*High-Level Test Scenari
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TC-AUTH-01** | TS-AUTH | Autentikasi | API / UI | P0 | ✅ Pass | 2026-11-30 | Sesuai harapan (lihat Actual Result). |
 | **TC-AUTH-02** | TS-AUTH | Autentikasi | API / UI | P0 | ✅ Pass | 2026-11-30 | Sesuai harapan (lihat Actual Result). |
-| **TC-AUTH-03** | TS-AUTH | Autentikasi | API | P1 | ❌ Fail | 2026-11-30 | DEFECT-01 (user enumeration side-channel) — pesan error untuk password salah vs identifier tak dikenal tidak identik. Lihat §5. |
+| **TC-AUTH-03** | TS-AUTH | Autentikasi | API | P1 | ❌ Fail | 2026-11-30 | DEFECT-01 (user enumeration side-channel) — pesan error untuk password salah vs identifier tak dikenal tidak identik. Lihat §5. **Diperbaiki 2 Des 2026** — retest formal menyusul. |
 | **TC-AUTH-04** | TS-AUTH | Autentikasi | API | P1 | ✅ Pass | 2026-11-30 | Sesuai harapan (lihat Actual Result). |
 | **TC-AUTH-05** | TS-AUTH | Sesi JWT | API | P0 | ✅ Pass | 2026-11-30 | Sesuai harapan (lihat Actual Result). |
 | **TC-AUTH-06** | TS-AUTH | Sesi JWT | API | P1 | ✅ Pass | 2026-11-30 | Sesuai harapan (lihat Actual Result). |
@@ -819,6 +820,7 @@ Dokumen ini memuat **Skenario Pengujian Tingkat Tinggi (*High-Level Test Scenari
 - **Bukti**: `POST /api/auth/login` dengan password salah → `401` pesan `"Kredensial tidak valid: username/email atau password salah"`; dengan identifier yang tidak terdaftar → `401` pesan `"Kredensial tidak valid: username/email/NIM/NIDN atau password salah"`. Kedua pesan berbeda redaksi sehingga pemanggil dapat membedakan apakah sebuah identifier terdaftar.
 - **Akar (indikatif)**: `backend/src/modules/auth/auth.service.js` memuat dua string `AppError(..., 401)` berbeda untuk jalur "user tidak ditemukan" dan "password salah".
 - **Saran ke developer**: satukan kedua pesan menjadi satu string generik yang identik untuk kedua jalur.
+- **Status**: **DIPERBAIKI (2 Des 2026)** — kedua jalur di `backend/src/modules/auth/auth.service.js` kini memakai satu string identik: `"Kredensial tidak valid: username/email/NIM/NIDN atau password salah"`. Pesan fallback `LoginPage.tsx` dan mock MSW `handlers.ts` turut diselaraskan. TC-AUTH-03 siap retest formal pada sesi eksekusi berikutnya.
 
 ### 5.3 Catatan Deviasi Kontrak API (dokumen vs implementasi)
 
@@ -842,3 +844,20 @@ Pesan error aktual yang setara secara semantik namun berbeda redaksi dari dokume
 3. **Efek samping data uji (QA-prefixed)**: akun `qa.suspended.user` (SUSPENDED), `qa.dosen.baru` (dosen), course `TIF201`/`QA001`(ditolak)/`QA002`(ditolak), kelas `TI-QA1` (di-rename `TI-QA1-R` pada TC-AUDT-01) & `TI-QA-CAP1`, enrollment 2024001001 di kelas tersebut, 1 materi PDF pertemuan 1, 1 sesi presensi (OPEN→CLOSED) + 1 record HADIR, serta entri audit log terkait.
 4. **Perubahan password akun seeder**: TC-USER-04 mengganti password `2024001001` menjadi `KataSandiBaru!2026`. Upaya mengembalikan ke `password123` via API **ditolak policy password** (password seeder tidak memenuhi kebijakan kompleksitas API). Akun tetap dapat digunakan dengan password baru tersebut; sebaiknya tim developer menyelaraskan policy dengan nilai seeder.
 5. Berkas uji dibuat sintetis (PNG 450 KB, JPG 3,2 MB, PDF 2,5 MB, EXE 4 KB) — cukup untuk validasi filter tipe/ukuran Multer.
+
+---
+
+## 6. Pembaruan Kondisi Proyek (2 Desember 2026)
+
+Status terkini repositori yang memengaruhi eksekusi test case berikutnya:
+
+| # | Perubahan | Dampak pada Pengujian |
+| --- | --- | --- |
+| 1 | **Frontend MVP 1–5 terintegrasi penuh ke API** (dasbor, kelas, materi, presensi, tugas, kuis, ujian, rekap nilai, monitoring, audit, profil, forgot/reset password) dengan validasi kontrak Zod *fail-closed* | Pengujian tidak lagi terbatas pada API manual; UI dapat diuji end-to-end terhadap backend nyata. Halaman *legacy* MVP 2 (`/kelas-saya`, `/ruang-kelas`, `/rekap-kehadiran`, `/kelola-kelas`, `/daftar-hadir-koreksi`, `/pemeriksaan-tugas`) masih memakai *fixture* lokal — uji sebagai *UI behavior*, bukan integrasi |
+| 2 | **Suite pengujian frontend tersedia**: Vitest + Testing Library + MSW (57 file, 579 test) di `frontend/tests/` + E2E Playwright (`frontend/tests/e2e/`: auth, admin, materi, presensi) | Menjadi bagian regresi wajib (smoke S-07); kegagalan suite frontend diperlakukan sebagai temuan sah |
+| 3 | **Storage berkas bermigrasi ke driver ganda** (`backend/src/utils/fileStore.js`): `disk` saat lokal/uji (tanpa `BLOB_READ_WRITE_TOKEN`) dan Vercel Blob `access: 'private'` saat runtime produksi | TC-PROF-03/05 dan TC-MATR-01 tetap valid di environment lokal/uji (jalur `backend/storage/private/...`); di produksi berkas disajikan lewat stream Blob privat — verifikasi ulang TC-PROF-05/TC-MATR-03 pada environment deployment |
+| 4 | **Deployment produksi Vercel aktif** (`vercel.json`: frontend static build + backend serverless) | Smoke test dapat ditujukan ke environment deployment; pengujian infrastruktur (domain/TLS/skala) tetap out-of-scope per TEST_PLAN §2.2 |
+| 5 | **DEFECT-01 diperbaiki (2 Des 2026)**: pesan error login diseragamkan menjadi satu string identik di `backend/src/modules/auth/auth.service.js` | TC-AUTH-03 siap retest formal; hambatan status FR-001 hilang pada eksekusi manual berikutnya |
+| 6 | **Perbaikan UI terpasang** (PR #130, #131): penandaan menu aktif sidebar sejak klik pertama; tombol "Kembali ke Beranda" dihapus dari halaman login | Regresi ringan UI — cek ulang saat eksekusi skenario UI manual |
+| 7 | **Kontrak role monitoring diselaraskan** (lowercase) antara backend, OpenAPI, dan `MonitoringPage.tsx` | Pengujian monitoring admin memakai role lowercase; deviasi lama tidak berlaku lagi |
+| 8 | **DEFECT-02 diperbaiki (2 Des 2026): 11 test frontend kembali lulus** | Fixture `tests/mocks/monitoringFixtures.ts` disinkronkan ke role lowercase (`'dosen'`, `'admin'`) mengikuti skema Zod (`frontend/src/types/monitoring.schema.ts`, commit `bc3fc6d`); verifikasi suite penuh 2 Des 2026: 57 file / 579 test lulus semua |

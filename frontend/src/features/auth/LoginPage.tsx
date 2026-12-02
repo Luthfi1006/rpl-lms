@@ -88,7 +88,7 @@ export default function LoginPage() {
         // Pesan khusus backend untuk akun INACTIVE/SUSPENDED.
         setFormError(apiError.message);
       } else if (apiError?.status === 401) {
-        setFormError(apiError.message || 'Kredensial tidak valid: username/email atau password salah');
+        setFormError(apiError.message || 'Kredensial tidak valid: username/email/NIM/NIDN atau password salah');
       } else if (apiError && apiError.status >= 500) {
         setFormError('Server sedang bermasalah. Coba beberapa saat lagi.');
       } else if (apiError && apiError.status === 0) {
