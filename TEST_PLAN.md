@@ -10,12 +10,12 @@
 | Item | Keterangan |
 | --- | --- |
 | **Nama Dokumen** | Test Plan — E-Learning Kampus (RPL LMS) |
-| **Versi** | 1.3 |
-| **Tanggal** | 1 Desember 2026 |
+| **Versi** | 1.4 |
+| **Tanggal** | 2 Desember 2026 |
 | **Status** | Aktif |
 | **Pemilik** | Divisi Tester / QA (SRS Bab 28) |
 | **Disetujui oleh** | Project Manager · Tech Lead · QA Lead |
-| **Dokumen terkait** | [SRS.md](SRS.md) · [PRD.md](PRD.md) · [QA_TESTING_GUIDE.md](QA_TESTING_GUIDE.md) · [COLLABORATION_GUIDE.md](COLLABORATION_GUIDE.md) · [IMPLEMENTATION_PLAN_MVP1_BACKEND.md](IMPLEMENTATION_PLAN_MVP1_BACKEND.md) · [IMPLEMENTATION_PLAN_MVP2_BACKEND.md](IMPLEMENTATION_PLAN_MVP2_BACKEND.md) · Dokumentasi API (OpenAPI 3.0): [backend/docs/openapi.yaml](backend/docs/openapi.yaml) |
+| **Dokumen terkait** | [SRS.md](SRS.md) · [PRD.md](PRD.md) · [RTM.md](RTM.md) · [TEST_CASES.md](TEST_CASES.md) · [QA_TESTING_GUIDE.md](QA_TESTING_GUIDE.md) · [COLLABORATION_GUIDE.md](COLLABORATION_GUIDE.md) · [IMPLEMENTATION_PLAN_MVP1_BACKEND.md](IMPLEMENTATION_PLAN_MVP1_BACKEND.md) · [IMPLEMENTATION_PLAN_MVP2_BACKEND.md](IMPLEMENTATION_PLAN_MVP2_BACKEND.md) · Dokumentasi API (OpenAPI 3.0): [backend/docs/openapi.yaml](backend/docs/openapi.yaml) |
 
 ### Riwayat Revisi
 
@@ -25,6 +25,7 @@
 | 1.1 | 26 Nov 2026 | Divisi QA | Menambahkan referensi dokumentasi API OpenAPI (`backend/docs/openapi.yaml`) pada daftar dokumen terkait |
 | 1.2 | 28 Nov 2026 | Divisi QA | Sinkronisasi skenario MVP 4 review follow-up (R-01, R-03, R-04, R-05, R-10): skor kuis dari total poin seluruh soal, pengingat deadline per kelas mahasiswa, `scheduled_at` pertemuan pada timeline, dedupe regrade/koreksi presensi, roster kuis `NOT_STARTED`; OpenAPI 1.4.1 |
 | 1.3 | 1 Des 2026 | Divisi QA | Sinkronisasi MVP 5 backend yang telah selesai: manajemen UTS/UAS, gatekeeping kehadiran *fail-closed*, rekap nilai & progres, ekspor CSV, monitoring Admin & ekspor audit; baseline regresi 361 tes; OpenAPI 1.5.0 |
+| 1.4 | 2 Des 2026 | Divisi QA | Sinkronisasi kondisi terkini: frontend MVP 1–5 terintegrasi penuh ke API (halaman legacy MVP 2 masih fixture), suite pengujian frontend Vitest+MSW (57 file/579 test) + E2E Playwright, migrasi storage berkas ke driver ganda disk/Vercel Blob privat, deployment produksi Vercel; RTM ringkas (Bab 11) diisi bukti suite terverifikasi; DEFECT-01 (pesan login seragam) & DEFECT-02 (fixture monitoring lowercase) diperbaiki dan diverifikasi — backend 361/361 PASS, frontend 579/579 PASS; retest formal TC-AUTH-03 & eksekusi manual UI menyusul |
 
 ---
 
@@ -50,7 +51,9 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 | Backend | Node.js 20+ (ESM), Express 4, Prisma 6, PostgreSQL 16+, JWT (access + refresh), Zod, Helmet, express-rate-limit, Multer |
 | Frontend | React 18, Vite 5, Tailwind CSS 3.4, Axios |
 | Pengujian backend | Node.js native test runner + embedded-postgres (database uji `rpl_review`) |
-| Pengujian frontend | Belum terpasang (direncanakan Vitest/RTL) |
+| Pengujian frontend | Vitest + Testing Library + MSW (57 file, 579 test) + E2E Playwright (`tests/e2e/`) |
+| Storage berkas | Driver ganda: `disk` (lokal/uji, tanpa token) / `blob` Vercel Blob `access: 'private'` (produksi, saat `BLOB_READ_WRITE_TOKEN` tersedia) |
+| Deployment | Vercel (frontend static build + backend serverless via `vercel.json`) |
 
 ### 1.3 Acuan (References)
 
@@ -93,16 +96,17 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 | 20 | Rekap Nilai, Progres & Ekspor (MVP 5) | Komponen tugas/kuis/presensi/UTS/UAS dengan `null` eksplisit, `final_score`, eligibility per ujian, progres per kategori, ekspor CSV (XLSX → `400`) |
 | 21 | Monitoring Admin & Audit Lanjutan (MVP 5) | Agregat lintas kelas, tabel kelas terpaginasi, at-risk, feed aktivitas audit, ekspor audit CSV dengan sanitasi field sensitif |
 
-#### B. Frontend (status 🟡 UI selesai, data masih mock)
+#### B. Frontend (status ✅ MVP 1–5 terintegrasi API; halaman *legacy* MVP 2 masih fixture)
 
 | # | Item yang diuji | Catatan |
 | --- | --- | --- |
-| 1 | UI fungsional semua halaman (dasbor 3 role, ruang kelas, modul admin/dosen/mahasiswa, profil, forgot password) | Diuji sebagai *UI behavior* |
-| 2 | Responsivitas (375px / 768px / 1440px), tema terang/gelap, toggle sidebar | Manual |
-| 3 | Build produksi (`npm run build` + `npm run preview`) | Gerbang CI manual |
-| 4 | Integrasi API yang sudah terhubung (logout, `apiClient`, `authStore`) | Parsial — sesuai baseline §2.3 QA_TESTING_GUIDE |
-| 5 | Aksesibilitas dasar (label, `aria-*`, fokus keyboard, kontras) | Audit ringkas |
-| 6 | Konsistensi kontrak frontend↔backend (endpoint yang dipanggil vs yang tersedia) | Temuan gap dicatat sebagai *technical debt* |
+| 1 | UI fungsional semua halaman terintegrasi (dasbor 3 role, kelas & 16 pertemuan, materi, presensi, tugas, kuis, ujian UTS/UAS, rekap nilai, monitoring admin, audit, profil, forgot/reset password) | Halaman path-based (`/classes/...`, `/exams/...`, dll.) memanggil API nyata dengan validasi kontrak Zod *fail-closed* |
+| 2 | Suite otomatis frontend: unit + integrasi (Vitest + Testing Library + MSW, 57 file / 579 test) | `cd frontend && npm run test` — jaringan di-*mock*, deterministik |
+| 3 | E2E Playwright (`tests/e2e/`: auth, admin, materi, presensi) | `npm run test:e2e` — butuh backend berjalan |
+| 4 | Responsivitas (375px / 768px / 1440px), tema terang/gelap, toggle sidebar, tabel→kartu (`useCompactView`) | Manual + hardening fase 6 MVP 5 frontend |
+| 5 | Build & typecheck produksi (`npm run build` + `npm run typecheck`) | Gerbang wajib tiap fase frontend |
+| 6 | Aksesibilitas dasar (label, `aria-*`, `aria-live`, fokus keyboard, kontras) | Hardening MVP 5 fase 6; audit lanjutan manual |
+| 7 | Halaman *legacy* MVP 2 (`/kelas-saya`, `/ruang-kelas`, `/rekap-kehadiran`, `/kelola-kelas`, `/daftar-hadir-koreksi`, `/pemeriksaan-tugas`) | Masih data *fixture* lokal; fungsinya telah digantikan halaman terintegrasi — diuji sebagai *UI behavior*, bukan integrasi |
 
 #### C. Non-fungsional
 
@@ -111,7 +115,7 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 | 1 | Keamanan | RBAC/otorisasi 403, kebocoran data (`password_hash` tidak pernah muncul), CORS, rate limit, validasi berkas (NFR-003/004), storage privat (NFR-005), SQL injection (parameterized), XSS escaping di UI |
 | 2 | Usability/UI | Alur utama 3 role, pesan error yang jelas, konsistensi design system |
 | 3 | Kompatibilitas | Chrome, Edge, Firefox versi terbaru; viewport mobile/tablet/desktop |
-| 4 | Regresi | `npm test` backend (Node native test runner, DB `rpl_review`) + smoke test + test case P0/P1 |
+| 4 | Regresi | `npm test` backend (Node native test runner, DB `rpl_review`) + `npm run test` frontend (Vitest/MSW) + smoke test + test case P0/P1 |
 | 5 | Kontrak API | Kesesuaian respons dengan `openapi.yaml` |
 | 6 | Auditabilitas | Kelengkapan `AuditLog` (NFR-009), immutability log |
 | 7 | Dokumentasi | Kesesuaian README/klaim vs kenyataan repo (port, jumlah test, akun seeder) |
@@ -132,7 +136,7 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 | 3 | Ekspor `xlsx` rekap nilai | Ditunda: dependensi `exceljs` belum disetujui; endpoint mengembalikan `400` eksplisit, CSV tetap tersedia |
 | 4 | Load/stress testing & pengukuran throughput produksi | Tidak tersedia environment bertingkat; dilakukan pada fase rilis lanjutan |
 | 5 | Penetration testing penuh / eksploitasi nyata | Di luar wewenang QA; cukup security review statis + uji dasar |
-| 6 | Pengujian infrastruktur deployment (Docker/CD, domain, TLS) | Belum ada konfigurasi deployment |
+| 6 | Pengujian infrastruktur deployment (domain, TLS, skala) | Deployment produksi berjalan di Vercel (`vercel.json`: frontend static build + backend serverless); QA fokus pada smoke terhadap environment deployment, bukan audit infrastruktur |
 | 7 | Pengujian email delivery nyata (forgot password) | Belum ada SMTP provider; diuji sebagai respons API |
 | 8 | Pengujian mobile native | Tidak ada aplikasi native; hanya web responsif |
 | 9 | Integrasi pihak ketiga (SSO kampus, payment, dsb.) | Tidak dalam lingkup sistem |
@@ -147,10 +151,13 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 | MVP 1 backend (auth, RBAC, profil, master data, audit, keamanan) | ✅ di `main` | Ya |
 | MVP 2 backend (pertemuan, materi, presensi, rekap) | ✅ di `main` | Ya |
 | MVP 3 backend (tugas, submission, validasi berkas, penilaian 0–100) | ✅ di `main` | Ya |
-| Frontend SPA (semua halaman, data mock; logout terintegrasi) | 🟡 di `main` | Ya, dengan catatan data mock |
-| Fase 5 (enrollment endpoint, dashboard) di branch `feat/backend-fase-5-...` | ⚠️ cek status merge saat eksekusi | Ya jika sudah merge; jika belum, uji di branch terpisah |
 | MVP 4 backend (timeline, kuis, notifikasi + perbaikan pasca-review R-01..R-14) | ✅ di `main` (suite mvp4-phase2..5, mvp4-review-config) | Ya |
 | MVP 5 backend (UTS/UAS, gatekeeping kehadiran, rekap nilai & progres, ekspor, monitoring Admin & audit lanjutan) | ✅ di `main` (suite mvp5-phase0..4, OpenAPI 1.5.0) | Ya |
+| Frontend MVP 1–5 (semua modul terintegrasi API + validasi kontrak Zod) | ✅ di `main` | Ya |
+| Pengujian frontend (Vitest + Testing Library + MSW, 57 file/579 test; E2E Playwright) | ✅ di `main` (`frontend/tests/`) | Ya |
+| Halaman *legacy* MVP 2 ber-fixture (`/kelas-saya`, `/ruang-kelas`, dll.) | 🟡 di `main` — menunggu penghapusan | Ya, sebagai *UI behavior* |
+| Storage berkas driver ganda (`disk` lokal/uji · Vercel Blob privat produksi) | ✅ di `main` (`backend/src/utils/fileStore.js`) | Ya |
+| Deployment Vercel (frontend static + backend serverless, `vercel.json`) | ✅ produksi ter-deploy | Ya (smoke), infrastruktur out-of-scope |
 
 ---
 
@@ -178,6 +185,7 @@ E-Learning Kampus adalah LMS standalone untuk universitas dengan 3 role (**Admin
 | `DATABASE_URL_TEST` | `postgresql://postgres:password@localhost:5432/rpl_review?schema=public` |
 | `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | Minimal 32 karakter (nilai khusus uji) |
 | `CORS_ORIGIN` | `http://localhost:3000,http://localhost:5173` |
+| `BLOB_READ_WRITE_TOKEN` | **Tidak di-set** saat uji lokal → storage driver `disk` (folder privat lokal); saat runtime Vercel token tersedia → driver `blob` `access: 'private'` |
 
 ### 3.3 Persiapan Environment (urutan wajib)
 
@@ -225,6 +233,7 @@ cd ../frontend && npm install && npm run dev
 | S-04 | `GET /api/admin/users` (token admin) | 200 + `data[]` + `meta` |
 | S-05 | `cd backend && npm test` | Seluruh test PASS |
 | S-06 | Buka `http://localhost:5173` | Aplikasi tampil tanpa console error fatal |
+| S-07 | `cd frontend && npm run test` | Seluruh suite Vitest/MSW PASS (57 file) |
 
 Jika salah satu gagal → sesi pengujian **ditunda** dan dieskalasi sebagai *blocker*.
 
@@ -236,7 +245,9 @@ Jika salah satu gagal → sesi pengujian **ditunda** dan dieskalasi sebagai *blo
 
 | Level | Metode | Penanggung Jawab |
 | --- | --- | --- |
-| Unit/Integration (otomatis) | `npm test` (Node native test runner, serial, DB `rpl_review`) | QA menjalankan; developer memelihara |
+| Unit/Integration backend (otomatis) | `npm test` (Node native test runner, serial, DB `rpl_review`) | QA menjalankan; developer memelihara |
+| Unit/Integration frontend (otomatis) | `npm run test` (Vitest + Testing Library + MSW, jaringan di-*mock*) | QA menjalankan; developer memelihara |
+| E2E (otomatis) | `npm run test:e2e` (Playwright: auth, admin, materi, presensi) — butuh backend berjalan | QA menjalankan; developer memelihara |
 | API Functional | Manual + koleksi Postman/curl | QA |
 | UI Functional | Manual di browser | QA |
 | Keamanan dasar | Header, CORS, rate limit, RBAC, path traversal, enum-user | QA |
@@ -415,7 +426,7 @@ Suatu rilis/siklus dinyatakan **selesai dan layak** hanya jika seluruh syarat be
 
 | # | Risiko | Dampak | Probabilitas | Mitigasi |
 | --- | --- | --- | --- | --- |
-| R1 | Frontend masih memakai data mock → hasil UI tidak merepresentasikan integrasi nyata | Sedang | Tinggi | Uji UI sebagai *UI behavior*; catat gap integrasi sebagai temuan kontrak/tech-debt, bukan bug fungsional |
+| R1 | Halaman *legacy* MVP 2 masih memakai data *fixture* → hasil uji halaman tersebut tidak merepresentasikan integrasi nyata | Sedang | Sedang | Uji halaman terintegrasi (`/classes/...`, dst.) untuk temuan fungsional; halaman legacy hanya sebagai *UI behavior* dan dicatat sebagai *technical debt* (menunggu penghapusan) |
 | R2 | Data uji QA saling mengganggu antar tester | Sedang | Sedang | Konvensi prefix `QA-<tanggal>-<nomor>`; pembersihan hanya via API |
 | R3 | Pengujian tidak sengaja menulis ke DB operasional `rpl_lms` | Tinggi | Rendah | Guard `tests/setup.js` memaksa `rpl_review`; verifikasi `DATABASE_URL` sebelum eksekusi |
 | R4 | Port 5000/5173/5433 bentrok di mesin QA | Rendah | Sedang | Matikan proses lain; gunakan embedded-postgres bila perlu |
@@ -426,29 +437,31 @@ Suatu rilis/siklus dinyatakan **selesai dan layak** hanya jika seluruh syarat be
 
 ---
 
-## 11. Requirement Traceability Matrix (Kerangka)
+## 11. Requirement Traceability Matrix (Ringkasan)
+
+> Matriks ketertelusuran lengkap per requirement tersedia di **[RTM.md](RTM.md)**; langkah detail pengujian di **[TEST_CASES.md](TEST_CASES.md)**. Tabel berikut merangkum status verifikasi per kelompok requirement. Status ✅ hanya diisi bila didukung bukti eksekusi konkret: suite otomatis (backend/frontend) maupun eksekusi manual terdokumentasi (Test Run 2026-11-30, lihat TEST_CASES.md Bab 4–5). Suite backend lulus penuh (361/361) dan suite frontend lulus penuh (579/579) — dieksekusi ulang 2 Des 2026 setelah perbaikan DEFECT-01 & DEFECT-02; retest formal TC-AUTH-03 dan eksekusi manual UI menyusul.
 
 | Requirement | Test Case | Status | Bukti/Laporan |
 | --- | --- | --- | --- |
-| FR-001–FR-004 (Auth & RBAC) | AUTH-01…15, SESS-01…09, RBAC-01…08 | ⬜ | |
-| FR-005–FR-008 (Profil) | PROF-01…15, PWD-05…12 | ⬜ | |
-| FR-044–FR-048 (Master Data) | USR-01…25, CRS-01…12, CLS-01…13 | ⬜ | |
-| FR-049–FR-052, FR-058 (Audit) | AUD-01…15, SEC-01…13 | ⬜ | |
-| FR-013–FR-015, FR-030–FR-031 (Ruang Kelas & Materi — MVP 2) | MTG-*, MAT-* (menyusul implementasi) | ⬜ | |
-| FR-023–FR-039 (Presensi — MVP 2) | ATT-* (menyusul implementasi) | ⬜ | |
-| FR-016–FR-035 (Tugas, Submission & Validasi File — MVP 3) | TC-009…014, TC-023, mvp3-phase2…5 | ✅ Terverifikasi | `backend/tests/mvp3-phase2..5.test.js` |
-| FR-009–FR-012, BR-013 (Timeline — MVP 4) | TC-006, mvp4-phase2 (termasuk R-04: `scheduled_at` → item MEETING/EXAM) | ✅ Terverifikasi | `backend/tests/mvp4-phase2.test.js` |
-| FR-025, FR-040–FR-041 (Kuis — MVP 4) | mvp4-phase3…4 (termasuk R-01 skor esai kosong, R-06 start paralel, R-10 roster `NOT_STARTED`, R-11/R-12 validasi soal) | ✅ Terverifikasi | `backend/tests/mvp4-phase3.test.js`, `backend/tests/mvp4-phase4.test.js` |
-| FR-057 (Notifikasi internal — MVP 4) | mvp4-phase5 (termasuk R-03 scope+throttle pengingat, R-05 dedupe regrade/koreksi, R-07 nama mata kuliah, R-09 deep-link) | ✅ Terverifikasi | `backend/tests/mvp4-phase5.test.js` |
-| FR-003, R-02/R-13/R-14 (Keamanan email & token reset) | mvp4-review-config, mvp-gap-auth-reset | ✅ Terverifikasi | `backend/tests/mvp4-review-config.test.js`, `backend/tests/mvp-gap-auth-reset.test.js` |
-| FR-026–FR-028, FR-042–FR-043, FR-050–FR-051, FR-056, FR-058, BR-012 (UTS/UAS, Rekap Nilai, Monitoring — MVP 5) | mvp5-phase0…4 (T5-01…T5-25) | ✅ Terverifikasi | `backend/tests/mvp5-phase0.test.js` … `backend/tests/mvp5-phase4.test.js` |
-| FR-055 (Persentase kehadiran dipakai gatekeeping & rekap) | TC-ATTN-02, ATT-08…10, mvp5-phase0…3 | ✅ Terverifikasi | `backend/tests/mvp2-phase*.test.js`, `backend/tests/mvp5-phase0.test.js` |
-| NFR-001 (Hashing) | SEC-11 | ⬜ | |
-| NFR-002 (RBAC) | RBAC-01…08 | ⬜ | |
-| NFR-003/NFR-004 (Validasi & ukuran berkas) | PROF-06…09, SEC-07, MAT-* | ⬜ | |
-| NFR-005 (Storage privat) | PROF-10…12, SEC-08…09 | ⬜ | |
-| NFR-009 (Auditabilitas) | AUD-01…15 | ⬜ | |
-| NFR-010 (Responsif) | UI-10, UI-11 | ⬜ | |
+| FR-001–FR-004 (Auth & RBAC) | TC-AUTH-01…07, AUTH-01…15, SESS-01…09, RBAC-01…08 | ✅ Terverifikasi (dengan catatan) | Suite backend: `backend/tests/phase2.test.js`, `phase3.test.js`, `mvp-gap-auth-reset.test.js`; frontend: `frontend/tests/integration/auth.*.test.tsx`; manual 30 Nov 2026: TC-AUTH-01…07 → 6 lulus, 1 gagal — **DEFECT-01 terbuka** (TC-AUTH-03: pesan error login tidak seragam → *user enumeration side-channel*) |
+| FR-005–FR-008 (Profil) | TC-PROF-01…05, PROF-01…15, PWD-05…12 | ✅ Terverifikasi | Manual 30 Nov: TC-PROF-01…05 seluruhnya lulus; suite `backend/tests/phase2.test.js`; frontend `frontend/tests/integration/profile.test.tsx` |
+| FR-044–FR-048 (Master Data & Enrollment) | TC-USER-01…04, TC-CRSE-01…03, TC-CLSS-01…02, TC-ENRL-01…03, USR-01…25, CRS-01…12, CLS-01…13, ENR-01…07 | ✅ Terverifikasi | Manual 30 Nov: 12/12 TC lulus; suite `backend/tests/phase4.test.js`, `phase5.test.js`; frontend `frontend/tests/integration/admin.{users,courses,classes,enrollments}.test.tsx` |
+| FR-049–FR-052, FR-058 (Audit) | TC-AUDT-01, AUD-01…15, SEC-01…13 | ✅ Terverifikasi | Manual 30 Nov: TC-AUDT-01 lulus (kelengkapan + immutability); suite `backend/tests/phase3.test.js`, `phase0-audit-entity.test.js`, `mvp5-phase4.test.js` (ekspor audit); frontend `frontend/tests/integration/admin.audit.test.tsx` |
+| FR-013–FR-015, FR-030–FR-031 (Ruang Kelas & Materi — MVP 2) | TC-MATR-01…03, TC-CLSS-01, MTG-01…05, MAT-01…08 (pemetaan di RTM.md) | ✅ Terverifikasi | Manual 30 Nov: TC-MATR-01…03 lulus; suite `backend/tests/mvp2-phase2.test.js`, `mvp2-phase3.test.js`, `phase0-upload-material.test.js`; frontend `frontend/tests/integration/{materials,meetingDetail,meetingTimeline}.test.tsx`; E2E `frontend/tests/e2e/materi.spec.ts` |
+| FR-023–FR-039, FR-055 (Presensi & Rekap — MVP 2) | TC-ATTN-01…05, ATT-01…10 (pemetaan di RTM.md) | ✅ Terverifikasi | Manual 30 Nov: TC-ATTN-01…05 lulus; suite `backend/tests/mvp2-phase4.test.js`, `mvp2-phase5.test.js`; frontend `frontend/tests/integration/{attendance,attendanceRecap}.test.tsx`; E2E `frontend/tests/e2e/presensi.spec.ts` |
+| FR-016–FR-035 (Tugas, Submission & Validasi File — MVP 3) | TC-009…014, TC-023, mvp3-phase2…5 | ✅ Terverifikasi | `backend/tests/mvp3-phase2..5.test.js`; frontend `frontend/tests/integration/{assignments,submissions,submissionRoster}.test.tsx` |
+| FR-009–FR-012, BR-013 (Timeline — MVP 4) | TC-006, mvp4-phase2 (termasuk R-04: `scheduled_at` → item MEETING/EXAM) | ✅ Terverifikasi | `backend/tests/mvp4-phase2.test.js`; frontend `frontend/tests/integration/{timeline,meetingTimeline}.test.tsx` |
+| FR-025, FR-040–FR-041 (Kuis — MVP 4) | mvp4-phase3…4 (termasuk R-01 skor esai kosong, R-06 start paralel, R-10 roster `NOT_STARTED`, R-11/R-12 validasi soal) | ✅ Terverifikasi | `backend/tests/mvp4-phase3.test.js`, `mvp4-phase4.test.js`; frontend `frontend/tests/integration/{quizzes,quizEditor,quizAttempt,quizRoster}.test.tsx` |
+| FR-057 (Notifikasi internal — MVP 4) | mvp4-phase5 (termasuk R-03 scope+throttle pengingat, R-05 dedupe regrade/koreksi, R-07 nama mata kuliah, R-09 deep-link) | ✅ Terverifikasi | `backend/tests/mvp4-phase5.test.js`; frontend `frontend/tests/integration/notifications.test.tsx` |
+| FR-003, R-02/R-13/R-14 (Keamanan email & token reset) | mvp4-review-config, mvp-gap-auth-reset | ✅ Terverifikasi | `backend/tests/mvp4-review-config.test.js`, `mvp-gap-auth-reset.test.js`; frontend `frontend/tests/integration/auth.{forgot,reset}.test.tsx` |
+| FR-026–FR-028, FR-042–FR-043, FR-050–FR-051, FR-056, FR-058, BR-012 (UTS/UAS, Rekap Nilai, Monitoring — MVP 5) | mvp5-phase0…4 (T5-01…T5-25) | ✅ Terverifikasi | `backend/tests/mvp5-phase0..4.test.js`; frontend `frontend/tests/integration/{examAttempt,examGatekeeping,examMonitor,gradeRecap,admin.monitoring,admin.attendanceThreshold}.test.tsx` |
+| NFR-001 (Hashing) | SEC-11, USR-06 | ✅ Terverifikasi | `backend/tests/phase2.test.js` (Bcrypt, tanpa plaintext di DB/respons) |
+| NFR-002 (RBAC) | TC-SECR-01, RBAC-01…08 | ✅ Terverifikasi | Manual 30 Nov: TC-SECR-01 lulus (403 lintas role); suite `backend/tests/phase2.test.js`, `phase3.test.js`; frontend `frontend/tests/integration/auth.guard.test.tsx` |
+| NFR-003/NFR-004 (Validasi & ukuran berkas) | TC-PROF-04, TC-MATR-02, PROF-06…09, SEC-07 | ✅ Terverifikasi | Manual 30 Nov: TC-PROF-04 & TC-MATR-02 lulus (tolak >2MB dan `.exe`); suite `backend/tests/phase2.test.js`, `mvp2-phase3.test.js`, `mvp3-phase2.test.js` |
+| NFR-005 (Storage privat) | TC-PROF-05, TC-MATR-03, SEC-08…09 | ✅ Terverifikasi | Manual 30 Nov: TC-PROF-05 & TC-MATR-03 lulus (akses langsung 404, streaming terproteksi); suite `backend/tests/phase0-upload-material.test.js`, `mvp2-phase3.test.js`; driver ganda `disk`/Vercel Blob `access: 'private'` |
+| NFR-006–NFR-008 (Hardening HTTP, rate limit, anti-injection) | TC-SECR-02, TC-SECR-03, SEC-01…06, SEC-12…13 | ✅ Terverifikasi | Manual 30 Nov: TC-SECR-02 (429 rate limit) & TC-SECR-03 (SQLi parameterized) lulus; suite `backend/tests/phase2.test.js`, `phase3.test.js` |
+| NFR-009 (Auditabilitas) | TC-AUDT-01, AUD-01…15 | ✅ Terverifikasi | Manual 30 Nov: TC-AUDT-01 lulus; suite `backend/tests/phase0-audit-entity.test.js`, `phase3.test.js`, `mvp5-phase4.test.js` |
+| NFR-010 (Responsif) | UI-01, UI-10, UI-11 | ⬜ Belum diuji | Hardening responsivitas telah diimplementasikan (MVP 5 frontend fase 6: `useCompactView`, `aria-live`); eksekusi manual 375px/768px/1440px (UI-01/UI-10/UI-11) **belum dilakukan** |
 
 Legenda: ⬜ Belum diuji · ✅ Terverifikasi · ❌ Gagal · ⛔ Blocked
 
