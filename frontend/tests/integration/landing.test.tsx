@@ -204,3 +204,48 @@ describe('LandingPage (Fase 4 — a11y & responsif)', () => {
     expect(document.getElementById('landing-menu-toggle')).toHaveFocus();
   });
 });
+
+describe('LandingPage (Fase 5 — hardening)', () => {
+  beforeEach(() => {
+    useThemeStore.getState().setTheme('light');
+  });
+
+  it('FAQ <details> membuka dan menutup jawaban', async () => {
+    const user = userEvent.setup();
+    renderLanding();
+
+    const question = screen.getByText('Kredensial apa yang bisa dipakai untuk masuk?');
+    const details = question.closest('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+
+    await user.click(question);
+    expect(details.open).toBe(true);
+    // Scope ke details: frasa serupa juga dipakai langkah alur belajar.
+    expect(within(details).getByText(/Satu kolom identifier menerima username/i)).toBeVisible();
+
+    await user.click(question);
+    expect(details.open).toBe(false);
+  });
+
+  it('skip link menunjuk konten utama yang menerima fokus (tabIndex -1)', () => {
+    renderLanding();
+
+    const skipLink = screen.getByRole('link', { name: /lewati ke konten utama/i });
+    expect(skipLink).toHaveAttribute('href', '#konten-utama');
+
+    const main = document.getElementById('konten-utama');
+    expect(main).not.toBeNull();
+    expect(main).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('seluruh tautan internal menuju /login (tidak menautkan area terproteksi)', () => {
+    renderLanding();
+    const loginLinks = screen.getAllByRole('link', { name: /masuk/i });
+    expect(loginLinks.length).toBeGreaterThan(0);
+    for (const link of loginLinks) {
+      expect(link.getAttribute('href')).toBe('/login');
+    }
+    // Tidak ada tautan ke /dashboard dari halaman publik.
+    expect(screen.queryByRole('link', { name: /dashboard/i })).not.toBeInTheDocument();
+  });
+});
