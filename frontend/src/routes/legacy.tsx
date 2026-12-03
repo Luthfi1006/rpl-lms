@@ -37,14 +37,17 @@ export const LEGACY_PATH_MAP: Record<string, string> = {
   'monitoring': '/admin/monitoring',
   // MVP 4: halaman timeline statis digantikan rute resmi /timeline.
   'central-timeline': '/timeline',
+  // Halaman mock MVP 2 (`KlsSayaMahasiswa`, `RuangKelas`) sudah digantikan
+  // halaman nyata berbasis API; semua slug lamanya diarahkan ke /classes.
+  'kelas-saya': '/classes',
+  'kelas-saya-mahasiswa': '/classes',
+  'ruang-kelas': '/classes',
 };
 
 // ---------------------------------------------------------------------------
 // Halaman legacy MVP 2–5 (sementara, dihapus saat migrasi masing-masing)
 // ---------------------------------------------------------------------------
 
-import KlsSayaMahasiswaPage from '../pages/KlsSayaMahasiswa';
-import RuangKelasPage from '../pages/RuangKelas';
 import PanduanBelajarPage from '../pages/PanduanBelajar';
 import StatusPresensiPage from '../pages/StatusPresensi';
 import RekapKehadiranPage from '../pages/RekapKehadiran';
@@ -56,7 +59,7 @@ import UnggahMateriPage from '../pages/UnggahMateri';
 import PemeriksaanTugasPage from '../pages/PemeriksaanTugas';
 
 /** Halaman yang membaca `?course=` untuk identitas mata kuliah/kelas. */
-const COURSE_SCOPED_KEYS = new Set(['ruang-kelas', 'kelola-kelas']);
+const COURSE_SCOPED_KEYS = new Set(['kelola-kelas']);
 
 interface LegacyPageDef {
   /** Key `?page=` lama yang juga dipakai sebagai slug sementara. */
@@ -65,9 +68,6 @@ interface LegacyPageDef {
 }
 
 export const LEGACY_PAGES: LegacyPageDef[] = [
-  { key: 'kelas-saya', component: KlsSayaMahasiswaPage },
-  { key: 'kelas-saya-mahasiswa', component: KlsSayaMahasiswaPage },
-  { key: 'ruang-kelas', component: RuangKelasPage },
   { key: 'panduan-belajar', component: PanduanBelajarPage },
   { key: 'status-presensi', component: StatusPresensiPage },
   { key: 'rekap-kehadiran', component: RekapKehadiranPage },
