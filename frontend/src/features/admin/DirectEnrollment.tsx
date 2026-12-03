@@ -384,7 +384,9 @@ export default function DirectEnrollment({ onNavigate }: DirectEnrollmentProps) 
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-space-lg items-start">
+      {/* xl (bukan lg): tabel butuh ~510px; pada 1024–1279px grid dua kolom
+          menyempitkan panel sehingga kolom Aksi terpotong overflow-hidden. */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-space-lg items-start">
         {/* ---------------------------------------------------------------- */}
         {/* Panel kiri: mahasiswa terdaftar                                   */}
         {/* ---------------------------------------------------------------- */}
@@ -507,8 +509,6 @@ export default function DirectEnrollment({ onNavigate }: DirectEnrollmentProps) 
                   <TR className="hover:bg-transparent">
                     <TH>NIM</TH>
                     <TH>Nama</TH>
-                    <TH>Prodi / Angkatan</TH>
-                    <TH>Terdaftar</TH>
                     <TH className="text-right">Aksi</TH>
                   </TR>
                 </THead>
@@ -518,15 +518,13 @@ export default function DirectEnrollment({ onNavigate }: DirectEnrollmentProps) 
                       <TD className="font-mono text-secondary">{enrollment.student.nim}</TD>
                       <TD>
                         <StudentIdentity student={enrollment.student} />
-                      </TD>
-                      <TD className="text-on-surface-variant">
-                        <div>{enrollment.student.prodi || '—'}</div>
                         <div className="font-caption text-caption text-outline">
-                          {enrollment.student.angkatan ? `Angkatan ${enrollment.student.angkatan}` : '—'}
+                          {enrollment.student.prodi || '—'}
+                          {enrollment.student.angkatan ? ` • Angkatan ${enrollment.student.angkatan}` : ''}
                         </div>
-                      </TD>
-                      <TD className="font-caption text-caption text-on-surface-variant">
-                        {enrollment.enrolled_at ? formatDateTime(enrollment.enrolled_at) : '—'}
+                        <div className="font-caption text-caption text-on-surface-variant">
+                          Terdaftar: {enrollment.enrolled_at ? formatDateTime(enrollment.enrolled_at) : '—'}
+                        </div>
                       </TD>
                       <TD className="text-right">
                         <Button
