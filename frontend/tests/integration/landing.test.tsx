@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import LandingPage from '@/features/landing/LandingPage';
@@ -69,17 +69,21 @@ describe('LandingPage (Fase 1)', () => {
 
   it('menampilkan 6 kartu showcase modul LMS', () => {
     renderLanding();
-    const cards = screen.getAllByRole('article');
+    const showcase = screen.getByRole('region', { name: /pratinjau modul/i });
+    const cards = within(showcase).getAllByRole('article');
     expect(cards).toHaveLength(6);
-    expect(screen.getByText('Gatekeeping UTS/UAS')).toBeInTheDocument();
+    expect(within(showcase).getByText('Gatekeeping UTS/UAS')).toBeInTheDocument();
   });
 
   it('menampilkan statistik dan empat pilar LMS', () => {
     renderLanding();
-    expect(screen.getByText('16')).toBeInTheDocument();
-    expect(screen.getByText('0–100')).toBeInTheDocument();
-    expect(screen.getByText('Validasi Berkas')).toBeInTheDocument();
-    expect(screen.getByText('Direct Enrollment')).toBeInTheDocument();
+    // Scope ke region hero: angka yang sama juga dipakai kartu bento (Fase 2).
+    const hero = screen.getByRole('region', { name: /pembelajaran kampus terstruktur/i });
+    expect(within(hero).getByText('16')).toBeInTheDocument();
+    expect(within(hero).getByText('0–100')).toBeInTheDocument();
+    expect(within(hero).getByText('24/7')).toBeInTheDocument();
+    expect(within(hero).getByText('Validasi Berkas')).toBeInTheDocument();
+    expect(within(hero).getByText('Direct Enrollment')).toBeInTheDocument();
   });
 
   it('pengalih tema hero mengubah class dark pada <html>', async () => {
@@ -89,5 +93,43 @@ describe('LandingPage (Fase 1)', () => {
     expect(document.documentElement).not.toHaveClass('dark');
     await user.click(screen.getByRole('button', { name: /aktifkan mode gelap/i }));
     expect(document.documentElement).toHaveClass('dark');
+  });
+});
+
+describe('LandingPage (Fase 2)', () => {
+  beforeEach(() => {
+    useThemeStore.getState().setTheme('light');
+  });
+
+  it('logo strip menampilkan 6 mata kuliah/ekosistem', () => {
+    renderLanding();
+    const strip = screen.getByRole('region', { name: /mata kuliah dan ekosistem/i });
+    expect(within(strip).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(strip).getByText('Pemrograman Web')).toBeInTheDocument();
+    expect(within(strip).getByText('SPADA LMS')).toBeInTheDocument();
+  });
+
+  it('editorial statement dengan eyebrow "Tentang Sistem" dirender', () => {
+    renderLanding();
+    expect(screen.getByText(/• tentang sistem/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: /dirancang untuk mendukung/i })
+    ).toBeInTheDocument();
+  });
+
+  it('bento grid menampilkan 4 kartu dengan metrik faktual', () => {
+    renderLanding();
+    const fitur = screen.getByRole('region', { name: /fitur utama/i });
+    expect(within(fitur).getAllByRole('article')).toHaveLength(4);
+    expect(within(fitur).getByText('0–100')).toBeInTheDocument();
+    expect(within(fitur).getByText('70%')).toBeInTheDocument();
+    expect(within(fitur).getByText('3')).toBeInTheDocument();
+    expect(within(fitur).getByText('Peran & Audit Trail')).toBeInTheDocument();
+  });
+
+  it('anchor nav #fitur dan #peran kini memiliki target id', () => {
+    const { container } = renderLanding();
+    expect(container.querySelector('#fitur')).not.toBeNull();
+    expect(container.querySelector('#peran')).not.toBeNull();
   });
 });
