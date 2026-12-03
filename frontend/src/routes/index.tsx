@@ -18,6 +18,7 @@ import { RequireRole } from './RequireRole';
 import { ForbiddenPage, NotFoundPage, ServerErrorPage, UnauthorizedPage } from './ErrorPages';
 import {
   LEGACY_PAGES,
+  LEGACY_PATH_MAP,
   LegacyPageAdapter,
   isKnownLegacySlug,
   useLegacyNavigate,
@@ -60,6 +61,7 @@ import ExamMonitorPage from '../features/ujian/ExamMonitorPage';
 import ExamEligibilityPage from '../features/ujian/ExamEligibilityPage';
 import ExamEditorPage from '../features/ujian/ExamEditorPage';
 import GradeRecapPage from '../features/nilai/GradeRecapPage';
+import RecapLandingPage from '../features/nilai/RecapLandingPage';
 import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
 import { useAuthStore } from '../stores/authStore';
 
@@ -78,13 +80,26 @@ function LegacyQueryParamRedirect() {
     return <Outlet />;
   }
 
+  // Slug yang sudah punya path resmi dipetakan langsung (mis. `kelas-saya`
+  // → /classes) agar bookmark lama tidak mendarat di 404.
+  const mapped = LEGACY_PATH_MAP[page];
+  const base = mapped ?? (page.startsWith('dasbor-') ? '/dashboard' : `/${page}`);
   const course = params.get('course');
-  const base =
-    page === 'dasbor-mahasiswa' || page === 'dasbor-dosen' || page === 'dasbor-admin'
-      ? '/dashboard'
-      : `/${page}`;
   const target = course ? `${base}?course=${encodeURIComponent(course)}` : base;
   return <Navigate to={target} replace />;
+}
+
+/** Fallback path tak dikenal: slug legacy yang sudah dipensiunkan (mis.
+ * `/rekap-nilai-dan-presensi`, `/status-presensi`, `/kelas-saya`) dialihkan
+ * ke path resminya lewat `LEGACY_PATH_MAP`; sisanya 404. */
+function LegacyPathRedirect() {
+  const { pathname } = useLocation();
+  const key = pathname.replace(/^\/+/, '').replace(/\/+$/, '');
+  const target = LEGACY_PATH_MAP[key];
+  if (target) {
+    return <Navigate to={target} replace />;
+  }
+  return <NotFoundPage />;
 }
 
 // ---------------------------------------------------------------------------
@@ -207,6 +222,8 @@ export function AppRoutes() {
               Rekap kehadiran dibatasi dosen/admin (guard peran); mahasiswa
               memakai halaman presensi pribadi. */}
           <Route path="/classes" element={<ClassListPage />} />
+          {/* Landing "Rekap Nilai & Presensi" (pemilih kelas, role-aware). */}
+          <Route path="/recap" element={<RecapLandingPage />} />
           <Route path="/classes/:classId" element={<ClassDetailPage />} />
           <Route path="/classes/:classId/meetings/:meetingId" element={<MeetingDetailPage />} />
           <Route element={<RequireRole roles={['dosen', 'admin']} />}>
@@ -304,7 +321,7 @@ export function AppRoutes() {
 
         {/* Root & fallback */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="*" element={<LegacyPathRedirect />} />
       </Route>
     </Routes>
   );

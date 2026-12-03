@@ -42,6 +42,11 @@ export const LEGACY_PATH_MAP: Record<string, string> = {
   'kelas-saya': '/classes',
   'kelas-saya-mahasiswa': '/classes',
   'ruang-kelas': '/classes',
+  // Rekap nilai & presensi kini landing role-aware /recap (pemilih kelas);
+  // mock dosen `RekapKehadiran` dan simulasi `StatusPresensi` dipensiunkan.
+  'rekap-nilai-dan-presensi': '/recap',
+  'rekap-kehadiran': '/recap',
+  'status-presensi': '/recap',
 };
 
 // ---------------------------------------------------------------------------
@@ -49,8 +54,6 @@ export const LEGACY_PATH_MAP: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 import PanduanBelajarPage from '../pages/PanduanBelajar';
-import StatusPresensiPage from '../pages/StatusPresensi';
-import RekapKehadiranPage from '../pages/RekapKehadiran';
 import KelasDiampuPage from '../pages/KelasDiampu';
 import KelolaKlsPage from '../pages/KelolaKls';
 import DaftarHadirKoreksiPage from '../pages/DaftarHadirKoreksi';
@@ -69,9 +72,6 @@ interface LegacyPageDef {
 
 export const LEGACY_PAGES: LegacyPageDef[] = [
   { key: 'panduan-belajar', component: PanduanBelajarPage },
-  { key: 'status-presensi', component: StatusPresensiPage },
-  { key: 'rekap-kehadiran', component: RekapKehadiranPage },
-  { key: 'rekap-nilai-dan-presensi', component: RekapKehadiranPage },
   { key: 'kelas-diampu', component: KelasDiampuPage },
   { key: 'kelola-kelas', component: KelolaKlsPage },
   { key: 'daftar-hadir-koreksi', component: DaftarHadirKoreksiPage },
