@@ -19,6 +19,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import AppShell from '../../components/AppShell';
+import { useLegacyNavigate } from '../../routes/legacy';
 import { Button, Input, Alert, Skeleton } from '../../components/ui';
 import { useAuth } from '../../providers/AuthProvider';
 import { useAuthStore } from '../../stores/authStore';
@@ -68,6 +69,7 @@ export default function ProfilePage() {
   const sessionRole = useAuthStore((s) => s.getCurrentRole());
   const invalidateProfileCache = useInvalidateProfileCache();
   const navigate = useNavigate();
+  const legacyNavigate = useLegacyNavigate();
 
   const profileQuery = useProfileQuery();
   const avatarQuery = useAvatarQuery();
@@ -207,7 +209,7 @@ export default function ProfilePage() {
   // -------------------------------------------------------------------------
   if (profileQuery.isLoading) {
     return (
-      <AppShell activeNavPath="profile">
+      <AppShell activeNavPath="profile" onNavChange={legacyNavigate}>
         <div className="bg-surface-container-low rounded-2xl border border-outline-variant/20 p-space-lg mb-space-lg flex items-center gap-space-lg">
           <Skeleton className="w-28 h-28 rounded-full shrink-0" />
           <div className="flex-1 flex flex-col gap-3">
@@ -227,7 +229,7 @@ export default function ProfilePage() {
 
   if (profileQuery.isError || !user) {
     return (
-      <AppShell activeNavPath="profile">
+      <AppShell activeNavPath="profile" onNavChange={legacyNavigate}>
         <Alert variant="error" title="Profil tidak dapat dimuat">
           {profileQuery.error instanceof HttpApiError && profileQuery.error.message
             ? profileQuery.error.message
@@ -248,7 +250,7 @@ export default function ProfilePage() {
   const identity = roleIdentity(user);
 
   return (
-    <AppShell activeNavPath="profile">
+    <AppShell activeNavPath="profile" onNavChange={legacyNavigate}>
       {/* Header Profil */}
       <section className="bg-surface-container-low rounded-2xl border border-outline-variant/20 p-space-lg shadow-sm mb-space-lg">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-space-lg">
