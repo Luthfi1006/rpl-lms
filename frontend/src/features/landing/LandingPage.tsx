@@ -14,8 +14,12 @@
  * - Editorial statement + bento grid keunggulan (Seksi 4) — mengaktifkan
  *   anchor nav `#fitur` dan `#peran`.
  *
- * Footer ringkas Fase 0 dipertahankan; alur 16 pertemuan, FAQ, dan FAB
- * menyusul pada Fase 3 (lihat landing_page_design.md §5).
+ * Fase 3:
+ * - Alur belajar 4 langkah (id `#alur-16-pertemuan`).
+ * - FAQ native <details> (id `#faq`) + FAB bantuan mengarah ke FAQ.
+ * - Footer lengkap (brand, navigasi, informasi tim, hak cipta).
+ *
+ * Seluruh anchor nav kini memiliki target section nyata.
  *
  * Rute `/` dibungkus `PublicRootRoute` (routes/index.tsx): halaman ini hanya
  * pernah dilihat pengguna anonim — sesi `authenticated` dialihkan langsung ke
@@ -25,12 +29,15 @@
  * aplikasi (spacing, radius, fokus 2px, target sentuh 44px, WCAG 2.1 AA).
  */
 
-import { Link } from 'react-router-dom';
 import { LandingNavbar } from './components/LandingNavbar';
 import { HeroSection } from './components/HeroSection';
 import { HeroShowcase } from './components/HeroShowcase';
 import { LogoStrip } from './components/LogoStrip';
 import { EditorialBento } from './components/EditorialBento';
+import { FlowSection } from './components/FlowSection';
+import { FaqSection } from './components/FaqSection';
+import { LandingFooter } from './components/LandingFooter';
+import { HelpFab } from './components/HelpFab';
 
 export default function LandingPage() {
   return (
@@ -57,27 +64,16 @@ export default function LandingPage() {
           <div className="bg-surface">
             <LogoStrip />
             <EditorialBento />
+            <FlowSection />
+            <FaqSection />
           </div>
         </main>
       </div>
 
-      {/* Footer ringkas — identitas tim & tautan masuk. */}
-      <footer className="border-t border-outline-variant/30 bg-surface">
-        <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
-          <p className="text-sm text-on-surface-variant">
-            Sistem Pembelajaran Daring • Team Membangun Negeri — RPL 2026
-          </p>
-          <Link
-            to="/login"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            Masuk ke LMS
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              arrow_forward
-            </span>
-          </Link>
-        </div>
-      </footer>
+      <LandingFooter />
+
+      {/* FAB bantuan — mengarah ke section FAQ. */}
+      <HelpFab />
     </div>
   );
 }
