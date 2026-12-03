@@ -14,7 +14,7 @@
  * anonim (sesi aktif dialihkan PublicRootRoute ke /dashboard).
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useThemeStore } from '../../../stores/themeStore';
 import { LANDING_NAV_LINKS } from '../landingContent';
@@ -48,6 +48,8 @@ const NAV_LINK_CLASSES =
 
 export function LandingNavbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const firstDrawerLinkRef = useRef<HTMLAnchorElement>(null);
+  const everOpenedRef = useRef(false);
 
   // Escape menutup drawer mobile (navigasi keyboard).
   useEffect(() => {
@@ -57,6 +59,20 @@ export function LandingNavbar() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [menuOpen]);
+
+  // Fokus pindah ke tautan pertama drawer saat terbuka (navigasi keyboard),
+  // dan dikembalikan ke tombol hamburger saat drawer ditutup — hanya setelah
+  // drawer pernah dibuka (bukan saat mount awal).
+  useEffect(() => {
+    if (menuOpen) {
+      everOpenedRef.current = true;
+      firstDrawerLinkRef.current?.focus();
+      return;
+    }
+    if (everOpenedRef.current) {
+      document.getElementById('landing-menu-toggle')?.focus();
+    }
   }, [menuOpen]);
 
   // Kunci scroll body selama drawer terbuka agar latar tidak ikut menggulir.
@@ -93,7 +109,7 @@ export function LandingNavbar() {
             <span className="text-[15px] font-bold tracking-tight text-white">
               E-Learning Kampus
             </span>
-            <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-white/70">
+            <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-white/85">
               RPL 2026
             </span>
           </span>
@@ -127,6 +143,7 @@ export function LandingNavbar() {
           {/* Hamburger drawer — hanya di bawah md (375px). */}
           <button
             type="button"
+            id="landing-menu-toggle"
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
             aria-controls="landing-mobile-menu"
@@ -153,9 +170,14 @@ export function LandingNavbar() {
             className="absolute inset-x-0 top-full z-40 border-t border-white/15 bg-landing-hero-start/95 px-4 pb-4 pt-2 backdrop-blur-md md:hidden"
           >
             <ul className="flex flex-col">
-              {LANDING_NAV_LINKS.map((link) => (
+              {LANDING_NAV_LINKS.map((link, index) => (
                 <li key={link.href}>
-                  <a href={link.href} onClick={closeMenu} className={NAV_LINK_CLASSES}>
+                  <a
+                    href={link.href}
+                    onClick={closeMenu}
+                    ref={index === 0 ? firstDrawerLinkRef : undefined}
+                    className={NAV_LINK_CLASSES}
+                  >
                     {link.label}
                   </a>
                 </li>

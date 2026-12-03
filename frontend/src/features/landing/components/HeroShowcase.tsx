@@ -13,6 +13,12 @@
  *
  * Kartu bersifat informasional (bukan tautan) dan tetap semantik memakai
  * <ul>/<li> + <article>.
+ *
+ * Aksesibilitas (audit Fase 4): kartu memakai kaca GELAP (bg-landing-dark/85)
+ * alih-alih kaca putih — bagian bawah hero berwarna sky terang (#7CC4FA),
+ * sehingga teks putih di atas kaca putih gagal kontras AA (≈1.9:1). Kaca
+ * gelap menjaga teks putih >= 4.5:1 di kedua mode tema tanpa bergantung
+ * posisi kartu pada gradasi.
  */
 
 import { SHOWCASE_CARDS } from '../landingContent';
@@ -31,31 +37,38 @@ const ARC_CLASSES = [
 export function HeroShowcase() {
   return (
     <section aria-label="Pratinjau modul E-Learning Kampus" className="relative">
-      <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-10 pt-4 sm:px-6 lg:justify-center lg:px-8">
-        {SHOWCASE_CARDS.map((card, index) => (
-          <li
-            key={card.title}
-            className={cn(
-              'w-56 shrink-0 snap-center sm:w-60 lg:w-52',
-              ARC_CLASSES[index % ARC_CLASSES.length]
-            )}
-          >
-            <article className="flex h-full flex-col gap-2 rounded-2xl border border-white/25 bg-white/10 p-4 text-left backdrop-blur-sm">
-              <span
-                aria-hidden="true"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"
-              >
-                <span className="material-symbols-outlined text-[22px]">{card.icon}</span>
-              </span>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/70">
-                {card.eyebrow}
-              </span>
-              <span className="text-base font-semibold text-white">{card.title}</span>
-              <span className="text-xs leading-relaxed text-white/80">{card.description}</span>
-            </article>
-          </li>
-        ))}
-      </ul>
+      {/* Pola scroll aman: wrapper overflow-x-auto + daftar w-max mx-auto.
+       * `justify-center` langsung pada container scroll memotong sisi kiri
+       * saat konten melebihi lebar (kartu pertama tak terjangkau) — audit
+       * responsif Fase 4. mx-auto memusatkan saat muat, dan jatuh ke start
+       * saat overflow sehingga seluruh kartu bisa di-scroll. */}
+      <div className="overflow-x-auto px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+        <ul className="mx-auto flex w-max snap-x snap-mandatory gap-4">
+          {SHOWCASE_CARDS.map((card, index) => (
+            <li
+              key={card.title}
+              className={cn(
+                'w-56 shrink-0 snap-center sm:w-60 lg:w-52',
+                ARC_CLASSES[index % ARC_CLASSES.length]
+              )}
+            >
+              <article className="flex h-full flex-col gap-2 rounded-2xl border border-white/15 bg-landing-dark/85 p-4 text-left backdrop-blur-md">
+                <span
+                  aria-hidden="true"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"
+                >
+                  <span className="material-symbols-outlined text-[22px]">{card.icon}</span>
+                </span>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/80">
+                  {card.eyebrow}
+                </span>
+                <span className="text-base font-semibold text-white">{card.title}</span>
+                <span className="text-xs leading-relaxed text-white/80">{card.description}</span>
+              </article>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

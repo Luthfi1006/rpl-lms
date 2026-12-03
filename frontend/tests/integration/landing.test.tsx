@@ -182,3 +182,25 @@ describe('LandingPage (Fase 3)', () => {
     }
   });
 });
+
+describe('LandingPage (Fase 4 — a11y & responsif)', () => {
+  beforeEach(() => {
+    useThemeStore.getState().setTheme('light');
+  });
+
+  it('drawer memindahkan fokus ke tautan pertama saat dibuka, kembali ke hamburger saat ditutup', async () => {
+    const user = userEvent.setup();
+    renderLanding();
+
+    const toggle = screen.getByRole('button', { name: /buka menu navigasi/i });
+    await user.click(toggle);
+
+    // Fokus pindah ke tautan pertama drawer ("Fitur Utama").
+    expect(document.activeElement?.textContent).toBe('Fitur Utama');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: /tutup menu navigasi/i })).not.toBeInTheDocument();
+    // Fokus kembali ke tombol hamburger agar navigasi keyboard tidak "hilang".
+    expect(document.getElementById('landing-menu-toggle')).toHaveFocus();
+  });
+});
