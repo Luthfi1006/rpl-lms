@@ -258,7 +258,7 @@ function TeachingClassCard({ kelas, onOpen }: { kelas: TeachingClass; onOpen: (r
         <Button
           size="sm"
           variant="tonal"
-          onClick={() => onOpen(`kelas-diampu`)}
+          onClick={() => onOpen('/classes')}
           icon={<span className="material-symbols-outlined text-[16px]" aria-hidden="true">settings_applications</span>}
         >
           Kelola Kelas
