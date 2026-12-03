@@ -124,3 +124,96 @@ export const SHOWCASE_CARDS: ShowcaseCard[] = [
     description: 'Aktivitas penting tercatat dan termonitor admin.',
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Fase 2 — Logo strip & bento grid (landing_page_design.md §5 Seksi 3–4)
+// ---------------------------------------------------------------------------
+
+export interface LogoStripItem {
+  /** Nama ikon Material Symbols Outlined (monokrom/netral). */
+  icon: string;
+  label: string;
+}
+
+/**
+ * Identitas mata kuliah & ekosistem pembelajaran, selaras data seeder
+ * (landing_page_design.md §5 Seksi 3). Bukan logo mitra eksternal.
+ */
+export const LOGO_STRIP_ITEMS: LogoStripItem[] = [
+  { icon: 'code', label: 'Pemrograman Web' },
+  { icon: 'database', label: 'Basis Data' },
+  { icon: 'terminal', label: 'Rekayasa Perangkat Lunak' },
+  { icon: 'lan', label: 'Jaringan Komputer' },
+  { icon: 'category', label: 'Pemrograman Berorientasi Objek' },
+  { icon: 'school', label: 'SPADA LMS' },
+];
+
+export type BentoTone = 'blue' | 'muted' | 'lime' | 'dark';
+
+export interface BentoCard {
+  /** Label badge kecil di atas kartu. */
+  badge: string;
+  /** Angka metrik besar (faktual produk). */
+  stat: string;
+  /** Keterangan singkat metrik. */
+  statLabel: string;
+  title: string;
+  description: string;
+  /** Daftar kemampuan (opsional) dengan ikon centang. */
+  points?: string[];
+  tone: BentoTone;
+}
+
+/** Dua kartu utama bento (kolom kiri & tengah). */
+export const BENTO_MAIN_CARDS: BentoCard[] = [
+  {
+    tone: 'blue',
+    badge: 'Dosen',
+    stat: '0–100',
+    statLabel: 'Skala penilaian',
+    title: 'Pengelolaan Kelas & Penilaian',
+    description: 'Dosen pengampu mengelola seluruh siklus pembelajaran kelas.',
+    points: [
+      'Kelola 16 pertemuan beserta materinya',
+      'Unggah materi PDF/DOCX/XLSX/ZIP maks 10MB',
+      'Buka/tutup sesi presensi digital',
+      'Rekap nilai & ekspor CSV',
+    ],
+  },
+  {
+    tone: 'muted',
+    badge: 'Mahasiswa',
+    stat: '70%',
+    statLabel: 'Ambang kehadiran ujian',
+    title: 'Progres Belajar & Kelayakan Ujian',
+    description: 'Mahasiswa mengikuti kelas hasil direct enrollment oleh Admin.',
+    points: [
+      'Akses kelas & materi terproteksi',
+      'Check-in presensi digital',
+      'Kuis & ujian dengan timer server',
+      'Pantau kelayakan UTS/UAS + notifikasi',
+    ],
+  },
+];
+
+/** Dua kartu bertumpuk kolom kanan (lime di atas, gelap di bawah). */
+export const BENTO_STACK_CARDS: BentoCard[] = [
+  {
+    tone: 'lime',
+    badge: 'Struktur',
+    stat: '16',
+    statLabel: 'Pertemuan per kelas',
+    title: 'Pertemuan Terstruktur',
+    description:
+      'Pertemuan 1–7, P-8 UTS, Pertemuan 9–15, dan P-16 UAS dengan ambang kehadiran terkonfigurasi.',
+  },
+  {
+    tone: 'dark',
+    badge: 'Tata Kelola',
+    stat: '3',
+    statLabel: 'Peran sistem',
+    title: 'Peran & Audit Trail',
+    description:
+      'Admin, Dosen, dan Mahasiswa dengan validasi kontrak Zod serta keamanan berkas privat.',
+  },
+];

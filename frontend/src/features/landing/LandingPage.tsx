@@ -9,8 +9,13 @@
  *   CTA group, statistik faktual, empat pilar LMS, kredit tim.
  * - Arc card showcase: 6 kartu pratinjau modul nyata LMS.
  *
- * Footer ringkas Fase 0 dipertahankan; logo strip, editorial bento, alur,
- * dan FAQ menyusul pada Fase 2–3 (lihat landing_page_design.md §5).
+ * Fase 2:
+ * - Logo strip mata kuliah & ekosistem (Seksi 3).
+ * - Editorial statement + bento grid keunggulan (Seksi 4) — mengaktifkan
+ *   anchor nav `#fitur` dan `#peran`.
+ *
+ * Footer ringkas Fase 0 dipertahankan; alur 16 pertemuan, FAQ, dan FAB
+ * menyusul pada Fase 3 (lihat landing_page_design.md §5).
  *
  * Rute `/` dibungkus `PublicRootRoute` (routes/index.tsx): halaman ini hanya
  * pernah dilihat pengguna anonim — sesi `authenticated` dialihkan langsung ke
@@ -24,6 +29,8 @@ import { Link } from 'react-router-dom';
 import { LandingNavbar } from './components/LandingNavbar';
 import { HeroSection } from './components/HeroSection';
 import { HeroShowcase } from './components/HeroShowcase';
+import { LogoStrip } from './components/LogoStrip';
+import { EditorialBento } from './components/EditorialBento';
 
 export default function LandingPage() {
   return (
@@ -45,6 +52,12 @@ export default function LandingPage() {
         <main id="konten-utama" tabIndex={-1} className="focus:outline-none">
           <HeroSection />
           <HeroShowcase />
+
+          {/* Section di bawah lipatan — latar surface menutup gradasi hero. */}
+          <div className="bg-surface">
+            <LogoStrip />
+            <EditorialBento />
+          </div>
         </main>
       </div>
 

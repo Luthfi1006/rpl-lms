@@ -197,6 +197,11 @@ export default {
           'clamp(1.75rem, 3.2vw, 2.75rem)',
           { lineHeight: '1.15', letterSpacing: '-0.02em', fontWeight: '600' },
         ],
+        // Angka metrik besar kartu bento (landing_page_design.md §4).
+        'stat-landing': [
+          'clamp(2.25rem, 4vw, 3.25rem)',
+          { lineHeight: '1', fontWeight: '600' },
+        ],
       },
       keyframes: {
         // Animasi halus landing page (Fase 0). Dimatikan otomatis bagi
