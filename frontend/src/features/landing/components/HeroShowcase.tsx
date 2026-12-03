@@ -14,11 +14,12 @@
  * Kartu bersifat informasional (bukan tautan) dan tetap semantik memakai
  * <ul>/<li> + <article>.
  *
- * Aksesibilitas (audit Fase 4): kartu memakai kaca GELAP (bg-landing-dark/85)
- * alih-alih kaca putih — bagian bawah hero berwarna sky terang (#7CC4FA),
- * sehingga teks putih di atas kaca putih gagal kontras AA (≈1.9:1). Kaca
- * gelap menjaga teks putih >= 4.5:1 di kedua mode tema tanpa bergantung
- * posisi kartu pada gradasi.
+ * Aksesibilitas (audit Fase 4, arah ulang Fase 5): mode light memakai kaca
+ * TERANG (bg-white/40) dengan teks gelap `landing-dark` — sesuai referensi
+ * glassmorphism cerah dan kontrasnya >= 4.5:1 di atas sky #7CC4FA. Mode
+ * dark memakai kaca GELAP dengan teks putih (teks gelap di atas navy akan
+ * gagal kontras). Ikon chip dibalik: gelap di light, putih transparan di
+ * dark.
  */
 
 import { SHOWCASE_CARDS } from '../landingContent';
@@ -52,18 +53,22 @@ export function HeroShowcase() {
                 ARC_CLASSES[index % ARC_CLASSES.length]
               )}
             >
-              <article className="flex h-full flex-col gap-2 rounded-2xl border border-white/15 bg-landing-dark/85 p-4 text-left backdrop-blur-md">
+              <article className="flex h-full flex-col gap-2 rounded-2xl border border-white/60 bg-white/40 p-4 text-left backdrop-blur-md dark:border-white/15 dark:bg-landing-dark/85">
                 <span
                   aria-hidden="true"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-landing-dark/85 text-white dark:bg-white/15"
                 >
                   <span className="material-symbols-outlined text-[22px]">{card.icon}</span>
                 </span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/80">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-landing-dark/70 dark:text-white/80">
                   {card.eyebrow}
                 </span>
-                <span className="text-base font-semibold text-white">{card.title}</span>
-                <span className="text-xs leading-relaxed text-white/80">{card.description}</span>
+                <span className="text-base font-semibold text-landing-dark dark:text-white">
+                  {card.title}
+                </span>
+                <span className="text-xs leading-relaxed text-landing-dark/80 dark:text-white/85">
+                  {card.description}
+                </span>
               </article>
             </li>
           ))}
