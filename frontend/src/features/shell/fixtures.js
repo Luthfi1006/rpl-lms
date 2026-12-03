@@ -16,7 +16,6 @@ export const navSections = [
     items: [
       { path: 'dasbor-mahasiswa', label: 'Dashboard', icon: 'grid_view' },
       { path: '/classes', label: 'Kelas Saya', icon: 'menu_book' },
-      { path: 'ruang-kelas', label: 'Ruang Kelas', icon: 'school' },
       { path: 'panduan-belajar', label: 'Panduan Belajar', icon: 'explore' },
     ],
   },

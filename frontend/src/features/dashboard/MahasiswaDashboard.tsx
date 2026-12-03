@@ -280,7 +280,7 @@ function EnrolledClassCard({ kelas, onOpen }: { kelas: EnrolledClass; onOpen: (r
         <Button
           fullWidth
           variant="tonal"
-          onClick={() => onOpen(`/ruang-kelas?course=${encodeURIComponent(classId)}`)}
+          onClick={() => onOpen(`/classes/${encodeURIComponent(classId)}`)}
           icon={<span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>}
         >
           Buka Ruang Kelas
