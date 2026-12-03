@@ -21,7 +21,9 @@ export function LogoStrip() {
           {LOGO_STRIP_ITEMS.map((item) => (
             <li
               key={item.label}
-              className="flex items-center gap-2 text-on-surface-variant/70"
+              /* Warna penuh (bukan /70): teks-sm butuh kontras 4.5:1 —
+               * on-surface-variant penuh = 7.5:1 di atas surface (audit Fase 4). */
+              className="flex items-center gap-2 text-on-surface-variant"
             >
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 {item.icon}

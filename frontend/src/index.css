@@ -156,10 +156,14 @@
    * halaman landing (`features/landing/`); halaman aplikasi tetap memakai
    * token M3/MVP di atas. */
   --landing-hero-start: 11 94 215; /* #0B5ED7 — puncak hero biru kaya */
-  --landing-hero-mid: 36 132 232; /* #2484E8 — gradasi tengah hero */
+  /* #2484E8 digelapkan ke #1B69C8: teks putih di atasnya kini >= 4.5:1
+   * (WCAG AA) untuk body text hero — audit kontras Fase 4. */
+  --landing-hero-mid: 27 105 200; /* #1B69C8 — gradasi tengah hero */
   --landing-hero-sky: 124 196 250; /* #7CC4FA — area bawah menyatu awan/langit */
   --landing-card-muted: 243 244 246; /* #F3F4F6 — kartu bento tengah */
-  --landing-card-blue: 43 130 228; /* #2B82E4 — kartu bento kiri */
+  /* #2B82E4 digelapkan ke #1D4ED8: teks putih (dan white/85) di atasnya
+   * kini >= 4.5:1 (WCAG AA) untuk teks kecil — audit kontras Fase 4. */
+  --landing-card-blue: 29 78 216; /* #1D4ED8 — kartu bento kiri */
   --landing-lime: 163 230 53; /* #A3E635 — kartu aksen hijau limau */
   --landing-dark: 17 19 21; /* #111315 — kartu gelap & teks di atas lime/putih */
 }
@@ -358,6 +362,13 @@
   }
   body {
     overscroll-behavior: none;
+  }
+  /* Gulir halus saat melompat via anchor nav (#fitur, #faq, dst.) —
+   * dimatikan otomatis bila pengguna memilih reduced motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
   main > :first-child {
     margin-top: 0 !important;

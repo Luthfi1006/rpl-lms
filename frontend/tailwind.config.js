@@ -188,9 +188,10 @@ export default {
         caption: ['11px', { lineHeight: '14px', fontWeight: '500' }],
         'title-lg': ['20px', { lineHeight: '28px', fontWeight: '600' }],
         // Ukuran display landing (landing_page_design.md §4): memakai clamp()
-        // agar skala mulus 375px → 1440px tanpa breakpoint tambahan.
+        // agar skala mulus 375px → 1440px tanpa breakpoint tambahan. Minimum
+        // 1.875rem (30px) mengikuti ketentuan mobile §6 (setara text-3xl).
         'display-landing': [
-          'clamp(2.25rem, 4.5vw, 3.75rem)',
+          'clamp(1.875rem, 4.5vw, 3.75rem)',
           { lineHeight: '1.1', letterSpacing: '-0.025em', fontWeight: '700' },
         ],
         'display-section': [

@@ -29,7 +29,7 @@ export function HeroSection() {
       </div>
 
       <div className="animate-landing-fade-up relative flex max-w-3xl flex-col items-center">
-        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/90">
+        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
           <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
             verified
           </span>
@@ -64,14 +64,16 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Statistik ringkas — angka faktual produk, bukan metrik fiktif. */}
+      {/* Statistik ringkas — angka faktual produk, bukan metrik fiktif.
+       * Kaca gelap (audit Fase 4): menjaga kontras teks putih >= 4.5:1
+       * meski kartu berada di area gradasi yang makin terang. */}
       <dl className="relative mt-12 grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-3">
         {HERO_STATS.map((stat) => (
           <div
             key={stat.label}
-            className="flex flex-col items-center gap-1 rounded-2xl border border-white/20 bg-white/10 px-4 py-4 backdrop-blur-sm"
+            className="flex flex-col items-center gap-1 rounded-2xl border border-white/15 bg-landing-dark/70 px-4 py-4 backdrop-blur-md"
           >
-            <dt className="order-2 text-xs font-medium text-white/80">{stat.label}</dt>
+            <dt className="order-2 text-xs font-medium text-white/90">{stat.label}</dt>
             <dd className="order-1 text-2xl font-bold tabular-nums text-white sm:text-3xl">
               {stat.value}
             </dd>
@@ -79,27 +81,30 @@ export function HeroSection() {
         ))}
       </dl>
 
-      {/* Empat pilar arsitektur LMS. */}
+      {/* Empat pilar arsitektur LMS — kaca gelap, alasan sama dengan statistik. */}
       <ul className="relative mt-10 grid w-full max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {HERO_PILLARS.map((pillar) => (
           <li
             key={pillar.label}
-            className="flex items-start gap-3 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-left backdrop-blur-sm"
+            className="flex items-start gap-3 rounded-2xl border border-white/15 bg-landing-dark/70 px-4 py-3 text-left backdrop-blur-md"
           >
             <span className="material-symbols-outlined mt-0.5 text-[20px] text-white" aria-hidden="true">
               {pillar.icon}
             </span>
             <span className="flex flex-col">
               <span className="text-sm font-semibold text-white">{pillar.label}</span>
-              <span className="text-xs leading-relaxed text-white/80">{pillar.description}</span>
+              <span className="text-xs leading-relaxed text-white/90">{pillar.description}</span>
             </span>
           </li>
         ))}
       </ul>
 
-      {/* Kredit kecil dasar hero (landing_page_design.md §2.3). */}
-      <p className="relative mt-10 text-[11px] font-medium uppercase tracking-[0.08em] text-white/70">
-        Sistem Pembelajaran Daring • Team Membangun Negeri
+      {/* Kredit kecil dasar hero (landing_page_design.md §2.3) — pill gelap
+       * agar teks putih tetap kontras di atas area sky yang terang. */}
+      <p className="relative mt-10">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-landing-dark/70 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white/90 backdrop-blur-md">
+          Sistem Pembelajaran Daring • Team Membangun Negeri
+        </span>
       </p>
     </section>
   );
