@@ -218,7 +218,7 @@ export class TimelineService {
         course_code: meeting.class.course.code,
         course_name: meeting.class.course.name,
         meeting_number: meeting.meeting_number,
-        link: `/classes/${meeting.class.id}/meetings`,
+        link: `/classes/${meeting.class.id}/meetings/${meeting.id}`,
         status: this.#computeStatus(type, meeting.scheduled_at, null, now),
         meta: meeting.is_exam ? { exam_type: meeting.exam_type } : {},
       };

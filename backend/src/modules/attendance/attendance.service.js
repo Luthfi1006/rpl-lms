@@ -242,6 +242,7 @@ export class AttendanceService {
       meetingTitle: meeting.title,
       className: meeting.class.name,
       classId: meeting.class_id,
+      meetingId: meeting.id,
     });
     await NotificationService.notifyMany({
       userIds: recipientIds,
@@ -503,6 +504,7 @@ export class AttendanceService {
           meetingTitle: existing.session.meeting.title,
           newStatus: record.status,
           classId: existing.session.meeting.class_id,
+          meetingId: existing.session.meeting.id,
         });
         await NotificationService.notify({
           userId: studentUserId,
