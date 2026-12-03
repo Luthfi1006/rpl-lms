@@ -181,8 +181,8 @@ describe('Fase 5 MVP 4: notifikasi internal', () => {
     });
     assert.ok(notifications.length >= 1);
     assert.match(notifications[0].message, /Pertemuan Notif/);
-    // R-09: deep-link presensi mengikuti konvensi timeline.
-    assert.equal(notifications[0].link, `/classes/${testClass.id}/meetings`);
+    // R-09: deep-link presensi mengikuti konvensi timeline (detail pertemuan).
+    assert.equal(notifications[0].link, `/classes/${testClass.id}/meetings/${meeting.id}`);
   });
 
   test('Daftar notifikasi: hanya milik pengguna, terurut terbaru, terpaginasi', async () => {
@@ -557,8 +557,10 @@ describe('Fase 5 MVP 4: notifikasi internal', () => {
     });
     assert.equal(afterSecond.length, 2, 'koreksi kedua harus menghasilkan notifikasi');
     assert.ok(afterSecond.some((item) => /ALPA/.test(item.message)));
-    // R-09: koreksi presensi juga membawa deep-link.
-    assert.ok(afterSecond.every((item) => item.link === `/classes/${testClass.id}/meetings`));
+    // R-09: koreksi presensi juga membawa deep-link ke detail pertemuan.
+    assert.ok(
+      afterSecond.every((item) => item.link === `/classes/${testClass.id}/meetings/${meeting.id}`)
+    );
   });
 
   test('R-07: notifikasi enrollment memuat nama mata kuliah, bukan kode', async () => {

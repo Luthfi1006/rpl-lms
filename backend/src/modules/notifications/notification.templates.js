@@ -75,22 +75,34 @@ export function buildDeadlineReminderNotification({
 }
 
 /** Sesi presensi dibuka oleh dosen. */
-export function buildAttendanceOpenedNotification({ meetingTitle, className, classId }) {
+export function buildAttendanceOpenedNotification({ meetingTitle, className, classId, meetingId }) {
   return {
     type: NotificationType.ATTENDANCE_OPENED,
     title: 'Presensi dibuka',
     message: `Sesi presensi untuk pertemuan "${meetingTitle}" pada kelas ${className} telah dibuka. Segera lakukan check-in.`,
-    link: classId ? `/classes/${classId}/meetings` : null,
+    // Deep-link ke detail pertemuan (rute /classes/:classId/meetings/:meetingId);
+    // fallback ke detail kelas bila id pertemuan tidak tersedia.
+    link:
+      classId && meetingId
+        ? `/classes/${classId}/meetings/${meetingId}`
+        : classId
+          ? `/classes/${classId}`
+          : null,
   };
 }
 
 /** Status presensi mahasiswa dikoreksi dosen. */
-export function buildAttendanceUpdatedNotification({ meetingTitle, newStatus, classId }) {
+export function buildAttendanceUpdatedNotification({ meetingTitle, newStatus, classId, meetingId }) {
   return {
     type: NotificationType.ATTENDANCE_UPDATED,
     title: 'Status presensi diperbarui',
     message: `Status presensi Anda pada pertemuan "${meetingTitle}" telah diperbarui menjadi ${newStatus}.`,
-    link: classId ? `/classes/${classId}/meetings` : null,
+    link:
+      classId && meetingId
+        ? `/classes/${classId}/meetings/${meetingId}`
+        : classId
+          ? `/classes/${classId}`
+          : null,
   };
 }
 
