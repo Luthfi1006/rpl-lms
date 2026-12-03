@@ -2,7 +2,7 @@
  * features/landing/components/HeroSection.tsx
  *
  * Hero landing page (landing_page_design.md §5 Seksi 2):
- * - Badge "Portal Resmi", headline, sub-headline.
+ * - Headline, sub-headline.
  * - CTA group: "Pelajari Fitur" (ghost, anchor #fitur — section disusul
  *   Fase 2) dan "Mulai Belajar" (primary pill, ke /login).
  * - Tiga statistik faktual produk.
@@ -29,13 +29,6 @@ export function HeroSection() {
       </div>
 
       <div className="animate-landing-fade-up relative flex max-w-3xl flex-col items-center">
-        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-            verified
-          </span>
-          Portal Resmi E-Learning Kampus
-        </span>
-
         <h1 id="landing-hero-title" className="text-display-landing text-white">
           Pembelajaran Kampus Terstruktur dalam 16 Pertemuan
         </h1>
