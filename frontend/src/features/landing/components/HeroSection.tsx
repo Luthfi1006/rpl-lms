@@ -65,44 +65,54 @@ export function HeroSection() {
       </div>
 
       {/* Statistik ringkas — angka faktual produk, bukan metrik fiktif.
-       * Kaca gelap (audit Fase 4): menjaga kontras teks putih >= 4.5:1
-       * meski kartu berada di area gradasi yang makin terang. */}
+       * Kaca terang + teks gelap di mode light (glassmorphism referensi)
+       * dan kaca gelap + teks putih di mode dark — keduanya >= 4.5:1 di
+       * semua posisi gradasi (audit kontras Fase 4, arah ulang Fase 5). */}
       <dl className="relative mt-12 grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-3">
         {HERO_STATS.map((stat) => (
           <div
             key={stat.label}
-            className="flex flex-col items-center gap-1 rounded-2xl border border-white/15 bg-landing-dark/70 px-4 py-4 backdrop-blur-md"
+            className="flex flex-col items-center gap-1 rounded-2xl border border-white/60 bg-white/40 px-4 py-4 backdrop-blur-md dark:border-white/15 dark:bg-landing-dark/70"
           >
-            <dt className="order-2 text-xs font-medium text-white/90">{stat.label}</dt>
-            <dd className="order-1 text-2xl font-bold tabular-nums text-white sm:text-3xl">
+            <dt className="order-2 text-xs font-medium text-landing-dark/80 dark:text-white/90">
+              {stat.label}
+            </dt>
+            <dd className="order-1 text-2xl font-bold tabular-nums text-landing-dark dark:text-white sm:text-3xl">
               {stat.value}
             </dd>
           </div>
         ))}
       </dl>
 
-      {/* Empat pilar arsitektur LMS — kaca gelap, alasan sama dengan statistik. */}
+      {/* Empat pilar arsitektur LMS — perlakuan kaca sama dengan statistik. */}
       <ul className="relative mt-10 grid w-full max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {HERO_PILLARS.map((pillar) => (
           <li
             key={pillar.label}
-            className="flex items-start gap-3 rounded-2xl border border-white/15 bg-landing-dark/70 px-4 py-3 text-left backdrop-blur-md"
+            className="flex items-start gap-3 rounded-2xl border border-white/60 bg-white/40 px-4 py-3 text-left backdrop-blur-md dark:border-white/15 dark:bg-landing-dark/70"
           >
-            <span className="material-symbols-outlined mt-0.5 text-[20px] text-white" aria-hidden="true">
+            <span
+              className="material-symbols-outlined mt-0.5 text-[20px] text-landing-dark dark:text-white"
+              aria-hidden="true"
+            >
               {pillar.icon}
             </span>
             <span className="flex flex-col">
-              <span className="text-sm font-semibold text-white">{pillar.label}</span>
-              <span className="text-xs leading-relaxed text-white/90">{pillar.description}</span>
+              <span className="text-sm font-semibold text-landing-dark dark:text-white">
+                {pillar.label}
+              </span>
+              <span className="text-xs leading-relaxed text-landing-dark/80 dark:text-white/90">
+                {pillar.description}
+              </span>
             </span>
           </li>
         ))}
       </ul>
 
-      {/* Kredit kecil dasar hero (landing_page_design.md §2.3) — pill gelap
-       * agar teks putih tetap kontras di atas area sky yang terang. */}
+      {/* Kredit kecil dasar hero (landing_page_design.md §2.3) — pill kaca
+       * dengan teks gelap agar tetap kontras di atas area sky terang. */}
       <p className="relative mt-10">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-landing-dark/70 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-white/90 backdrop-blur-md">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/60 bg-white/40 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-landing-dark/90 backdrop-blur-md dark:border-white/15 dark:bg-landing-dark/70 dark:text-white/90">
           Sistem Pembelajaran Daring • Team Membangun Negeri
         </span>
       </p>
