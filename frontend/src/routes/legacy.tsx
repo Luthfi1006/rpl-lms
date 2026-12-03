@@ -12,7 +12,7 @@
  */
 
 import { useMemo, type ComponentType } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -47,6 +47,15 @@ export const LEGACY_PATH_MAP: Record<string, string> = {
   'rekap-nilai-dan-presensi': '/recap',
   'rekap-kehadiran': '/recap',
   'status-presensi': '/recap',
+  // Menu dosen mock (data hardcoded tanpa API) dipensiunkan; semua fungsi
+  // kelola kelas/pertemuan nyata berpangkal dari pemilih kelas /classes
+  // (ClassDetailPage → MeetingDetailPage: presensi, materi, tugas, kuis, ujian).
+  'kelas-diampu': '/classes',
+  'kelola-kelas': '/classes',
+  'daftar-hadir-koreksi': '/classes',
+  'manajemen-materi': '/classes',
+  'unggah-materi': '/classes',
+  'pemeriksaan-tugas': '/classes',
 };
 
 // ---------------------------------------------------------------------------
@@ -54,15 +63,6 @@ export const LEGACY_PATH_MAP: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 import PanduanBelajarPage from '../pages/PanduanBelajar';
-import KelasDiampuPage from '../pages/KelasDiampu';
-import KelolaKlsPage from '../pages/KelolaKls';
-import DaftarHadirKoreksiPage from '../pages/DaftarHadirKoreksi';
-import ManajemenMaterialPage from '../pages/ManajemenMaterial';
-import UnggahMateriPage from '../pages/UnggahMateri';
-import PemeriksaanTugasPage from '../pages/PemeriksaanTugas';
-
-/** Halaman yang membaca `?course=` untuk identitas mata kuliah/kelas. */
-const COURSE_SCOPED_KEYS = new Set(['kelola-kelas']);
 
 interface LegacyPageDef {
   /** Key `?page=` lama yang juga dipakai sebagai slug sementara. */
@@ -72,12 +72,6 @@ interface LegacyPageDef {
 
 export const LEGACY_PAGES: LegacyPageDef[] = [
   { key: 'panduan-belajar', component: PanduanBelajarPage },
-  { key: 'kelas-diampu', component: KelasDiampuPage },
-  { key: 'kelola-kelas', component: KelolaKlsPage },
-  { key: 'daftar-hadir-koreksi', component: DaftarHadirKoreksiPage },
-  { key: 'manajemen-materi', component: ManajemenMaterialPage },
-  { key: 'unggah-materi', component: UnggahMateriPage },
-  { key: 'pemeriksaan-tugas', component: PemeriksaanTugasPage },
 ];
 
 /** Slug legacy yang dikenal (`?page=<slug>`); nilai lain (mis. `?page=2`
@@ -145,9 +139,6 @@ export interface LegacyPageAdapterProps {
 export function LegacyPageAdapter({ routeKey, component: Page }: LegacyPageAdapterProps) {
   const navigate = useLegacyNavigate();
   const role = useAuthStore((s) => s.getCurrentRole());
-  const [searchParams] = useSearchParams();
-
-  const courseId = COURSE_SCOPED_KEYS.has(routeKey) ? searchParams.get('course') : null;
 
   return (
     <Page
@@ -157,7 +148,6 @@ export function LegacyPageAdapter({ routeKey, component: Page }: LegacyPageAdapt
       activeRole={role}
       currentRole={role}
       activeNavPath={routeKey}
-      courseId={courseId}
     />
   );
 }

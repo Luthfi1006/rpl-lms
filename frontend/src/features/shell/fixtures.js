@@ -33,12 +33,9 @@ export const navSections = [
     role: 'dosen',
     items: [
       { path: 'dasbor-dosen', label: 'Dashboard Dosen', icon: 'co_present' },
+      // Pemilih kelas nyata (GET /classes); seluruh aksi kelola — presensi,
+      // materi, tugas, kuis, ujian, rekap — dijangkau dari detail kelas.
       { path: '/classes', label: 'Kelas Diampu', icon: 'class' },
-      { path: 'kelola-kelas', label: 'Kelola Kelas', icon: 'settings_applications' },
-      { path: 'daftar-hadir-koreksi', label: 'Daftar Hadir & Koreksi', icon: 'fact_check' },
-      { path: 'manajemen-materi', label: 'Manajemen Materi', icon: 'folder_managed' },
-      { path: 'unggah-materi', label: 'Unggah Materi', icon: 'cloud_upload' },
-      { path: 'pemeriksaan-tugas', label: 'Pemeriksaan Tugas', icon: 'assignment_turned_in' },
     ],
   },
   {
