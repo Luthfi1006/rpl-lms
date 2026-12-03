@@ -5,6 +5,8 @@
  *
  * - Rute resmi MVP 1: /login, /forgot-password, /reset-password, /dashboard,
  *   /profile, /admin/*, /401, /403, /404, /500.
+ * - `/` adalah landing page publik (Fase 0): anonim melihat LandingPage,
+ *   sesi aktif langsung dialihkan ke /dashboard (PublicRootRoute).
  * - Bookmark lama `?page=...` diarahkan (replace) ke path baru agar tetap hidup.
  * - Rute MVP 2–5 dipasang sementara pada slug legacy di bawah RequireAuth.
  * - Layout admin memakai AppShell terpusat (`AdminShell`) sehingga halaman
@@ -63,6 +65,7 @@ import ExamEditorPage from '../features/ujian/ExamEditorPage';
 import GradeRecapPage from '../features/nilai/GradeRecapPage';
 import RecapLandingPage from '../features/nilai/RecapLandingPage';
 import AssignmentFormPage from '../features/tugas/AssignmentFormPage';
+import LandingPage from '../features/landing/LandingPage';
 import { useAuthStore } from '../stores/authStore';
 
 // ---------------------------------------------------------------------------
@@ -118,6 +121,33 @@ function DashboardRouter() {
     return <DosenDashboard />;
   }
   return <MahasiswaDashboard />;
+}
+
+/**
+ * Rute akar `/` — landing page publik (Fase 0).
+ *
+ * - `anonymous`: merender LandingPage (pintu masuk sebelum form login).
+ * - `authenticated`: pengguna yang berhasil login langsung masuk ke dasbor
+ *   LMS — landing tidak ditampilkan lagi.
+ * - `booting`: splash singkat agar sesi yang sedang dipulihkan (refresh
+ *   token) tidak salah dialihkan sebelum status sesi pasti.
+ */
+function PublicRootRoute() {
+  const status = useAuthStore((s) => s.status);
+
+  if (status === 'booting') {
+    return (
+      <div role="status" className="min-h-screen flex items-center justify-center bg-background">
+        <p className="font-label-md text-label-md text-on-surface-variant">Memeriksa sesi…</p>
+      </div>
+    );
+  }
+
+  if (status === 'authenticated') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <LandingPage />;
 }
 
 // ---------------------------------------------------------------------------
@@ -320,7 +350,7 @@ export function AppRoutes() {
         </Route>
 
         {/* Root & fallback */}
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<PublicRootRoute />} />
         <Route path="*" element={<LegacyPathRedirect />} />
       </Route>
     </Routes>

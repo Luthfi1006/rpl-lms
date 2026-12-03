@@ -2,6 +2,8 @@
  * tests/unit/App.smoke.test.tsx
  *
  * Smoke test Fase 0: aplikasi berjalan di router baru.
+ * - Landing page publik dirender pada `/` untuk pengguna anonim.
+ * - Pengguna dengan sesi aktif di `/` dialihkan langsung ke /dashboard.
  * - Halaman /login dirender.
  * - Guard aktif: pengguna anonim di /dashboard diarahkan ke /login.
  */
@@ -32,6 +34,23 @@ describe('Smoke test router baru', () => {
       status: 'anonymous',
       isAuthenticated: false,
     });
+  });
+
+  it('merender landing page publik pada / untuk pengguna anonim', () => {
+    renderRoute('/');
+    expect(
+      screen.getByRole('heading', { name: /pembelajaran kampus terstruktur/i })
+    ).toBeInTheDocument();
+    // CTA utama menuju form login.
+    expect(screen.getAllByRole('link', { name: /masuk/i }).length).toBeGreaterThan(0);
+  });
+
+  it('pengguna dengan sesi aktif di / dialihkan langsung ke /dashboard', async () => {
+    // Seed refresh token agar AuthProvider memulihkan sesi via MSW
+    // (POST /auth/refresh + GET /profile, lihat tests/mocks/handlers.ts).
+    window.sessionStorage.setItem('elearning.refresh_token', 'mock-refresh-token');
+    renderRoute('/');
+    expect(await screen.findByText(/selamat datang/i)).toBeInTheDocument();
   });
 
   it('merender halaman login pada /login', () => {
