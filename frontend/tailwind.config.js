@@ -126,6 +126,18 @@ export default {
         'danger-soft': 'rgb(var(--danger-soft) / <alpha-value>)',
         'danger-border': 'rgb(var(--danger-border) / <alpha-value>)',
         'danger-solid': 'rgb(var(--danger-solid) / <alpha-value>)',
+
+        // === Landing Page (Fase 0, landing_page_design.md) ===
+        // Palet khusus halaman publik `/`. Light mode: hero biru cerah;
+        // dark mode: navy pekat (lihat index.css). `landing-dark` juga
+        // dipakai sebagai warna teks di atas kartu lime/putih.
+        'landing-hero-start': 'rgb(var(--landing-hero-start) / <alpha-value>)',
+        'landing-hero-mid': 'rgb(var(--landing-hero-mid) / <alpha-value>)',
+        'landing-hero-sky': 'rgb(var(--landing-hero-sky) / <alpha-value>)',
+        'landing-card-muted': 'rgb(var(--landing-card-muted) / <alpha-value>)',
+        'landing-card-blue': 'rgb(var(--landing-card-blue) / <alpha-value>)',
+        'landing-lime': 'rgb(var(--landing-lime) / <alpha-value>)',
+        'landing-dark': 'rgb(var(--landing-dark) / <alpha-value>)',
       },
       borderRadius: {
         DEFAULT: '0.25rem',
@@ -144,7 +156,9 @@ export default {
         'space-xs': '0.25rem',
         'space-lg': '1.5rem',
       },
-      // Semua token font memakai keluarga sans-serif generik (font sistem).
+      // Semua token font memakai keluarga sans-serif generik (font sistem),
+      // KECUALI `landing`: halaman publik memakai Plus Jakarta Sans sesuai
+      // landing_page_design.md (dimuat via Google Fonts di index.html).
       fontFamily: {
         'headline-md': ['sans-serif'],
         'headline-lg': ['sans-serif'],
@@ -158,6 +172,7 @@ export default {
         'label-md': ['sans-serif'],
         caption: ['sans-serif'],
         'title-lg': ['sans-serif'],
+        landing: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '600' }],
@@ -172,6 +187,32 @@ export default {
         'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
         caption: ['11px', { lineHeight: '14px', fontWeight: '500' }],
         'title-lg': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        // Ukuran display landing (landing_page_design.md §4): memakai clamp()
+        // agar skala mulus 375px → 1440px tanpa breakpoint tambahan.
+        'display-landing': [
+          'clamp(2.25rem, 4.5vw, 3.75rem)',
+          { lineHeight: '1.1', letterSpacing: '-0.025em', fontWeight: '700' },
+        ],
+        'display-section': [
+          'clamp(1.75rem, 3.2vw, 2.75rem)',
+          { lineHeight: '1.15', letterSpacing: '-0.02em', fontWeight: '600' },
+        ],
+      },
+      keyframes: {
+        // Animasi halus landing page (Fase 0). Dimatikan otomatis bagi
+        // pengguna dengan prefers-reduced-motion (lihat index.css).
+        'landing-fade-up': {
+          '0%': { opacity: '0', transform: 'translateY(12px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'landing-float': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-6px)' },
+        },
+      },
+      animation: {
+        'landing-fade-up': 'landing-fade-up 0.6s ease-out both',
+        'landing-float': 'landing-float 6s ease-in-out infinite',
       },
     },
   },
