@@ -133,3 +133,52 @@ describe('LandingPage (Fase 2)', () => {
     expect(container.querySelector('#peran')).not.toBeNull();
   });
 });
+
+describe('LandingPage (Fase 3)', () => {
+  beforeEach(() => {
+    useThemeStore.getState().setTheme('light');
+  });
+
+  it('alur belajar menampilkan 4 langkah bernomor', () => {
+    renderLanding();
+    const alur = screen.getByRole('region', { name: /alur belajar 16 pertemuan/i });
+    expect(within(alur).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(alur).getByText('Masuk Multi-Kredensial')).toBeInTheDocument();
+    expect(within(alur).getByText('Rekap Nilai & Kehadiran')).toBeInTheDocument();
+  });
+
+  it('FAQ menampilkan 4 pertanyaan', () => {
+    renderLanding();
+    const faq = screen.getByRole('region', { name: /pertanyaan umum/i });
+    expect(
+      within(faq).getByText('Kredensial apa yang bisa dipakai untuk masuk?')
+    ).toBeInTheDocument();
+    expect(
+      within(faq).getByText('Bagaimana syarat mengikuti UTS/UAS?')
+    ).toBeInTheDocument();
+  });
+
+  it('FAB bantuan mengarah ke section FAQ', () => {
+    renderLanding();
+    const fab = screen.getByRole('link', { name: /pusat bantuan/i });
+    expect(fab).toHaveAttribute('href', '#faq');
+  });
+
+  it('footer memuat navigasi dan identitas tim', () => {
+    renderLanding();
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('link', { name: /masuk ke lms/i })).toHaveAttribute(
+      'href',
+      '/login'
+    );
+    // Teks tim muncul di kolom informasi dan baris hak cipta.
+    expect(within(footer).getAllByText(/team membangun negeri/i).length).toBeGreaterThan(0);
+  });
+
+  it('seluruh anchor nav kini memiliki target id di halaman', () => {
+    const { container } = renderLanding();
+    for (const id of ['fitur', 'alur-16-pertemuan', 'peran', 'faq']) {
+      expect(container.querySelector(`#${id}`)).not.toBeNull();
+    }
+  });
+});

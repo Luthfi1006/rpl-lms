@@ -217,3 +217,78 @@ export const BENTO_STACK_CARDS: BentoCard[] = [
       'Admin, Dosen, dan Mahasiswa dengan validasi kontrak Zod serta keamanan berkas privat.',
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Fase 3 — Alur belajar, FAQ, footer (landing_page_design.md §5 Seksi 5)
+// ---------------------------------------------------------------------------
+
+export interface FlowStep {
+  /** Nama ikon Material Symbols Outlined. */
+  icon: string;
+  title: string;
+  description: string;
+}
+
+/**
+ * Alur cepat penggunaan LMS dalam 4 langkah
+ * (landing_page_design.md §5 Seksi 5).
+ */
+export const FLOW_STEPS: FlowStep[] = [
+  {
+    icon: 'login',
+    title: 'Masuk Multi-Kredensial',
+    description:
+      'Satu kolom identifier menerima username, email, NIM, NIDN, atau NIP — sesi dijaga JWT access + refresh token.',
+  },
+  {
+    icon: 'menu_book',
+    title: 'Akses Kelas & Pertemuan 1–16',
+    description:
+      'Kelas hasil direct enrollment Admin; silabus 16 pertemuan dengan P-8 UTS dan P-16 UAS.',
+  },
+  {
+    icon: 'checklist',
+    title: 'Presensi, Tugas, Kuis & Ujian',
+    description:
+      'Check-in presensi digital, unggah tugas tervalidasi, kuis ber-timer server, dan ujian gatekeeping kehadiran.',
+  },
+  {
+    icon: 'grading',
+    title: 'Rekap Nilai & Kehadiran',
+    description:
+      'Rekap transparan per kelas dengan ekspor CSV untuk dosen dan admin.',
+  },
+];
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+/**
+ * FAQ ringkas halaman publik. Jawaban hanya memuat fakta produk yang
+ * sudah dijamin sistem (multi-kredensial, ambang 70%, whitelist berkas,
+ * direct enrollment) — tanpa janji fitur yang belum ada.
+ */
+export const FAQ_ITEMS: FaqItem[] = [
+  {
+    question: 'Kredensial apa yang bisa dipakai untuk masuk?',
+    answer:
+      'Satu kolom identifier menerima username, email kampus, NIM (mahasiswa), NIDN (dosen), atau NIP (admin), dipadukan dengan kata sandi. Sesi dijaga access token di memori dan refresh token di sessionStorage.',
+  },
+  {
+    question: 'Bagaimana syarat mengikuti UTS/UAS?',
+    answer:
+      'Kehadiran minimal 70% (ambang default dari konfigurasi sistem) menjadi syarat membuka ujian. Di bawah ambang, akses ujian terkunci dan kebijakan ditegakkan fail-closed oleh backend.',
+  },
+  {
+    question: 'Format berkas apa yang didukung untuk materi dan tugas?',
+    answer:
+      'PDF, DOCX, XLSX, dan ZIP dengan ukuran maksimal 10MB. Validasi format dan ukuran dijalankan di sisi klien maupun server.',
+  },
+  {
+    question: 'Bagaimana cara mendapatkan akses kelas?',
+    answer:
+      'Pendaftaran mahasiswa ke kelas dilakukan langsung oleh Admin (direct enrollment). Setelah didaftarkan, kelas langsung muncul di daftar kelas mahasiswa.',
+  },
+];
