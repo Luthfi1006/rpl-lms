@@ -145,7 +145,6 @@ export const LOGO_STRIP_ITEMS: LogoStripItem[] = [
   { icon: 'terminal', label: 'Rekayasa Perangkat Lunak' },
   { icon: 'lan', label: 'Jaringan Komputer' },
   { icon: 'category', label: 'Pemrograman Berorientasi Objek' },
-  { icon: 'school', label: 'SPADA LMS' },
 ];
 
 export type BentoTone = 'blue' | 'muted' | 'lime' | 'dark';
