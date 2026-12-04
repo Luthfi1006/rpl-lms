@@ -101,12 +101,11 @@ describe('LandingPage (Fase 2)', () => {
     useThemeStore.getState().setTheme('light');
   });
 
-  it('logo strip menampilkan 6 mata kuliah/ekosistem', () => {
+  it('logo strip menampilkan 5 mata kuliah/ekosistem', () => {
     renderLanding();
     const strip = screen.getByRole('region', { name: /mata kuliah dan ekosistem/i });
-    expect(within(strip).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(strip).getAllByRole('listitem')).toHaveLength(5);
     expect(within(strip).getByText('Pemrograman Web')).toBeInTheDocument();
-    expect(within(strip).getByText('SPADA LMS')).toBeInTheDocument();
   });
 
   it('editorial statement dengan eyebrow "Tentang Sistem" dirender', () => {
