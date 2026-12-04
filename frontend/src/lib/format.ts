@@ -8,11 +8,17 @@
  *   (mis. `2026-11-28T14:30:00+07:00`) untuk payload form.
  */
 
-import { format, formatDistanceToNowStrict, parseISO, isValid } from 'date-fns';
+import {
+  differenceInCalendarDays,
+  format,
+  formatDistanceToNowStrict,
+  isValid,
+  parseISO,
+} from 'date-fns';
 import { id } from 'date-fns/locale';
 
 function toDate(value: Date | string | number): Date | null {
-  if (value instanceof Date) return value;
+  if (value instanceof Date) return isValid(value) ? value : null;
   if (typeof value === 'string') {
     const parsed = parseISO(value);
     return isValid(parsed) ? parsed : null;
@@ -74,4 +80,54 @@ export function toIsoOffset(date: Date = new Date()): string {
   // (mis. UTC+7: midnight lokal → `2026-03-05T00:00:00+07:00`).
   const local = new Date(date.getTime() + offsetMinutes * 60_000);
   return `${local.toISOString().slice(0, 19)}${sign}${tzHours}:${tzMinutes}`;
+}
+
+export type DeadlineBadgeStatus = 'overdue' | 'today' | 'upcoming';
+export type DeadlineBadgeTone = 'danger' | 'warning' | 'info';
+
+export interface DeadlineBadgeInfo {
+  status: DeadlineBadgeStatus;
+  label: string;
+  tone: DeadlineBadgeTone;
+  daysRemaining: number;
+}
+
+/**
+ * Hitung label dan tingkat urgensi chip deadline ("3 hari lagi" / "Hari ini" /
+ * "Terlambat") relatif terhadap `now` (sebaiknya waktu server).
+ */
+export function getDeadlineBadgeInfo(
+  target: Date | string | number | null | undefined,
+  now: Date | string | number = new Date()
+): DeadlineBadgeInfo | null {
+  if (target == null) return null;
+  const targetDate = toDate(target);
+  const nowDate = toDate(now);
+  if (!targetDate || !nowDate) return null;
+
+  if (targetDate.getTime() <= nowDate.getTime()) {
+    return {
+      status: 'overdue',
+      label: 'Terlambat',
+      tone: 'danger',
+      daysRemaining: 0,
+    };
+  }
+
+  const daysRemaining = Math.max(0, differenceInCalendarDays(targetDate, nowDate));
+  if (daysRemaining === 0) {
+    return {
+      status: 'today',
+      label: 'Hari ini',
+      tone: 'warning',
+      daysRemaining: 0,
+    };
+  }
+
+  return {
+    status: 'upcoming',
+    label: `${daysRemaining} hari lagi`,
+    tone: daysRemaining <= 3 ? 'warning' : 'info',
+    daysRemaining,
+  };
 }

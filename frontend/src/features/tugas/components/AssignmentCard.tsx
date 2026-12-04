@@ -7,6 +7,7 @@
  * (dosen pengampu/Admin). Seluruh kartu adalah tautan ke detail tugas.
  */
 import { Link } from 'react-router-dom';
+import DeadlineBadge from '../../../components/DeadlineBadge';
 import { Badge } from '../../../components/ui';
 import { formatDateTimeWithZone, formatNumber } from '../../../lib/format';
 import type { AssignmentListEntry } from '../../../types/tugas';
@@ -54,6 +55,9 @@ export default function AssignmentCard({
           </span>
           {!assignment.is_published && !isStudent && <Badge variant="neutral">Belum dibuka</Badge>}
           {status && <SubmissionStatusBadge status={status} />}
+          {showCountdown && due && (
+            <DeadlineBadge target={due} now={now} contextLabel="Deadline" />
+          )}
         </div>
 
         <h3 className="font-title-lg text-title-lg text-on-surface font-semibold">

@@ -11,6 +11,7 @@
  */
 import { Link } from 'react-router-dom';
 
+import DeadlineBadge from '../../../components/DeadlineBadge';
 import { Badge } from '../../../components/ui';
 import { formatDateTimeWithZone, formatNumber } from '../../../lib/format';
 import type { ExamSummary } from '../../../types/ujian';
@@ -31,6 +32,14 @@ export default function ExamCard({ exam, classId, role, now }: ExamCardProps) {
   const status = quizWindowStatus(exam, now);
   const open = parseApiDate(exam.open_at);
   const close = parseApiDate(exam.close_at);
+  const deadlineTarget =
+    status === 'belum_dibuka' ? open : status === 'berlangsung' ? close : null;
+  const deadlineContext = status === 'belum_dibuka' ? 'Dibuka' : 'Ditutup';
+  // quizWindowStatus memakai `now > close`, sehingga saat `now === close` ujian masih berlangsung.
+  const deadlineNow =
+    status === 'berlangsung' && close && close.getTime() === now.getTime()
+      ? new Date(now.getTime() - 1)
+      : now;
   const assessment = EXAM_ASSESSMENT_META[exam.assessment_type];
   const eligibility = exam.eligibility;
 
@@ -46,6 +55,13 @@ export default function ExamCard({ exam, classId, role, now }: ExamCardProps) {
             Pertemuan {exam.meeting_number}
           </span>
           <QuizWindowBadge status={status} />
+          {deadlineTarget && (
+            <DeadlineBadge
+              target={deadlineTarget}
+              now={deadlineNow}
+              contextLabel={deadlineContext}
+            />
+          )}
           {!exam.is_published && !isStudent && <Badge variant="neutral">Draf</Badge>}
         </div>
 

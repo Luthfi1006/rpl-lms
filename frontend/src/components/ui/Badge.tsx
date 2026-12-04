@@ -4,12 +4,12 @@
  * Label status UI kit terpusat dengan varian semantik token desain.
  */
 
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../utils/cn';
 
 export type BadgeVariant = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
-export interface BadgeProps {
+export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
   children: ReactNode;
   className?: string;
@@ -24,7 +24,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   info: 'bg-info-soft text-info-ink border-info-border',
 };
 
-export function Badge({ variant = 'neutral', children, className }: BadgeProps) {
+export function Badge({ variant = 'neutral', children, className, ...rest }: BadgeProps) {
   return (
     <span
       className={cn(
@@ -32,6 +32,7 @@ export function Badge({ variant = 'neutral', children, className }: BadgeProps) 
         variantClasses[variant],
         className
       )}
+      {...rest}
     >
       {children}
     </span>
