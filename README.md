@@ -201,8 +201,15 @@ Sesuaikan variabel berikut di `backend/.env`:
 **Setup database:**
 ```bash
 npx prisma migrate dev    # Jalankan seluruh migrasi
-npm run db:seed           # Seed data awal (idempoten)
+npm run db:seed           # Seed data akademik realistis (idempoten)
 ```
+
+> **Data seed**: seeder mengisi 20 dosen, 300 mahasiswa (3 prodi × angkatan 2023–2026),
+> 16 mata kuliah, 34 kelas (16 pertemuan per kelas), dan ±1.100 enrollment dengan
+> nama asli Indonesia dari dataset
+> [fadhilakbar/indonesian-names-dataset](https://huggingface.co/datasets/fadhilakbar/indonesian-names-dataset)
+> (CC BY 4.0, lihat `backend/prisma/data/README.md`). Semua akun memakai password `password123`;
+> login mahasiswa dengan NIM (mis. `2026100001`), dosen dengan NIDN.
 
 **Menjalankan server:**
 ```bash
